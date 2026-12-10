@@ -140,7 +140,7 @@
   padding: 16px 18px;
   border-radius: var(--e3-radius-md);
   background-color: var(--owo-surface-2);
-  border: 1px solid var(--owo-danger, #e05252);
+  border: 1px solid var(--owo-status-error, #ff6a5c);
   border-left-width: 4px;
   display: flex;
   flex-direction: column;
@@ -193,7 +193,7 @@
 
 .room-btn-primary {
   background-color: var(--owo-accent);
-  color: var(--owo-bg);
+  color: var(--owo-accent-ink, #101113);
 }
 
 .room-btn-primary:hover {
@@ -209,12 +209,6 @@
 .room-btn-secondary:hover {
   background-color: var(--owo-surface-hover);
   border-color: var(--owo-accent);
-}
-
-.room-btn:focus-visible,
-.room-back-link:focus-visible {
-  outline: 2px solid var(--owo-accent-2);
-  outline-offset: 2px;
 }
 
 .room-footer-links {

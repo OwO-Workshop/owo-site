@@ -181,6 +181,8 @@ test('rejects adversarial phishing, scheme, and injection hostnames fail-closed'
     '-bad.example.com',
     'bad-.example.com',
     'localhost',
+    'evil.localhost',
+    'evil.localhost:8443',
     '127.0.0.1',
     '169.254.169.254',
     'exämple.com',
@@ -210,6 +212,9 @@ test('rejects malformed base64url, non-JSON, unknown keys, and bad secrets', () 
     `#${encodeFragment({ h: 'alice.ts.net', k: 'has space' })}`,
     `#${encodeFragment({ h: 'alice.ts.net', k: 'tok123', extra: 'nope' })}`,
     `#${encodeFragment({ h: 123, k: 'tok123' })}`,
+    `#${Buffer.from('{"__proto__":{"polluted":true},"h":"alice.ts.net","k":"tok123"}', 'utf8').toString('base64url')}`,
+    // Non-canonical trailing padding bit (canonical ends in Q; R flips low padding bit).
+    '#eyJoIjoiYWxpY2UudHMubmV0IiwiayI6InRvazEifR',
   ];
 
   for (const hash of badFragments) {
@@ -298,4 +303,7 @@ test('room/*.js and room/room.css have zero external URLs, zero innerHTML, and z
 
   assert.equal(/url\(\s*['"]?(?:https?:|\/\/)/i.test(roomCss), false, 'room.css must not load external URLs');
   assert.equal(/@import\b/i.test(roomCss), false, 'room.css must not use @import');
+  assert.equal(roomCss.includes('--owo-danger'), false, 'room.css must use canonical --owo-status-error token');
+  assert.ok(roomCss.includes('--owo-status-error'), 'room.css must reference --owo-status-error');
+  assert.ok(roomCss.includes('--owo-accent-ink'), 'room.css must reference --owo-accent-ink');
 });

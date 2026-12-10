@@ -5,5 +5,7 @@
     if (saved && /^[a-z0-9_]+$/.test(saved)) {
       document.documentElement.dataset.owoTheme = saved;
     }
-  } catch (_) {}
+  } catch (_) {
+    // Storage unavailable (e.g. sandboxed iframe); retain default owo_brass theme.
+  }
 })();

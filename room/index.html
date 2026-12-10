@@ -29,7 +29,7 @@
     </header>
 
     <div class="room-stage">
-      <section class="e3-card room-card" id="room-bridge" aria-live="polite">
+      <section class="e3-card room-card" id="room-bridge" aria-labelledby="room-heading">
         <div class="room-header">
           <img
             class="room-brand-icon"
@@ -41,9 +41,19 @@
           >
           <div class="room-title-group">
             <span class="room-eyebrow">Direct P2P Session Bridge</span>
-            <h1 class="room-heading">OwO Room</h1>
+            <h1 class="room-heading" id="room-heading">OwO Room</h1>
           </div>
         </div>
+
+        <noscript>
+          <div class="room-error-box" role="alert">
+            <span class="room-error-title">JavaScript is required</span>
+            <p class="room-error-message">
+              OwO Room decodes invite link fragments strictly in your browser. Enable JavaScript to
+              validate and open this invite link.
+            </p>
+          </div>
+        </noscript>
 
         <!-- 1. Empty /room/ landing state -->
         <div class="room-view" id="room-view-empty">

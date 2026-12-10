@@ -76,8 +76,9 @@ export function validateHost(rawHost) {
       return { ok: false, error: 'Target host contains an invalid DNS label.' };
     }
   }
-  if (!TLD_LABEL_RE.test(labels[labels.length - 1])) {
-    return { ok: false, error: 'Target host must use a valid domain name (IP literals are not permitted).' };
+  const tld = labels[labels.length - 1];
+  if (!TLD_LABEL_RE.test(tld) || tld === 'localhost') {
+    return { ok: false, error: 'Target host must use a valid non-local domain name.' };
   }
 
   return { ok: true, host: port ? `${lowerHost}:${port}` : lowerHost };
@@ -93,6 +94,11 @@ function decodeBase64UrlToUtf8(encoded) {
   );
   try {
     const binary = atob(padded);
+    // Reject non-canonical trailing padding bits per RFC 4648 §3.5.
+    const canonical = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    if (canonical !== encoded) {
+      return null;
+    }
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) {
       bytes[i] = binary.charCodeAt(i);

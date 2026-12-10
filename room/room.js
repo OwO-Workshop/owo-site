@@ -21,10 +21,16 @@ function renderBridge() {
   if (idEl) idEl.textContent = '';
   if (errorMsgEl) errorMsgEl.textContent = '';
 
-  const state = parseJoinLocation({
-    pathname: window.location.pathname,
-    hash: window.location.hash,
-  });
+  let state;
+  try {
+    state = parseJoinLocation({
+      pathname: window.location.pathname,
+      hash: window.location.hash,
+    });
+  } catch (err) {
+    console.error('Failed to validate room invite link:', err);
+    state = { kind: 'error', code: 'unexpected_error', message: 'Unable to validate invite link.' };
+  }
 
   emptyView.hidden = state.kind !== 'empty';
   readyView.hidden = state.kind !== 'ready';
