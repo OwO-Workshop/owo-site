@@ -254,13 +254,19 @@ test('room/index.html meets theme, asset path, zero-inline, and zero-CDN invaria
     'must reference local OwO icon asset',
   );
 
-  // Zero inline <script> (every <script> tag must have a src attribute and empty body)
-  const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  assert.ok(scriptTags.length >= 2, 'expected external script tags');
-  for (const [, attrs, body] of scriptTags) {
-    assert.match(attrs, /\bsrc="\/room\/[^"]+\.js"/, 'every script must use local /room/*.js src');
-    assert.equal(body.trim(), '', 'inline script bodies are forbidden');
+  // Zero inline <script>: only the two exact external /room/*.js tags may appear.
+  const expectedScriptTags = [
+    '<script src="/room/theme-init.js"></script>',
+    '<script type="module" src="/room/room.js"></script>',
+  ];
+  for (const tag of expectedScriptTags) {
+    assert.ok(html.includes(tag), `expected external script tag: ${tag}`);
   }
+  assert.equal(
+    html.toLowerCase().split('<script').length - 1,
+    expectedScriptTags.length,
+    'inline or unexpected <script> tags are forbidden',
+  );
 
   // Zero inline <style> blocks or style="" attributes
   assert.equal(/<style\b/i.test(html), false, 'inline <style> blocks are forbidden');
