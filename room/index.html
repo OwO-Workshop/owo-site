@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-owo-theme="owo_brass">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OwO Room · Direct P2P Join Bridge</title>
+  <meta name="description" content="Client-side zero-cloud join bridge for OwO Room universal invite links.">
+
+  <!-- Apply saved theme before first paint without inline script -->
+  <script src="/room/theme-init.js"></script>
+
+  <!-- Canonical OwO design tokens, 9-theme presets, and Room bridge styles -->
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/themes.css">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/room/room.css">
+</head>
+<body>
+  <main class="e3-page room-page">
+    <header class="e3-rail">
+      <a class="e3-rail-brand" href="/">
+        <span class="e3-rail-dot" aria-hidden="true"></span>
+        <span>The OwO Line · OwO Room</span>
+      </a>
+      <div class="e3-rail-meta">
+        <span>Zero Cloud · Fragment-Only Secret · Fail-Closed</span>
+        <a class="e3-rail-link" href="/">Home</a>
+      </div>
+    </header>
+
+    <div class="room-stage">
+      <section class="e3-card room-card" id="room-bridge" aria-labelledby="room-heading">
+        <div class="room-header">
+          <img
+            class="room-brand-icon"
+            src="/assets/icons/owo-line.svg"
+            alt=""
+            width="40"
+            height="40"
+            aria-hidden="true"
+          >
+          <div class="room-title-group">
+            <span class="room-eyebrow">Direct P2P Session Bridge</span>
+            <h1 class="room-heading" id="room-heading">OwO Room</h1>
+          </div>
+        </div>
+
+        <noscript>
+          <div class="room-error-box" role="alert">
+            <span class="room-error-title">JavaScript is required</span>
+            <p class="room-error-message">
+              OwO Room decodes invite link fragments strictly in your browser. Enable JavaScript to
+              validate and open this invite link.
+            </p>
+          </div>
+        </noscript>
+
+        <!-- 1. Empty /room/ landing state -->
+        <div class="room-view" id="room-view-empty">
+          <p class="room-copy">
+            OwO Room is a local-first, zero-cloud P2P voice, video, screen-share, and terminal
+            co-working daemon. To join a session, open a complete invite link shared by a host
+            (<code>/room/&lt;id&gt;#&lt;payload&gt;</code>).
+          </p>
+          <pre class="room-code-block"><code>brew install OwO-Workshop/owo/owo-room</code></pre>
+          <div class="room-actions">
+            <a class="room-btn room-btn-secondary" href="/">Back to The OwO Line</a>
+          </div>
+        </div>
+
+        <!-- 2. Valid join link state -->
+        <div class="room-view" id="room-view-ready" hidden>
+          <p class="room-copy">
+            Review the host below before connecting. Nothing is sent automatically and your room
+            secret stays inside your browser fragment.
+          </p>
+
+          <div class="room-host-box">
+            <span class="room-field-label">Validated Room Host</span>
+            <code class="room-host-value" id="room-host-value"></code>
+            <div class="room-meta-row">
+              <span class="room-field-label">Room ID</span>
+              <code class="room-id-value" id="room-id-value"></code>
+            </div>
+          </div>
+
+          <div class="room-notice" role="note">
+            <span class="room-notice-title">Trust notice</span>
+            Only join rooms hosted by someone you recognize. Opening the link connects directly to
+            the host shown above and requires host approval in the knocking room.
+          </div>
+
+          <div class="room-actions">
+            <a class="room-btn room-btn-primary" id="room-cta-mux">Open in OwO Mux</a>
+            <a
+              class="room-btn room-btn-secondary"
+              id="room-cta-browser"
+              rel="noopener noreferrer"
+            >Join in Browser</a>
+          </div>
+        </div>
+
+        <!-- 3. Fail-closed error state -->
+        <div class="room-view" id="room-view-error" hidden>
+          <div class="room-error-box" role="alert">
+            <span class="room-error-title">Invalid or tampered invite link</span>
+            <p class="room-error-message" id="room-error-message"></p>
+          </div>
+          <p class="room-copy">
+            This bridge failed closed and disabled all join actions. Ask the room host to send a
+            fresh invite link.
+          </p>
+          <div class="room-actions">
+            <a class="room-btn room-btn-secondary" href="/">Back to The OwO Line</a>
+          </div>
+        </div>
+
+        <div class="room-footer-links">
+          <span>Zero telemetry · No server-side join state</span>
+          <a class="room-back-link" href="/">owoworkshop.dev</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/room/room.js"></script>
+</body>
+</html>
