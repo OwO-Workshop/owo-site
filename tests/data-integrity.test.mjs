@@ -87,6 +87,54 @@ test('graph.nodes layout has no overlapping nodes on the 1200x660 System Map boa
   }
 });
 
+test('System Map edge pills around owo-room do not collide with each other or the owo-room node', () => {
+  const BOARD_W = 1200;
+  const BOARD_H = 660;
+  const nodeById = Object.fromEntries(OWO_DATA.graph.nodes.map((n) => [n.id, n]));
+  const roomNode = nodeById['owo-room'];
+
+  const pillPos = (edge) => {
+    const from = nodeById[edge.from];
+    const to = nodeById[edge.to];
+    const t = edge.labelT ?? 0.5;
+    return {
+      label: `${edge.from}->${edge.to}`,
+      x: (from.x + (to.x - from.x) * t) * (BOARD_W / 100),
+      y: (from.y + (to.y - from.y) * t) * (BOARD_H / 100),
+    };
+  };
+
+  // Every edge pill must stay clear of the owo-room node box (~162x52px)
+  for (const edge of OWO_DATA.graph.edges) {
+    const p = pillPos(edge);
+    const dx = Math.abs(p.x - roomNode.x * (BOARD_W / 100));
+    const dy = Math.abs(p.y - roomNode.y * (BOARD_H / 100));
+    assert.ok(
+      dx >= 100 || dy >= 44,
+      `edge pill "${p.label}" overlaps owo-room node (dx=${dx.toFixed(1)}px, dy=${dy.toFixed(1)}px)`,
+    );
+  }
+
+  // Dev Suite edge pills must not collide with each other
+  const devIds = new Set(OWO_DATA.suites[0].products);
+  const devPills = OWO_DATA.graph.edges
+    .filter((e) => devIds.has(e.from) && devIds.has(e.to))
+    .map(pillPos);
+
+  for (let i = 0; i < devPills.length; i += 1) {
+    for (let j = i + 1; j < devPills.length; j += 1) {
+      const a = devPills[i];
+      const b = devPills[j];
+      const dx = Math.abs(a.x - b.x);
+      const dy = Math.abs(a.y - b.y);
+      assert.ok(
+        dx >= 120 || dy >= 28,
+        `Dev Suite pills "${a.label}" and "${b.label}" overlap (dx=${dx.toFixed(1)}px, dy=${dy.toFixed(1)}px)`,
+      );
+    }
+  }
+});
+
 test('OwO Room is a first-class Layer 2 Dev product with required edges and Dev Suite membership', () => {
   const room = OWO_DATA.products.find((p) => p.id === 'owo-room');
   assert.ok(room, 'owo-room must exist in OWO_DATA.products');
