@@ -1,0 +1,249 @@
+/* ==========================================================================
+   OwO Room — Client-Side Join Bridge (/room/index.html)
+   Consumes --owo-* tokens from /assets/tokens.css & /assets/themes.css.
+   Zero external network requests.
+   ========================================================================== */
+
+.room-page {
+  min-height: 100vh;
+  justify-content: flex-start;
+  padding-bottom: 64px;
+}
+
+.room-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+.room-card {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.room-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.room-brand-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--e3-radius-md);
+}
+
+.room-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-eyebrow {
+  font-family: var(--owo-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--owo-accent-text);
+}
+
+.room-heading {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.room-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.room-view[hidden] {
+  display: none;
+}
+
+.room-copy {
+  color: var(--owo-text-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.room-host-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--e3-radius-lg);
+  background-color: var(--owo-surface-2);
+  border: 1px solid var(--owo-border);
+}
+
+.room-field-label {
+  font-family: var(--owo-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--owo-muted);
+}
+
+.room-host-value {
+  font-family: var(--owo-font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--owo-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.room-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--owo-border);
+  font-size: 13px;
+}
+
+.room-id-value {
+  font-family: var(--owo-font-mono);
+  font-size: 13px;
+  color: var(--owo-text-2);
+  overflow-wrap: anywhere;
+}
+
+.room-notice {
+  padding: 14px 16px;
+  border-radius: var(--e3-radius-md);
+  background-color: var(--owo-surface-2);
+  border-left: 3px solid var(--owo-accent);
+  color: var(--owo-text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.room-notice-title {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--owo-text);
+}
+
+.room-error-box {
+  padding: 16px 18px;
+  border-radius: var(--e3-radius-md);
+  background-color: var(--owo-surface-2);
+  border: 1px solid var(--owo-danger, #e05252);
+  border-left-width: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.room-error-title {
+  font-weight: 700;
+  color: var(--owo-text);
+  font-size: 15px;
+}
+
+.room-error-message {
+  color: var(--owo-text-2);
+  font-size: 14px;
+}
+
+.room-code-block {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--e3-radius-md);
+  background-color: var(--owo-surface-2);
+  border: 1px solid var(--owo-border);
+  font-family: var(--owo-font-mono);
+  font-size: 13px;
+  color: var(--owo-text);
+  overflow-x: auto;
+}
+
+.room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.room-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: var(--e3-radius-md);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.room-btn-primary {
+  background-color: var(--owo-accent);
+  color: var(--owo-bg);
+}
+
+.room-btn-primary:hover {
+  background-color: var(--owo-accent-hover);
+}
+
+.room-btn-secondary {
+  background-color: var(--owo-surface-2);
+  border-color: var(--owo-border);
+  color: var(--owo-text);
+}
+
+.room-btn-secondary:hover {
+  background-color: var(--owo-surface-hover);
+  border-color: var(--owo-accent);
+}
+
+.room-btn:focus-visible,
+.room-back-link:focus-visible {
+  outline: 2px solid var(--owo-accent-2);
+  outline-offset: 2px;
+}
+
+.room-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--owo-border);
+  font-size: 13px;
+  color: var(--owo-muted);
+}
+
+.room-back-link {
+  color: var(--owo-accent-text);
+  font-weight: 600;
+}
+
+.room-back-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .room-actions {
+    flex-direction: column;
+  }
+
+  .room-btn {
+    width: 100%;
+  }
+}
