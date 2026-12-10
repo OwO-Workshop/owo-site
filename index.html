@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-owo-theme="owo_brass">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The OwO Line · Studio Bento</title>
+  <meta name="description" content="Hand-rolled Apple Silicon apps, open-source desk hardware, and an agent-agnostic harness — built to live 100% on your machine.">
+
+  <!-- Apply saved theme before first paint to prevent FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('owo-theme');
+        if (saved) document.documentElement.dataset.owoTheme = saved;
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- Local Three.js import map (zero external network requests) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/node_modules/three/build/three.module.js",
+      "three/addons/": "./vendor/node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+
+  <!-- Canonical OwO design tokens, 9-theme presets, and E3 Studio Bento stylesheet -->
+  <link rel="stylesheet" href="./assets/tokens.css">
+  <link rel="stylesheet" href="./assets/themes.css">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <main class="e3-page">
+    <!-- 1. Studio Top Rail -->
+    <header class="e3-rail">
+      <div class="e3-rail-brand">
+        <span class="e3-rail-dot" aria-hidden="true"></span>
+        <span>The OwO Line · Studio Bento</span>
+      </div>
+      <div class="e3-rail-meta">
+        <span>aarch64-apple-darwin · Zero Telemetry · 100% FOSS</span>
+        <a
+          class="e3-rail-link"
+          href="https://github.com/OwO-Workshop"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub ↗</a>
+      </div>
+    </header>
+
+    <!-- 2. Asymmetric Keynote Bento Hero (540px left / 1fr right on desktop) -->
+    <section class="e3-hero" id="hero" aria-label="The OwO Line Overview">
+      <div class="e3-hero-left">
+        <!-- Populated by js/main.js -->
+        <div class="e3-card e3-hero-pitch" id="e3-hero-pitch"></div>
+        <!-- Populated by js/main.js (9-theme live swatch grid) -->
+        <div class="e3-card e3-theme-card" id="e3-theme-card"></div>
+      </div>
+
+      <!-- Populated by js/hardware-3d.js (Three.js WebGL 3D hardware blowout) -->
+      <div class="e3-card e3-hw-card" id="e3-hardware-3d"></div>
+    </section>
+
+    <!-- 3. Design Philosophies & Tenets (populated by js/product-deck.js) -->
+    <section class="e3-section" id="e3-philosophies" aria-label="Core Philosophies"></section>
+
+    <!-- 4. Interactive System Architecture Map (populated by js/system-map.js) -->
+    <section class="e3-section" id="e3-system-map" aria-label="System Architecture Map"></section>
+
+    <!-- 5. Product Deck & Animatic Cards (populated by js/product-deck.js) -->
+    <section class="e3-section" id="e3-product-deck" aria-label="Product Deck"></section>
+
+    <!-- 6. Footer (populated by js/main.js) -->
+    <footer class="e3-footer" id="e3-footer"></footer>
+
+    <!-- 7 & 8. Slide-Up Product Animatic Drawer -->
+    <div class="e3-drawer-backdrop" id="e3-drawer-backdrop" aria-hidden="true"></div>
+    <aside
+      class="e3-drawer"
+      id="e3-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Product Animatic Player"
+      aria-hidden="true"
+    ></aside>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

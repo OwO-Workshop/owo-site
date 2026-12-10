@@ -1,0 +1,592 @@
+/* ==========================================================================
+   The OwO Line — E3 Interactive Studio Bento
+   Semantic stylesheet layered on top of ./assets/tokens.css & ./assets/themes.css
+   Zero external network requests. Re-themes live via <html data-owo-theme="...">.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Theme Token Aliases & E3 Layout Custom Properties
+   Maps short E3 semantic variables to themes.css presets (with tokens.css fallbacks)
+   so all 9 presets (including slate_light & monochrome_light) re-theme cleanly.
+   -------------------------------------------------------------------------- */
+:root,
+[data-owo-theme] {
+  --owo-bg: var(--owo-bg-window, var(--owo-anodized, #101113));
+  --owo-surface: var(--owo-bg-panel, var(--owo-milled, #17191d));
+  --owo-surface-2: var(--owo-bg-surface, var(--owo-recessed, #121417));
+  --owo-surface-hover: var(--owo-bg-surface-hover, var(--owo-elevated, #1f2228));
+  --owo-surface-active: var(--owo-bg-surface-active, var(--owo-elevated, #1f2228));
+  --owo-border: var(--owo-border-subtle, #262930);
+  --owo-text: var(--owo-text-primary, var(--owo-ink, #eceae4));
+  --owo-text-2: var(--owo-text-secondary, #b8b6b0);
+  --owo-muted: var(--owo-text-muted, #8c8f96);
+  --owo-accent: var(--owo-accent-primary, var(--owo-brass, #c8a86b));
+  --owo-accent-hover: var(--owo-accent-primary-hover, var(--owo-brass-highlight, #dec084));
+  --owo-accent-text: var(--owo-accent-primary, #c8a86b);
+  --owo-accent-2: var(--owo-border-accent, var(--owo-starlight, #8db4ff));
+
+  /* E3 Geometry & Motion */
+  --e3-max-width: 1380px;
+  --e3-radius-xl: 18px;
+  --e3-radius-lg: 12px;
+  --e3-radius-md: 8px;
+  --e3-radius-sm: 6px;
+  --e3-gap: 18px;
+  --e3-shadow-card: 0 12px 32px rgba(0, 0, 0, 0.24);
+  --e3-shadow-drawer: 0 -18px 48px rgba(0, 0, 0, 0.55);
+  --e3-dot-color: rgba(255, 255, 255, 0.08);
+  --e3-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Light theme refinements for contrast on shadows and FigJam dot grid */
+[data-owo-theme="slate_light"],
+[data-owo-theme="monochrome_light"] {
+  --owo-accent-text: var(--owo-border-accent);
+  --e3-shadow-card: 0 8px 24px rgba(15, 23, 42, 0.07);
+  --e3-shadow-drawer: 0 -14px 40px rgba(15, 23, 42, 0.16);
+  --e3-dot-color: rgba(15, 23, 42, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   2. Base Reset & Typography
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--owo-bg);
+  color: var(--owo-text);
+  font-family: var(--owo-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--owo-bg);
+  color: var(--owo-text);
+  line-height: 1.5;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--owo-font-display);
+  color: var(--owo-text);
+  letter-spacing: -0.025em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--owo-font-mono);
+}
+
+:where(button, input, select) {
+  font: inherit;
+  color: inherit;
+}
+
+/* Accessible keyboard focus ring across all interactive elements */
+:focus-visible {
+  outline: 2px solid var(--owo-accent-2);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Page Shell (.e3-page)
+   -------------------------------------------------------------------------- */
+.e3-page {
+  width: 100%;
+  max-width: var(--e3-max-width);
+  margin: 0 auto;
+  padding: 24px 24px 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* --------------------------------------------------------------------------
+   4. Studio Top Rail (.e3-rail)
+   -------------------------------------------------------------------------- */
+.e3-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 10px 16px;
+  border-radius: var(--e3-radius-lg);
+  background-color: var(--owo-surface);
+  border: 1px solid var(--owo-border);
+  font-family: var(--owo-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.e3-rail-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--owo-text);
+}
+
+.e3-rail-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--owo-radius-pill);
+  background-color: var(--owo-accent);
+  box-shadow: 0 0 12px rgb(var(--owo-accent-primary-rgb, var(--owo-brass-rgb)) / 0.7);
+  flex-shrink: 0;
+}
+
+.e3-rail-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  color: var(--owo-muted);
+}
+
+.e3-rail-link {
+  color: var(--owo-text-2);
+  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.e3-rail-link:hover {
+  color: var(--owo-accent);
+}
+
+/* --------------------------------------------------------------------------
+   5. Keynote Bento Hero (.e3-hero)
+   540px left column / 1fr right column on 1440px desktop, stacked on mobile.
+   -------------------------------------------------------------------------- */
+.e3-hero {
+  display: grid;
+  grid-template-columns: 540px minmax(0, 1fr);
+  gap: var(--e3-gap);
+  align-items: stretch;
+}
+
+.e3-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3-gap);
+  min-width: 0;
+}
+
+.e3-hero-pitch {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.e3-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.e3-hw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  background-image: radial-gradient(
+    circle at 50% 34%,
+    rgb(var(--owo-accent-primary-rgb, var(--owo-brass-rgb)) / 0.08),
+    transparent 62%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   6. Shared Card Surface (.e3-card)
+   -------------------------------------------------------------------------- */
+.e3-card {
+  position: relative;
+  overflow: hidden;
+  padding: 26px;
+  border-radius: var(--e3-radius-xl);
+  background-color: var(--owo-surface);
+  border: 1px solid var(--owo-border);
+  box-shadow: var(--e3-shadow-card);
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+/* Top specular accent hairline */
+.e3-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(var(--owo-accent-primary-rgb, var(--owo-brass-rgb)) / 0.45) 50%,
+    transparent 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   7. Shared Controls: Kickers, Chips, Buttons
+   -------------------------------------------------------------------------- */
+.e3-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 9px;
+  border-radius: var(--owo-radius-pill);
+  background-color: rgb(var(--owo-accent-primary-rgb, var(--owo-brass-rgb)) / 0.14);
+  border: 1px solid rgb(var(--owo-accent-primary-rgb, var(--owo-brass-rgb)) / 0.35);
+  color: var(--owo-accent-text);
+  font-family: var(--owo-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+.e3-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--owo-radius-pill);
+  background-color: var(--owo-surface-2);
+  border: 1px solid var(--owo-border);
+  color: var(--owo-text-2);
+  font-family: var(--owo-font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.e3-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--e3-radius-sm);
+  background-color: var(--owo-surface-2);
+  border: 1px solid var(--owo-border);
+  color: var(--owo-text);
+  font-family: var(--owo-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 100ms ease;
+}
+
+.e3-btn:hover {
+  background-color: var(--owo-surface-hover);
+  border-color: var(--owo-accent);
+}
+
+.e3-btn:active {
+  transform: translateY(1px);
+}
+
+.e3-btn[aria-pressed="true"],
+.e3-btn.is-active {
+  background-color: var(--owo-accent);
+  border-color: var(--owo-accent);
+  color: var(--owo-accent-ink, #101113);
+}
+
+.e3-btn-primary {
+  background-color: var(--owo-accent);
+  border-color: var(--owo-accent);
+  color: var(--owo-accent-ink, #101113);
+  font-weight: 700;
+}
+
+.e3-btn-primary:hover {
+  background-color: var(--owo-accent-hover);
+  border-color: var(--owo-accent-hover);
+  color: var(--owo-accent-ink, #101113);
+}
+
+.e3-btn-brass {
+  background-color: var(--owo-accent);
+  border-color: var(--owo-accent);
+  color: var(--owo-accent-ink, #101113);
+  font-weight: 700;
+}
+
+.e3-btn-brass:hover {
+  background-color: var(--owo-accent-hover);
+  border-color: var(--owo-accent-hover);
+  color: var(--owo-accent-ink, #101113);
+}
+
+/* --------------------------------------------------------------------------
+   8. 3D Hardware WebGL Viewport (.e3-hw-canvas-wrap)
+   -------------------------------------------------------------------------- */
+.e3-hw-canvas-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 440px;
+  flex: 1 1 440px;
+  border-radius: var(--e3-radius-lg);
+  background-color: var(--owo-void, #04050a);
+  background-image: radial-gradient(
+    circle at 50% 48%,
+    rgba(124, 92, 255, 0.1),
+    transparent 62%
+  );
+  border: 1px solid var(--owo-border);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.e3-hw-canvas-wrap:active,
+.e3-hw-canvas-wrap.is-dragging {
+  cursor: grabbing;
+}
+
+.e3-hw-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   9. Page Sections (.e3-section)
+   -------------------------------------------------------------------------- */
+.e3-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scroll-margin-top: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   10. Philosophies / Tenets Grid (.e3-tenets-grid)
+   3 columns on desktop, 1 column on mobile.
+   -------------------------------------------------------------------------- */
+.e3-tenets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e3-gap);
+}
+
+/* --------------------------------------------------------------------------
+   11. Interactive FigJam-Style System Map Board (.e3-figjam-board)
+   -------------------------------------------------------------------------- */
+.e3-figjam-board {
+  position: relative;
+  width: 100%;
+  min-height: 620px;
+  border-radius: var(--e3-radius-xl);
+  background-color: var(--owo-surface-2);
+  background-image: radial-gradient(var(--e3-dot-color) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+  border: 1px solid var(--owo-border);
+  box-shadow: var(--e3-shadow-card);
+  overflow: hidden;
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+/* --------------------------------------------------------------------------
+   12. Product Deck Grid (.e3-deck-grid)
+   2 columns on desktop, 1 column on mobile.
+   -------------------------------------------------------------------------- */
+.e3-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e3-gap);
+}
+
+/* --------------------------------------------------------------------------
+   13. Slide-Up Product Animatic Drawer (.e3-drawer & .e3-drawer-backdrop)
+   -------------------------------------------------------------------------- */
+.e3-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background-color: rgba(4, 5, 10, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--e3-ease);
+}
+
+.e3-drawer-backdrop.is-open,
+.e3-drawer-backdrop[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.e3-drawer {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 1000;
+  width: min(1180px, calc(100vw - 24px));
+  max-width: 1180px;
+  max-height: min(86vh, 820px);
+  overflow-y: auto;
+  padding: 24px 26px 28px;
+  border-radius: var(--e3-radius-xl) var(--e3-radius-xl) 0 0;
+  background-color: var(--owo-surface);
+  border: 1px solid var(--owo-accent);
+  border-bottom: 0;
+  box-shadow:
+    var(--e3-shadow-drawer),
+    0 0 0 1px rgb(var(--owo-accent-primary-rgb, 200 168 107) / 0.22);
+  transform: translate(-50%, 104%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 280ms var(--e3-ease), opacity 220ms ease;
+}
+
+.e3-drawer.is-open,
+.e3-drawer[data-open="true"] {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* --------------------------------------------------------------------------
+   14. Footer (.e3-footer)
+   -------------------------------------------------------------------------- */
+.e3-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-top: 22px;
+  margin-top: 8px;
+  border-top: 1px solid var(--owo-border);
+  color: var(--owo-muted);
+  font-family: var(--owo-font-mono);
+  font-size: 11.5px;
+}
+
+.e3-footer a {
+  color: var(--owo-text-2);
+  transition: color 160ms ease;
+}
+
+.e3-footer a:hover {
+  color: var(--owo-accent);
+}
+
+/* --------------------------------------------------------------------------
+   15. Responsive Breakpoints (Tablet <= 1080px, Mobile <= 720px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1080px) {
+  .e3-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .e3-tenets-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .e3-deck-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .e3-page {
+    padding: 16px 14px 96px;
+    gap: 20px;
+  }
+
+  .e3-rail {
+    padding: 10px 12px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    gap: 6px 10px;
+  }
+
+  .e3-kicker {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .e3-btn {
+    min-height: 40px;
+    padding: 9px 14px;
+  }
+
+  .e3-card {
+    padding: 20px;
+  }
+
+  .e3-hw-canvas-wrap {
+    min-height: 320px;
+    flex-basis: 320px;
+  }
+
+  .e3-figjam-board {
+    min-height: 480px;
+  }
+
+  .e3-drawer {
+    width: 100vw;
+    max-height: 90dvh;
+    padding: 18px 16px 24px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    border-left: 0;
+    border-right: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   16. Reduced Motion Accessibility
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
