@@ -270,7 +270,7 @@ export const OWO_DATA = {
             '$ which owo',
             '/opt/homebrew/bin/owo   # the sole $PATH entry point',
             '$ owo status',
-            'owod       0600 AF_UNIX   [happy]   10 components mounted',
+            'owod       0600 AF_UNIX   [happy]   11 components mounted',
           ],
         },
         {
@@ -281,7 +281,7 @@ export const OWO_DATA = {
           visualType: 'ui',
           lines: [
             'owo-ui://control/overview  ->  0600 AF_UNIX (0 TCP ports)',
-            'Mounted panels: mux · speak · hardware · macros · maker · print · engine · pixel',
+            'Mounted panels: mux · speak · room · hardware · macros · maker · print · engine · pixel',
             'Theme synced: owo_brass  |  Zero external network calls',
           ],
         },
