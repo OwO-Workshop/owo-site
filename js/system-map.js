@@ -4,12 +4,11 @@ const STYLE_ID = 'e3-system-map-style';
 
 const ALL_SUITE = {
   id: 'all',
-  name: 'All 10 Instruments',
   anchor: 'owo-control',
   summary:
-    'The complete on-machine OwO Line — control plane, native GPUI cockpit, zero-network voice, desk hardware, FOSS CAD/print, retro 3D/pixel studios, and agent harness.',
+    'The complete on-machine OwO Line — control plane, native GPUI cockpit, zero-network voice, direct P2P rooms, desk hardware, FOSS CAD/print, retro 3D/pixel studios, and agent harness.',
   install:
-    'brew tap OwO-Workshop/tap && brew install OwO-Workshop/tap/owo owo-maker owo-print owo-engine owo-pixel && brew install --cask owo-mux owo-speak owo-macros',
+    'brew tap OwO-Workshop/tap && brew install OwO-Workshop/tap/owo owo-room owo-maker owo-print owo-engine owo-pixel && brew install --cask owo-mux owo-speak owo-macros',
 };
 
 const ZONE_BANDS = [
@@ -748,7 +747,7 @@ export function initSystemMap(container, data, callbacks = {}) {
   const allProductIds = products.map((p) => p.id);
   const suites = [
     ...(data?.suites ?? []),
-    { ...ALL_SUITE, products: allProductIds },
+    { ...ALL_SUITE, name: `All ${products.length} Instruments`, products: allProductIds },
   ];
   const suiteById = Object.fromEntries(suites.map((s) => [s.id, s]));
 
@@ -895,7 +894,7 @@ export function initSystemMap(container, data, callbacks = {}) {
       <div class="e3-sysmap-head">
         <div class="e3-sysmap-title-stack">
           <span class="e3-sysmap-kicker">SYSTEM ARCHITECTURE · INTERACTIVE FIGJAM MAP</span>
-          <h2 class="e3-sysmap-heading">How all 10 instruments wire together</h2>
+          <h2 class="e3-sysmap-heading">How all ${products.length} instruments wire together</h2>
         </div>
         <span class="e3-sysmap-hint">Hover to trace wires · Click any node to play its animatic</span>
       </div>
