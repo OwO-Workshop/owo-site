@@ -1,4 +1,4 @@
-// Philosophy Ledger, Rich 10-Product Deck, and Slide-Up Real-MP4 Animatic Drawer
+// Philosophy Ledger, Rich Product Deck, and Slide-Up Real-MP4 Animatic Drawer
 // The OwO Line — E3 Interactive Studio Bento
 
 function escapeHtml(str) {
@@ -232,7 +232,7 @@ function injectFallbackStyles() {
   cursor: pointer;
 }
 
-/* Rich 10-Product Deck */
+/* Rich Product Deck */
 :where(.e3-deck-grid) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -793,7 +793,7 @@ export function initPhilosophies(container, data) {
 }
 
 /**
- * Renders the rich 2-column 10-Product Deck filtered by Persona Suite.
+ * Renders the rich 2-column Product Deck filtered by Persona Suite.
  * Returns { setSuite(suiteId), setPlayingProduct(productId) }.
  */
 export function initProductDeck(container, data, { onOpenAnimatic } = {}) {
@@ -956,6 +956,10 @@ export function initProductDeck(container, data, { onOpenAnimatic } = {}) {
       updatePlayingUi();
     },
   };
+}
+
+export function resolveInitialDrawerMode(product) {
+  return product?.hasMp4 === false ? 'storyboard' : 'mp4';
 }
 
 /**
@@ -1245,6 +1249,8 @@ export function initAnimaticDrawer(drawerEl, backdropEl, data, { onStateChange }
     const dotColor = stateVar(p.state);
     const repoUrl = `https://github.com/${p.repo}`;
 
+    const hasMp4 = p.hasMp4 !== false;
+
     drawerEl.setAttribute('aria-labelledby', 'e3-drawer-title');
     drawerEl.innerHTML = `
       <div class="e3-drawer-header">
@@ -1257,14 +1263,18 @@ export function initAnimaticDrawer(drawerEl, backdropEl, data, { onStateChange }
         </div>
         <div class="e3-drawer-controls">
           <div class="e3-mode-group" role="group" aria-label="Player mode">
-            <button
+            ${
+              hasMp4
+                ? `<button
               type="button"
               class="e3-mode-btn ${mode === 'mp4' ? 'is-active' : ''}"
               data-drawer-mode="mp4"
               aria-pressed="${mode === 'mp4' ? 'true' : 'false'}"
             >
               ▶ MP4 Video
-            </button>
+            </button>`
+                : ''
+            }
             <button
               type="button"
               class="e3-mode-btn ${mode === 'storyboard' ? 'is-active' : ''}"
@@ -1274,14 +1284,18 @@ export function initAnimaticDrawer(drawerEl, backdropEl, data, { onStateChange }
               Storyboards
             </button>
           </div>
-          <a
+          ${
+            hasMp4
+              ? `<a
             class="e3-btn"
             href="${escapeHtml(sheetPath)}"
             target="_blank"
             rel="noopener noreferrer"
           >
             Sheet PNG ↗
-          </a>
+          </a>`
+              : ''
+          }
           <button
             type="button"
             class="e3-btn"
@@ -1328,6 +1342,7 @@ export function initAnimaticDrawer(drawerEl, backdropEl, data, { onStateChange }
     drawerEl.querySelectorAll('[data-drawer-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextMode = btn.dataset.drawerMode;
+        if (nextMode === 'mp4' && currentProduct?.hasMp4 === false) return;
         if (nextMode === mode) return;
         mp4FallbackNotice = '';
         mode = nextMode;
@@ -1356,7 +1371,7 @@ export function initAnimaticDrawer(drawerEl, backdropEl, data, { onStateChange }
 
     lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     currentProduct = product;
-    mode = 'mp4';
+    mode = resolveInitialDrawerMode(product);
     momentIndex = 0;
     mp4FallbackNotice = '';
 
