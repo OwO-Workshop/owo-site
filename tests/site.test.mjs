@@ -120,8 +120,14 @@ test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, cle
   const buddyQuip = makeEl("buddy-quip", "");
   const camTheme = makeEl("cam-theme", "Cozy Studio Theme");
   const copyBtn = makeEl("copy-btn", "Copy");
-  const commands = read("index.html").match(/<code id="install-cmd">([\s\S]*?)<\/code>/)[1];
-  const installCmd = makeEl("install-cmd", commands.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&"));
+  const expectedCommands = [
+    "brew tap OwO-Workshop/owo",
+    "brew install owo-core && owo doctor --fix && owo daemon install",
+    "brew install --cask owo-mux owo-speak owo-macros",
+  ].join("\n");
+  const commands = read("index.html").match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
+  assert.equal(commands, expectedCommands.replaceAll("&", "&amp;"));
+  const installCmd = makeEl("install-cmd", commands.replaceAll("&amp;", "&"));
 
   const biomeBtns = [
     makeEl("biome-cozy", "Cozy Studio", false, { biome: "cozy" }),
@@ -226,11 +232,7 @@ test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, cle
   assert.equal(activeTimeouts.size, 0, "Switching to Boring mode must clear pending resume timeouts");
 
   await listeners.get("copy-btn:click")();
-  assert.equal(copied, [
-    "brew tap OwO-Workshop/owo",
-    "brew install owo-core && owo doctor --fix && owo daemon install",
-    "brew install --cask owo-mux owo-speak owo-macros",
-  ].join("\n"));
+  assert.equal(copied, expectedCommands);
   assert.equal(copyBtn.textContent, "Copied");
 
   context.navigator.clipboard.writeText = async () => { throw new Error("denied"); };
