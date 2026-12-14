@@ -70,29 +70,53 @@ test("zero legacy -v2 or GPUI strings across site and legal files", () => {
   }
 });
 
-test("total site weight is under 30 KB and site.js stays under 40 LOC", () => {
+test("total site weight is under 30 KB and site.js stays under 45 LOC", () => {
   const totalBytes = size("index.html") + size("styles.css") + size("site.js");
   assert.ok(totalBytes < 30 * 1024, `Expected total site < 30 KB, got ${totalBytes} bytes`);
 
   const jsLines = read("site.js").trimEnd().split("\n").length;
-  assert.ok(jsLines < 40, `Expected site.js < 40 LOC, got ${jsLines} lines`);
+  assert.ok(jsLines < 45, `Expected site.js < 45 LOC, got ${jsLines} lines`);
 });
 
-test("site.js toggles Fun/Boring mode and copies Homebrew command", async () => {
+test("Boring preview is visible by default and Fun preview is hidden until toggled", () => {
+  const html = read("index.html");
+  const boringTag = html.match(/<article\b[^>]*id="preview-boring"[^>]*>/)?.[0];
+  const funTag = html.match(/<article\b[^>]*id="preview-fun"[^>]*>/)?.[0];
+  assert.ok(boringTag, "Missing #preview-boring panel");
+  assert.ok(funTag, "Missing #preview-fun panel");
+  assert.doesNotMatch(boringTag, /\bhidden\b/, "#preview-boring must be visible by default");
+  assert.match(funTag, /\bhidden\b/, "#preview-fun must be hidden by default");
+
+  const boringBtnTag = html.match(/<button\b[^>]*id="mode-boring"[^>]*>/)?.[0];
+  const funBtnTag = html.match(/<button\b[^>]*id="mode-fun"[^>]*>/)?.[0];
+  assert.ok(boringBtnTag, "Missing #mode-boring button");
+  assert.ok(funBtnTag, "Missing #mode-fun button");
+  assert.match(boringBtnTag, /aria-pressed="true"/);
+  assert.match(funBtnTag, /aria-pressed="false"/);
+});
+
+test("site.js toggles Boring/Fun mode, preview visibility, and copies Homebrew command", async () => {
   const listeners = new Map();
-  const makeEl = (id, textContent = "") => ({
+  const makeEl = (id, textContent = "", hidden = false) => ({
     id,
     textContent,
+    hidden,
     attrs: {},
     setAttribute(k, v) { this.attrs[k] = String(v); },
     addEventListener(evt, fn) { listeners.set(`${id}:${evt}`, fn); },
   });
 
-  const modeBtn = makeEl("mode-toggle", "Fun");
+  const boringBtn = makeEl("mode-boring", "Boring");
+  const funBtn = makeEl("mode-fun", "Fun");
+  const previewBoring = makeEl("preview-boring", "", false);
+  const previewFun = makeEl("preview-fun", "", true);
   const copyBtn = makeEl("copy-btn", "Copy");
   const installCmd = makeEl("install-cmd", "brew tap OwO-Workshop/owo\nbrew install owo-core");
   const byId = new Map([
-    ["mode-toggle", modeBtn],
+    ["mode-boring", boringBtn],
+    ["mode-fun", funBtn],
+    ["preview-boring", previewBoring],
+    ["preview-fun", previewFun],
     ["copy-btn", copyBtn],
     ["install-cmd", installCmd],
   ]);
@@ -115,13 +139,19 @@ test("site.js toggles Fun/Boring mode and copies Homebrew command", async () => 
 
   vm.runInNewContext(read("site.js"), context);
 
-  listeners.get("mode-toggle:click")();
+  listeners.get("mode-fun:click")();
   assert.equal(rootEl.dataset.mode, "fun");
-  assert.equal(modeBtn.attrs["aria-pressed"], "true");
+  assert.equal(funBtn.attrs["aria-pressed"], "true");
+  assert.equal(boringBtn.attrs["aria-pressed"], "false");
+  assert.equal(previewFun.hidden, false);
+  assert.equal(previewBoring.hidden, true);
 
-  listeners.get("mode-toggle:click")();
+  listeners.get("mode-boring:click")();
   assert.equal(rootEl.dataset.mode, undefined);
-  assert.equal(modeBtn.attrs["aria-pressed"], "false");
+  assert.equal(boringBtn.attrs["aria-pressed"], "true");
+  assert.equal(funBtn.attrs["aria-pressed"], "false");
+  assert.equal(previewFun.hidden, true);
+  assert.equal(previewBoring.hidden, false);
 
   await listeners.get("copy-btn:click")();
   assert.equal(copied, installCmd.textContent);
@@ -132,7 +162,7 @@ test("site.js toggles Fun/Boring mode and copies Homebrew command", async () => 
   assert.equal(copyBtn.textContent, "Copy failed");
 });
 
-test("Direction C duality hero, preview strip, instrument line, and trust strip are present", () => {
+test("landing hero, Boring/Fun showcase panels, instrument line, and trust strip are present", () => {
   const html = read("index.html");
   for (const snippet of [
     "Playfully Powerful.",
@@ -145,11 +175,11 @@ test("Direction C duality hero, preview strip, instrument line, and trust strip 
     "OwO Harness",
     "Zero Network (Zone B1)",
     "Apple Silicon Native (Metal + CoreML/ANE)",
-    "MIT Open Source (~/.owo/)",
-    "Boring",
-    "Fun &#10022;",
+    "Apache-2.0 / MIT Open Source (~/.owo/)",
+    "MIT License",
+    "TRADEMARK.md",
   ]) {
-    assert.ok(html.includes(snippet), `Missing Direction C snippet: ${snippet}`);
+    assert.ok(html.includes(snippet), `Missing landing page snippet: ${snippet}`);
   }
 });
 
