@@ -308,11 +308,14 @@ test("Core Tenets section exists with 4 tenets and icons above THE INSTRUMENT LI
     "One Local Control Plane",
     "~/.owo/global/run/owod.sock",
     "Zero Network (Zone B1)",
-    "Boring First, Fun by Choice",
+    "Free &amp; Open Source (FOSS)",
+    "Apache-2.0 &amp; MIT",
+    "~/.owo/",
     "Apple Silicon Native",
   ]) {
     assert.ok(tenetsSection.includes(tenet), `Missing tenet text: ${tenet}`);
   }
+  assert.doesNotMatch(tenetsSection, /Boring First, Fun by Choice/i, "Legacy Boring First tenet must be replaced with FOSS");
 
   const icons = tenetsSection.match(/<svg\b[^>]*class="ticon"[^>]*>/g) ?? [];
   assert.equal(icons.length, 4, `Expected 4 tenet SVG icons, got ${icons.length}`);
