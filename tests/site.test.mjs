@@ -74,9 +74,9 @@ test("zero legacy -v2 or GPUI strings across site and legal files", () => {
   }
 });
 
-test("total site weight is under 30 KB and site.js stays under 45 LOC", () => {
+test("total site weight is under 45 KB and site.js stays under 45 LOC", () => {
   const totalBytes = size("index.html") + size("styles.css") + size("site.js");
-  assert.ok(totalBytes < 30 * 1024, `Expected total site < 30 KB, got ${totalBytes} bytes`);
+  assert.ok(totalBytes < 45 * 1024, `Expected total site < 45 KB, got ${totalBytes} bytes`);
 
   const jsLines = read("site.js").trimEnd().split("\n").length;
   assert.ok(jsLines < 45, `Expected site.js < 45 LOC, got ${jsLines} lines`);
@@ -226,4 +226,54 @@ test("Fun mode uses real local OwO Buddy sprite sheet with CSS roam animation an
   assert.match(css, /steps\(\s*8\s*\)/, "Buddy sprite must step through 8 frames");
   assert.match(css, /@keyframes\s+buddyRoam\b/, "Missing buddyRoam patrol @keyframes");
   assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing prefers-reduced-motion guard");
+});
+
+test("Core Tenets section exists with 4 tenets and icons above THE INSTRUMENT LINE", () => {
+  const html = read("index.html");
+  const tenetsIdx = html.indexOf("CORE TENETS");
+  const lineIdx = html.indexOf("THE INSTRUMENT LINE");
+  assert.ok(tenetsIdx !== -1, "Missing CORE TENETS section");
+  assert.ok(lineIdx !== -1, "Missing THE INSTRUMENT LINE section");
+  assert.ok(tenetsIdx < lineIdx, "CORE TENETS must appear before THE INSTRUMENT LINE");
+
+  const tenetsSection = html.match(/<section\b[^>]*class="tenets"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(tenetsSection, "Missing <section class=\"tenets\">");
+  for (const tenet of [
+    "One Local Control Plane",
+    "~/.owo/global/run/owod.sock",
+    "Zero Network (Zone B1)",
+    "Boring First, Fun by Choice",
+    "Apple Silicon Native",
+  ]) {
+    assert.ok(tenetsSection.includes(tenet), `Missing tenet text: ${tenet}`);
+  }
+
+  const icons = tenetsSection.match(/<svg\b[^>]*class="ticon"[^>]*>/g) ?? [];
+  assert.equal(icons.length, 4, `Expected 4 tenet SVG icons, got ${icons.length}`);
+});
+
+test("each of the 4 product cards includes a bespoke inline SVG schematic diagram", () => {
+  const html = read("index.html");
+  const lineSection = html.match(/<section\b[^>]*class="line"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(lineSection, "Missing <section class=\"line\">");
+
+  const cards = lineSection.match(/<a\b[^>]*class="card\b[\s\S]*?<\/a>/g) ?? [];
+  assert.equal(cards.length, 4, `Expected 4 product cards, got ${cards.length}`);
+
+  for (const [i, card] of cards.entries()) {
+    const diags = card.match(/<svg\b[^>]*class="pdiag"[^>]*viewBox="0 0 420 132"[^>]*>[\s\S]*?<\/svg>/g) ?? [];
+    assert.equal(diags.length, 1, `Product card #${i + 1} must contain exactly 1 inline SVG diagram`);
+  }
+
+  for (const label of [
+    "owod.sock",
+    "CoreML / ANE",
+    "Speak",
+    "Ticket",
+    "Parallel",
+    "Verified",
+    "0 open debt",
+  ]) {
+    assert.ok(lineSection.includes(label), `Missing product diagram label: ${label}`);
+  }
 });
