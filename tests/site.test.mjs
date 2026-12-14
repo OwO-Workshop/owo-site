@@ -304,7 +304,7 @@ test("Fun mode uses real local OwO Buddy sprite sheet with CSS roam animation an
   assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing prefers-reduced-motion guard");
 });
 
-test("All six v2 tenets appear in master order before the product line", () => {
+test("The six tenets explain customer benefits and end with open source licensing", () => {
   const html = read("index.html");
   const tenetsIdx = html.indexOf("CORE TENETS");
   const lineIdx = html.indexOf("THE INSTRUMENT LINE");
@@ -316,13 +316,14 @@ test("All six v2 tenets appear in master order before the product line", () => {
   assert.ok(tenetsSection, "Missing <section class=\"tenets\">");
   const entries = [...tenetsSection.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(m => m[1]);
   const principles = [
-    /on your Mac[\s\S]*offline/i,
-    /Apple Silicon[\s\S]*Metal/,
-    /command line[\s\S]*pinned/i,
-    /free[\s\S]*open source/i,
-    /OwO Control[\s\S]*CLI[\s\S]*MCP/,
-    /agent[\s\S]*Codex[\s\S]*shell/i,
+    /Local and secure by design.*on your Mac.*telemetry/s,
+    /Apple silicon.*Metal.*Neural Engine/s,
+    /Supply-chain security.*by hand.*pin.*dependency versions.*risk/s,
+    /One control interface.*OwO Control.*app.*command line.*coding agent/s,
+    /Use any coding agent.*Codex.*Claude Code.*Antigravity.*shell/s,
+    /Free and open source.*Apache-2.0.*MIT.*no subscription/s,
   ];
+  assert.doesNotMatch(tenetsSection, /Command line first/i);
   assert.equal(entries.length, principles.length);
   for (const [i, entry] of entries.entries()) {
     assert.match(entry, principles[i]);
