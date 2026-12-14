@@ -1,18 +1,24 @@
 (() => {
   const root = document.documentElement;
-  const modeBtn = document.getElementById("mode-toggle");
+  const boringBtn = document.getElementById("mode-boring");
+  const funBtn = document.getElementById("mode-fun");
+  const previewBoring = document.getElementById("preview-boring");
+  const previewFun = document.getElementById("preview-fun");
   const copyBtn = document.getElementById("copy-btn");
   const installCmd = document.getElementById("install-cmd");
   let resetTimer;
 
-  if (modeBtn) {
-    modeBtn.addEventListener("click", () => {
-      const fun = root.dataset.mode !== "fun";
-      if (fun) root.dataset.mode = "fun";
-      else delete root.dataset.mode;
-      modeBtn.setAttribute("aria-pressed", String(fun));
-    });
-  }
+  const setMode = (fun) => {
+    if (fun) root.dataset.mode = "fun";
+    else delete root.dataset.mode;
+    if (boringBtn) boringBtn.setAttribute("aria-pressed", String(!fun));
+    if (funBtn) funBtn.setAttribute("aria-pressed", String(fun));
+    if (previewBoring) previewBoring.hidden = fun;
+    if (previewFun) previewFun.hidden = !fun;
+  };
+
+  if (boringBtn) boringBtn.addEventListener("click", () => setMode(false));
+  if (funBtn) funBtn.addEventListener("click", () => setMode(true));
 
   if (copyBtn && installCmd) {
     copyBtn.addEventListener("click", async () => {

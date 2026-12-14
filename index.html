@@ -6,7 +6,7 @@
 <title>OwO Workshop — Playfully Powerful</title>
 <meta name="description" content="100% local, zero-telemetry developer instruments for Apple Silicon.">
 <meta name="color-scheme" content="dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23dbe7fa' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%2360a5fa'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23cbd5e1' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%237c8ba3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script src="site.js" defer></script>
 </head>
@@ -14,22 +14,23 @@
 <header class="topbar">
 <div class="topbar-inner">
   <a class="brand" href="https://github.com/OwO-Workshop">
-    <span class="bmark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="#dbe7fa" d="M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z"/><path fill="#0f131a" d="M5 7h2v2H5zm4 0h2v2H9z"/><rect x="7" y="10" width="2" height="1" fill="#60a5fa"/></svg></span>
+    <span class="bmark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="#cbd5e1" d="M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z"/><path fill="#0f131a" d="M5 7h2v2H5zm4 0h2v2H9z"/><rect x="7" y="10" width="2" height="1" fill="#7c8ba3"/></svg></span>
     <span>OwO Workshop</span>
   </a>
   <nav class="nav" aria-label="Primary">
     <a class="nlink" href="https://github.com/OwO-Workshop">GitHub</a>
     <a class="nlink" href="https://github.com/OwO-Workshop/homebrew-owo">Homebrew</a>
-    <button id="mode-toggle" class="msw" type="button" aria-pressed="false" aria-label="Toggle Fun mode">
-      <span class="mopt mb">Boring</span><span class="mopt mf">Fun &#10022;</span>
-    </button>
+    <div class="msw" role="group" aria-label="Appearance mode">
+      <button id="mode-boring" class="mopt" type="button" aria-pressed="true">Boring</button>
+      <button id="mode-fun" class="mopt" type="button" aria-pressed="false">Fun</button>
+    </div>
   </nav>
 </div>
 </header>
 
 <main class="page">
 <section class="hero" aria-labelledby="hero-title">
-  <div class="eyebrow"><i class="dot d-em" aria-hidden="true"></i>THE OWO LINE &middot; MACOS APPLE SILICON</div>
+  <div class="eyebrow"><i class="dot d-sage" aria-hidden="true"></i>THE OWO LINE &middot; MACOS APPLE SILICON</div>
   <h1 id="hero-title">Playfully Powerful.</h1>
   <p class="lead">100% local, zero-telemetry developer instruments for Apple Silicon.</p>
   <div class="install">
@@ -43,10 +44,10 @@
   </div>
 </section>
 
-<section class="duality" aria-label="Enterprise Boring and Fun Mode preview">
-  <article class="pc pc-b">
+<section class="showcase" aria-label="Instrument preview">
+  <article id="preview-boring" class="pc pc-b">
     <header class="pch">
-      <div class="rg8"><i class="dot d-bl" aria-hidden="true"></i><h2>Enterprise Boring</h2><span class="tag tn">DEFAULT</span></div>
+      <div class="rg8"><h2>Enterprise Boring</h2><span class="tag tn">DEFAULT</span></div>
       <span class="pmeta">Work screen-share safe</span>
     </header>
     <div class="mwin">
@@ -64,7 +65,7 @@
         <div class="tcmd">$ owo-core status --local</div>
         <div class="tout">zone=B1  net=0B  agents=3  theme=slate-dark</div>
         <div class="tfoot">
-          <span class="tout">telemetry=local-only buddy=off biomes=off</span>
+          <span class="tout">telemetry=local-only  buddy=off  biomes=off</span>
           <span class="smini">OwO Speak<span class="spill" aria-hidden="true"><i></i><i></i><i></i></span></span>
         </div>
       </div>
@@ -72,52 +73,52 @@
     <p class="pcap">Zero pixel art, zero distractions &mdash; monochrome Slate-Dark built for focused work.</p>
   </article>
 
-  <article class="pc pc-f">
+  <article id="preview-fun" class="pc pc-f" hidden>
     <header class="pch">
-      <div class="rg8"><i class="dot d-am" aria-hidden="true"></i><h2>Fun Mode</h2><span class="tag ta">OPT-IN &#10022;</span></div>
+      <div class="rg8"><i class="dot d-sand" aria-hidden="true"></i><h2>Fun Mode</h2><span class="tag ta">OPT-IN</span></div>
       <span class="pmeta">Local Metal Buddy + Biomes</span>
     </header>
     <div class="fstage">
       <div class="bbox">
         <svg class="bsvg" viewBox="0 0 144 94" role="img" aria-label="Pixel-art OwO Buddy cat in Cozy Studio biome" shape-rendering="crispEdges">
-          <rect width="144" height="94" fill="#17142b"/>
-          <path fill="#fde68a" d="M14 13h2v2h-2zm114-2h2v2h-2zM56 42h3v4h-3zm29 0h3v4h-3zM56 70h7v3h-7zm25 0h7v3h-7z"/>
-          <path fill="#a5b4fc" d="M28 21h2v2h-2zm70 3h2v2h-2z"/>
-          <path fill="#e2e8f0" d="M114 16h2v2h-2zM44 10h2v2h-2z"/>
-          <rect x="46" y="34" width="52" height="40" fill="#f59e0b" fill-opacity=".09"/>
-          <rect y="72" width="144" height="3" fill="#47302a"/>
-          <rect y="75" width="144" height="19" fill="#291b1a"/>
-          <path fill="#141022" d="M52 38h10v10H52zm30 0h10v10H82zM50 45h44v27H50zm54 15h11v12h-11z"/>
-          <path fill="#f59e0b" d="M54 40h6v8h-6zm30 0h6v8h-6zM52 64h40v6H52z"/>
-          <rect x="52" y="47" width="40" height="17" fill="#fbbf24"/>
-          <rect x="58" y="51" width="28" height="15" fill="#fef3c7"/>
-          <path fill="#1e1b2e" d="M62 55h4v4h-4zm16 0h4v4h-4zM68 59h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2z"/>
-          <path fill="#fff" d="M63 55h1v1h-1zm16 0h1v1h-1z"/>
-          <path fill="#fb7185" d="M57 59h4v2h-4zm26 0h4v2h-4z"/>
-          <path fill="#cbd5e1" fill-opacity=".4" d="M108 54h2v2h-2zm2-4h2v2h-2z"/>
-          <rect x="105" y="61" width="9" height="10" fill="#f1f5f9"/>
-          <rect x="106" y="61" width="7" height="2" fill="#92400e"/>
-          <path fill="#cbd5e1" d="M114 63h3v6h-3z"/>
-          <rect x="114" y="65" width="2" height="2" fill="#17142b"/>
+          <rect width="144" height="94" fill="#1a1921"/>
+          <path fill="#d8c3a8" fill-opacity=".78" d="M14 13h2v2h-2zm114-2h2v2h-2zM56 42h3v4h-3zm29 0h3v4h-3zM56 70h7v3h-7zm25 0h7v3h-7z"/>
+          <path fill="#b9b6ce" fill-opacity=".68" d="M28 21h2v2h-2zm70 3h2v2h-2z"/>
+          <path fill="#d6d2dc" fill-opacity=".55" d="M114 16h2v2h-2zM44 10h2v2h-2z"/>
+          <rect x="46" y="34" width="52" height="40" fill="#d8c3a8" fill-opacity=".06"/>
+          <rect y="72" width="144" height="3" fill="#3a312e"/>
+          <rect y="75" width="144" height="19" fill="#231f20"/>
+          <path fill="#14131a" d="M52 38h10v10H52zm30 0h10v10H82zM50 45h44v27H50zm54 15h11v12h-11z"/>
+          <path fill="#bfa180" d="M54 40h6v8h-6zm30 0h6v8h-6zM52 64h40v6H52z"/>
+          <rect x="52" y="47" width="40" height="17" fill="#d8c3a8"/>
+          <rect x="58" y="51" width="28" height="15" fill="#ede4d6"/>
+          <path fill="#262330" d="M62 55h4v4h-4zm16 0h4v4h-4zM68 59h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2z"/>
+          <path fill="#f5f1ea" d="M63 55h1v1h-1zm16 0h1v1h-1z"/>
+          <path fill="#d9a79c" d="M57 59h4v2h-4zm26 0h4v2h-4z"/>
+          <path fill="#d8c3a8" fill-opacity=".28" d="M108 54h2v2h-2zm2-4h2v2h-2z"/>
+          <rect x="105" y="61" width="9" height="10" fill="#e2ddd5"/>
+          <rect x="106" y="61" width="7" height="2" fill="#7c604c"/>
+          <path fill="#c6bfb5" d="M114 63h3v6h-3z"/>
+          <rect x="114" y="65" width="2" height="2" fill="#1a1921"/>
         </svg>
         <div class="blabel">OwO Buddy &middot; Metal 120Hz</div>
       </div>
       <div class="fw">
         <div class="cam">
-          <div class="camh"><span class="camt"><i class="dot d-em" aria-hidden="true"></i>CMIOExtension &middot; Virtual Cam</span><span class="ob">OwO</span></div>
+          <div class="camh"><span class="camt"><i class="dot d-sage" aria-hidden="true"></i>CMIOExtension &middot; Virtual Cam</span><span class="ob">OwO</span></div>
           <div class="cpill"><span class="clv">LIVE OVERLAY</span> &middot; Cozy Studio Theme</div>
         </div>
         <div class="wpill">
-          <span class="wl"><i class="dot d-rs" aria-hidden="true"></i>OwO Speak</span>
-          <svg viewBox="0 0 60 22" width="56" height="20" aria-hidden="true"><rect x="2" y="7" width="4" height="8" rx="2" fill="#60a5fa"/><rect x="9" y="4" width="4" height="14" rx="2" fill="#38bdf8"/><rect x="16" y="6" width="4" height="10" rx="2" fill="#34d399"/><rect x="23" y="1" width="4" height="20" rx="2" fill="#fbbf24"/><rect x="30" y="3" width="4" height="16" rx="2" fill="#fb923c"/><rect x="37" y="5" width="4" height="12" rx="2" fill="#f472b6"/><rect x="44" y="2" width="4" height="18" rx="2" fill="#c084fc"/><rect x="51" y="6" width="4" height="10" rx="2" fill="#818cf8"/></svg>
+          <span class="wl"><i class="dot d-blush" aria-hidden="true"></i>OwO Speak</span>
+          <svg viewBox="0 0 60 22" width="56" height="20" aria-hidden="true"><rect x="2" y="7" width="4" height="8" rx="2" fill="#a8c0b4"/><rect x="9" y="4" width="4" height="14" rx="2" fill="#b7c8bf"/><rect x="16" y="6" width="4" height="10" rx="2" fill="#c7c4b8"/><rect x="23" y="2" width="4" height="18" rx="2" fill="#d8c3a8"/><rect x="30" y="4" width="4" height="14" rx="2" fill="#dbb4a2"/><rect x="37" y="5" width="4" height="12" rx="2" fill="#d9a79c"/><rect x="44" y="3" width="4" height="16" rx="2" fill="#c8b0be"/><rect x="51" y="6" width="4" height="10" rx="2" fill="#b9b6ce"/></svg>
         </div>
       </div>
     </div>
     <div class="bchips" aria-label="Sample Fun Biomes">
-      <span class="bm ba"><i class="dot d-am" aria-hidden="true"></i>Cozy Studio</span>
-      <span class="bm bc"><i class="dot d-cy" aria-hidden="true"></i>Deep Ocean</span>
-      <span class="bm bv"><i class="dot d-vi" aria-hidden="true"></i>Halloween</span>
-      <span class="bm bmu">+7 more</span>
+      <span class="bm b-sand"><i class="dot d-sand" aria-hidden="true"></i>Cozy Studio</span>
+      <span class="bm b-sage"><i class="dot d-sage" aria-hidden="true"></i>Deep Ocean</span>
+      <span class="bm b-lav"><i class="dot d-lav" aria-hidden="true"></i>Halloween</span>
+      <span class="bm b-mu">+7 more</span>
     </div>
   </article>
 </section>
@@ -125,23 +126,23 @@
 <section class="line" aria-labelledby="line-title">
   <div class="shead"><h2 id="line-title">THE INSTRUMENT LINE</h2><span>4 open-source packages &middot; github.com/OwO-Workshop</span></div>
   <div class="grid">
-    <a class="card c-bl" href="https://github.com/OwO-Workshop/owo-core">
-      <div class="ch"><div class="ct"><i class="dot d-bl" aria-hidden="true"></i><h3>OwO Core &amp; Mux</h3><span class="slug">owo-core</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+    <a class="card c-sand" href="https://github.com/OwO-Workshop/owo-core">
+      <div class="ch"><div class="ct"><i class="dot d-sand" aria-hidden="true"></i><h3>OwO Core &amp; Mux</h3><span class="slug">owo-core</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
       <p>120Hz Apple Silicon Metal multi-agent terminal cockpit, live CTX/5H/7D/PACE telemetry across top coding agents, Boring Enterprise &amp; 10 Fun Biomes, plus optional local Metal OwO Buddy.</p>
       <div class="chips"><span>120Hz Metal</span><span>Live Telemetry</span><span>10 Fun Biomes</span></div>
     </a>
-    <a class="card c-em" href="https://github.com/OwO-Workshop/owo-speak">
-      <div class="ch"><div class="ct"><i class="dot d-em" aria-hidden="true"></i><h3>OwO Speak</h3><span class="slug">owo-speak</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+    <a class="card c-sage" href="https://github.com/OwO-Workshop/owo-speak">
+      <div class="ch"><div class="ct"><i class="dot d-sage" aria-hidden="true"></i><h3>OwO Speak</h3><span class="slug">owo-speak</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
       <p>Zero-network CoreML/ANE voice dictation, meetings, snippets, 3-state floating pill, menu-bar Studio window, and sandboxed CMIOExtension virtual camera overlay.</p>
       <div class="chips"><span>CoreML / ANE</span><span>3-State Pill</span><span>CMIOExtension</span></div>
     </a>
-    <a class="card c-am" href="https://github.com/OwO-Workshop/owo-macros">
-      <div class="ch"><div class="ct"><i class="dot d-am" aria-hidden="true"></i><h3>OwO Macros</h3><span class="slug">owo-macros</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+    <a class="card c-blush" href="https://github.com/OwO-Workshop/owo-macros">
+      <div class="ch"><div class="ct"><i class="dot d-blush" aria-hidden="true"></i><h3>OwO Macros</h3><span class="slug">owo-macros</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
       <p>Native macOS Wooting UwU HID keypad &amp; global hotkey router with optional exclusive seize and minimal Studio UI.</p>
       <div class="chips"><span>Wooting UwU HID</span><span>Global Hotkeys</span><span>Studio UI</span></div>
     </a>
-    <a class="card c-vi" href="https://github.com/OwO-Workshop/owo-harness">
-      <div class="ch"><div class="ct"><i class="dot d-vi" aria-hidden="true"></i><h3>OwO Harness</h3><span class="slug">owo-harness</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+    <a class="card c-lav" href="https://github.com/OwO-Workshop/owo-harness">
+      <div class="ch"><div class="ct"><i class="dot d-lav" aria-hidden="true"></i><h3>OwO Harness</h3><span class="slug">owo-harness</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
       <p>Agent-agnostic development harness (AGENTS.md, portable skills, FigJam artifacts, ticket runbook, OwO Monitor).</p>
       <div class="chips"><span>AGENTS.md</span><span>Portable Skills</span><span>OwO Monitor</span></div>
     </a>
@@ -149,9 +150,9 @@
 </section>
 
 <ul class="trust" aria-label="Core guarantees">
-  <li><i class="dot d-em" aria-hidden="true"></i>Zero Network (Zone B1)</li>
-  <li><i class="dot d-bl" aria-hidden="true"></i>Apple Silicon Native (Metal + CoreML/ANE)</li>
-  <li><i class="dot d-vi" aria-hidden="true"></i>MIT Open Source (~/.owo/)</li>
+  <li><i class="dot d-sage" aria-hidden="true"></i>Zero Network (Zone B1)</li>
+  <li><i class="dot d-sand" aria-hidden="true"></i>Apple Silicon Native (Metal + CoreML/ANE)</li>
+  <li><i class="dot d-lav" aria-hidden="true"></i>Apache-2.0 / MIT Open Source (~/.owo/)</li>
 </ul>
 
 <footer class="footer">
