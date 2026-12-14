@@ -1,100 +1,167 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The OwO Line — Local Developer Instruments for Apple Silicon</title>
-  <meta name="description" content="100% local, zero-telemetry developer instruments for Apple Silicon.">
-  <meta name="color-scheme" content="dark light">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312161c'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%2393b4e0'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
-  <script src="site.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OwO Workshop — Playfully Powerful</title>
+<meta name="description" content="100% local, zero-telemetry developer instruments for Apple Silicon.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23dbe7fa' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%2360a5fa'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script src="site.js" defer></script>
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
-      <a class="brand" href="https://github.com/OwO-Workshop">
-        <span class="dot" aria-hidden="true"></span>
-        <span>OwO Workshop</span>
-      </a>
-      <button id="mode-toggle" class="pill" type="button" aria-pressed="false" aria-label="Toggle Fun palette">
-        <span class="pill-dot" aria-hidden="true"></span>
-        <span>Fun</span>
-      </button>
-    </header>
+<header class="topbar">
+<div class="topbar-inner">
+  <a class="brand" href="https://github.com/OwO-Workshop">
+    <span class="bmark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="#dbe7fa" d="M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z"/><path fill="#0f131a" d="M5 7h2v2H5zm4 0h2v2H9z"/><rect x="7" y="10" width="2" height="1" fill="#60a5fa"/></svg></span>
+    <span>OwO Workshop</span>
+  </a>
+  <nav class="nav" aria-label="Primary">
+    <a class="nlink" href="https://github.com/OwO-Workshop">GitHub</a>
+    <a class="nlink" href="https://github.com/OwO-Workshop/homebrew-owo">Homebrew</a>
+    <button id="mode-toggle" class="msw" type="button" aria-pressed="false" aria-label="Toggle Fun mode">
+      <span class="mopt mb">Boring</span><span class="mopt mf">Fun &#10022;</span>
+    </button>
+  </nav>
+</div>
+</header>
 
-    <main>
-      <section class="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">The OwO Line</h1>
-        <p class="lead">100% local, zero-telemetry developer instruments for Apple Silicon.</p>
-
-        <div class="install">
-          <div class="install-bar">
-            <span class="install-label">Homebrew · macOS Apple Silicon</span>
-            <button id="copy-btn" class="copy-btn" type="button" aria-label="Copy Homebrew install commands">Copy</button>
-          </div>
-          <pre><code id="install-cmd">brew tap OwO-Workshop/owo
-brew install owo-core
-brew install --cask owo-mux owo-speak owo-macros</code></pre>
-        </div>
-
-        <nav class="actions" aria-label="Primary links">
-          <a class="btn btn-primary" href="https://github.com/OwO-Workshop">GitHub</a>
-          <a class="btn" href="https://github.com/OwO-Workshop/homebrew-owo">Homebrew Tap</a>
-        </nav>
-      </section>
-
-      <section class="grid" aria-label="Products">
-        <a class="card" href="https://github.com/OwO-Workshop/owo-core">
-          <div class="card-head">
-            <h2>OwO Mux &amp; Core</h2>
-            <span class="arrow" aria-hidden="true">&nearr;</span>
-          </div>
-          <p>120Hz Apple Silicon Metal multi-agent terminal cockpit, live <code>CTX</code>/<code>5H</code>/<code>7D</code>/<code>PACE</code> telemetry across top coding agents, Boring Enterprise &amp; 10 Fun Biomes, plus optional local Metal <code>OwO Buddy</code>.</p>
-        </a>
-
-        <a class="card" href="https://github.com/OwO-Workshop/owo-speak">
-          <div class="card-head">
-            <h2>OwO Speak</h2>
-            <span class="arrow" aria-hidden="true">&nearr;</span>
-          </div>
-          <p>Zero-network CoreML/ANE voice dictation, meetings, snippets, 3-state floating pill, menu-bar Studio window, and sandboxed <code>CMIOExtension</code> virtual camera overlay.</p>
-        </a>
-
-        <a class="card" href="https://github.com/OwO-Workshop/owo-macros">
-          <div class="card-head">
-            <h2>OwO Macros</h2>
-            <span class="arrow" aria-hidden="true">&nearr;</span>
-          </div>
-          <p>Native macOS Wooting UwU HID keypad &amp; global hotkey router with optional exclusive seize and minimal Studio UI.</p>
-        </a>
-
-        <a class="card" href="https://github.com/OwO-Workshop/owo-harness">
-          <div class="card-head">
-            <h2>OwO Harness</h2>
-            <span class="arrow" aria-hidden="true">&nearr;</span>
-          </div>
-          <p>Agent-agnostic development harness (<code>AGENTS.md</code>, portable skills, FigJam artifacts, ticket runbook, OwO Monitor).</p>
-        </a>
-      </section>
-
-      <ul class="principles" aria-label="Principles">
-        <li>Zero Network (Zone B1)</li>
-        <li>Apple Silicon Native (Metal + CoreML/ANE)</li>
-        <li>MIT Open Source (<code>~/.owo/</code> local state)</li>
-      </ul>
-    </main>
-
-    <footer class="footer">
-      <div class="footer-links">
-        <span>OwO Hardware &mdash; coming later</span>
-        <span aria-hidden="true">&middot;</span>
-        <a href="https://github.com/OwO-Workshop/owo-site/blob/main/LICENSE">MIT License</a>
-        <span aria-hidden="true">&middot;</span>
-        <a href="https://github.com/OwO-Workshop/owo-site/blob/main/TRADEMARK.md">TRADEMARK.md</a>
-      </div>
-      <p class="legal">Independent open-source developer tools by constdecimalserrno; not affiliated with, endorsed by, or sponsored by OWO / OWO Game (Boreal Technology S.L.).</p>
-    </footer>
+<main class="page">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="eyebrow"><i class="dot d-em" aria-hidden="true"></i>THE OWO LINE &middot; MACOS APPLE SILICON</div>
+  <h1 id="hero-title">Playfully Powerful.</h1>
+  <p class="lead">100% local, zero-telemetry developer instruments for Apple Silicon.</p>
+  <div class="install">
+    <div class="ibar">
+      <div class="rg8"><span class="wd" aria-hidden="true"><i></i><i></i><i></i></span><span class="msm">Homebrew &middot; macOS Apple Silicon</span></div>
+      <button id="copy-btn" class="cbtn" type="button" aria-label="Copy Homebrew install commands">Copy</button>
+    </div>
+    <pre><code id="install-cmd"><span class="cl">brew tap OwO-Workshop/owo</span>
+<span class="cl">brew install owo-core</span>
+<span class="cl">brew install --cask owo-mux owo-speak owo-macros</span></code></pre>
   </div>
+</section>
+
+<section class="duality" aria-label="Enterprise Boring and Fun Mode preview">
+  <article class="pc pc-b">
+    <header class="pch">
+      <div class="rg8"><i class="dot d-bl" aria-hidden="true"></i><h2>Enterprise Boring</h2><span class="tag tn">DEFAULT</span></div>
+      <span class="pmeta">Work screen-share safe</span>
+    </header>
+    <div class="mwin">
+      <div class="mbar">
+        <div class="rg8"><span class="wd wds" aria-hidden="true"><i></i><i></i><i></i></span><span>owo-mux &middot; Slate Dark</span></div>
+        <span class="dim">120Hz Metal</span>
+      </div>
+      <div class="tbar" aria-label="Local telemetry status">
+        <span class="tm">CTX <strong>42%</strong><span class="tt"><i class="tf f42"></i></span></span>
+        <span class="tm">5H <strong>15%</strong><span class="tt"><i class="tf f15"></i></span></span>
+        <span class="tm">7D <strong>29%</strong><span class="tt"><i class="tf f29"></i></span></span>
+        <span class="tm">PACE <strong>0.8x</strong></span>
+      </div>
+      <div class="mterm">
+        <div class="tcmd">$ owo-core status --local</div>
+        <div class="tout">zone=B1  net=0B  agents=3  theme=slate-dark</div>
+        <div class="tfoot">
+          <span class="tout">telemetry=local-only buddy=off biomes=off</span>
+          <span class="smini">OwO Speak<span class="spill" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        </div>
+      </div>
+    </div>
+    <p class="pcap">Zero pixel art, zero distractions &mdash; monochrome Slate-Dark built for focused work.</p>
+  </article>
+
+  <article class="pc pc-f">
+    <header class="pch">
+      <div class="rg8"><i class="dot d-am" aria-hidden="true"></i><h2>Fun Mode</h2><span class="tag ta">OPT-IN &#10022;</span></div>
+      <span class="pmeta">Local Metal Buddy + Biomes</span>
+    </header>
+    <div class="fstage">
+      <div class="bbox">
+        <svg class="bsvg" viewBox="0 0 144 94" role="img" aria-label="Pixel-art OwO Buddy cat in Cozy Studio biome" shape-rendering="crispEdges">
+          <rect width="144" height="94" fill="#17142b"/>
+          <path fill="#fde68a" d="M14 13h2v2h-2zm114-2h2v2h-2zM56 42h3v4h-3zm29 0h3v4h-3zM56 70h7v3h-7zm25 0h7v3h-7z"/>
+          <path fill="#a5b4fc" d="M28 21h2v2h-2zm70 3h2v2h-2z"/>
+          <path fill="#e2e8f0" d="M114 16h2v2h-2zM44 10h2v2h-2z"/>
+          <rect x="46" y="34" width="52" height="40" fill="#f59e0b" fill-opacity=".09"/>
+          <rect y="72" width="144" height="3" fill="#47302a"/>
+          <rect y="75" width="144" height="19" fill="#291b1a"/>
+          <path fill="#141022" d="M52 38h10v10H52zm30 0h10v10H82zM50 45h44v27H50zm54 15h11v12h-11z"/>
+          <path fill="#f59e0b" d="M54 40h6v8h-6zm30 0h6v8h-6zM52 64h40v6H52z"/>
+          <rect x="52" y="47" width="40" height="17" fill="#fbbf24"/>
+          <rect x="58" y="51" width="28" height="15" fill="#fef3c7"/>
+          <path fill="#1e1b2e" d="M62 55h4v4h-4zm16 0h4v4h-4zM68 59h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2z"/>
+          <path fill="#fff" d="M63 55h1v1h-1zm16 0h1v1h-1z"/>
+          <path fill="#fb7185" d="M57 59h4v2h-4zm26 0h4v2h-4z"/>
+          <path fill="#cbd5e1" fill-opacity=".4" d="M108 54h2v2h-2zm2-4h2v2h-2z"/>
+          <rect x="105" y="61" width="9" height="10" fill="#f1f5f9"/>
+          <rect x="106" y="61" width="7" height="2" fill="#92400e"/>
+          <path fill="#cbd5e1" d="M114 63h3v6h-3z"/>
+          <rect x="114" y="65" width="2" height="2" fill="#17142b"/>
+        </svg>
+        <div class="blabel">OwO Buddy &middot; Metal 120Hz</div>
+      </div>
+      <div class="fw">
+        <div class="cam">
+          <div class="camh"><span class="camt"><i class="dot d-em" aria-hidden="true"></i>CMIOExtension &middot; Virtual Cam</span><span class="ob">OwO</span></div>
+          <div class="cpill"><span class="clv">LIVE OVERLAY</span> &middot; Cozy Studio Theme</div>
+        </div>
+        <div class="wpill">
+          <span class="wl"><i class="dot d-rs" aria-hidden="true"></i>OwO Speak</span>
+          <svg viewBox="0 0 60 22" width="56" height="20" aria-hidden="true"><rect x="2" y="7" width="4" height="8" rx="2" fill="#60a5fa"/><rect x="9" y="4" width="4" height="14" rx="2" fill="#38bdf8"/><rect x="16" y="6" width="4" height="10" rx="2" fill="#34d399"/><rect x="23" y="1" width="4" height="20" rx="2" fill="#fbbf24"/><rect x="30" y="3" width="4" height="16" rx="2" fill="#fb923c"/><rect x="37" y="5" width="4" height="12" rx="2" fill="#f472b6"/><rect x="44" y="2" width="4" height="18" rx="2" fill="#c084fc"/><rect x="51" y="6" width="4" height="10" rx="2" fill="#818cf8"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="bchips" aria-label="Sample Fun Biomes">
+      <span class="bm ba"><i class="dot d-am" aria-hidden="true"></i>Cozy Studio</span>
+      <span class="bm bc"><i class="dot d-cy" aria-hidden="true"></i>Deep Ocean</span>
+      <span class="bm bv"><i class="dot d-vi" aria-hidden="true"></i>Halloween</span>
+      <span class="bm bmu">+7 more</span>
+    </div>
+  </article>
+</section>
+
+<section class="line" aria-labelledby="line-title">
+  <div class="shead"><h2 id="line-title">THE INSTRUMENT LINE</h2><span>4 open-source packages &middot; github.com/OwO-Workshop</span></div>
+  <div class="grid">
+    <a class="card c-bl" href="https://github.com/OwO-Workshop/owo-core">
+      <div class="ch"><div class="ct"><i class="dot d-bl" aria-hidden="true"></i><h3>OwO Core &amp; Mux</h3><span class="slug">owo-core</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+      <p>120Hz Apple Silicon Metal multi-agent terminal cockpit, live CTX/5H/7D/PACE telemetry across top coding agents, Boring Enterprise &amp; 10 Fun Biomes, plus optional local Metal OwO Buddy.</p>
+      <div class="chips"><span>120Hz Metal</span><span>Live Telemetry</span><span>10 Fun Biomes</span></div>
+    </a>
+    <a class="card c-em" href="https://github.com/OwO-Workshop/owo-speak">
+      <div class="ch"><div class="ct"><i class="dot d-em" aria-hidden="true"></i><h3>OwO Speak</h3><span class="slug">owo-speak</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+      <p>Zero-network CoreML/ANE voice dictation, meetings, snippets, 3-state floating pill, menu-bar Studio window, and sandboxed CMIOExtension virtual camera overlay.</p>
+      <div class="chips"><span>CoreML / ANE</span><span>3-State Pill</span><span>CMIOExtension</span></div>
+    </a>
+    <a class="card c-am" href="https://github.com/OwO-Workshop/owo-macros">
+      <div class="ch"><div class="ct"><i class="dot d-am" aria-hidden="true"></i><h3>OwO Macros</h3><span class="slug">owo-macros</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+      <p>Native macOS Wooting UwU HID keypad &amp; global hotkey router with optional exclusive seize and minimal Studio UI.</p>
+      <div class="chips"><span>Wooting UwU HID</span><span>Global Hotkeys</span><span>Studio UI</span></div>
+    </a>
+    <a class="card c-vi" href="https://github.com/OwO-Workshop/owo-harness">
+      <div class="ch"><div class="ct"><i class="dot d-vi" aria-hidden="true"></i><h3>OwO Harness</h3><span class="slug">owo-harness</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
+      <p>Agent-agnostic development harness (AGENTS.md, portable skills, FigJam artifacts, ticket runbook, OwO Monitor).</p>
+      <div class="chips"><span>AGENTS.md</span><span>Portable Skills</span><span>OwO Monitor</span></div>
+    </a>
+  </div>
+</section>
+
+<ul class="trust" aria-label="Core guarantees">
+  <li><i class="dot d-em" aria-hidden="true"></i>Zero Network (Zone B1)</li>
+  <li><i class="dot d-bl" aria-hidden="true"></i>Apple Silicon Native (Metal + CoreML/ANE)</li>
+  <li><i class="dot d-vi" aria-hidden="true"></i>MIT Open Source (~/.owo/)</li>
+</ul>
+
+<footer class="footer">
+  <div class="flinks">
+    <span>OwO Hardware &mdash; coming later</span><span class="sep" aria-hidden="true">&middot;</span>
+    <a href="https://github.com/OwO-Workshop/owo-site/blob/main/LICENSE">MIT License</a><span class="sep" aria-hidden="true">&middot;</span>
+    <a href="https://github.com/OwO-Workshop/owo-site/blob/main/TRADEMARK.md">TRADEMARK.md</a>
+  </div>
+  <p class="legal">Independent open-source developer tools by constdecimalserrno; not affiliated with, endorsed by, or sponsored by OWO / OWO Game (Boreal Technology S.L.).</p>
+</footer>
+</main>
 </body>
 </html>
