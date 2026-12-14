@@ -16,6 +16,10 @@ test("firebase config preserves owo-workshop project and strict security headers
   assert.equal(firebase.hosting?.public, ".");
   assert.ok(Array.isArray(firebase.hosting?.ignore));
   assert.ok(firebase.hosting.ignore.includes("tests/**"));
+  assert.ok(
+    !firebase.hosting.ignore.some((p) => /^assets(?:\/|$)/.test(p)),
+    "firebase.json must not ignore assets/**"
+  );
 
   const globalHeaders = firebase.hosting?.headers?.find((h) => h.source === "**")?.headers ?? [];
   const headerMap = Object.fromEntries(globalHeaders.map((h) => [h.key, h.value]));
@@ -188,4 +192,38 @@ test("legal files include MIT license and Boreal Technology S.L. non-affiliation
   const tm = read("TRADEMARK.md");
   assert.match(tm, /OWO Game/);
   assert.match(tm, /Boreal Technology S\.L\./);
+});
+
+test("showcase takes full .page width without narrower max-width cap", () => {
+  const css = read("styles.css");
+  const showcaseMatch = css.match(/\.showcase\s*\{([^}]*)\}/);
+  assert.ok(showcaseMatch, "Missing .showcase rule in styles.css");
+  assert.doesNotMatch(
+    showcaseMatch[1],
+    /max-width\s*:/i,
+    ".showcase must not cap width below .page (1020px)"
+  );
+});
+
+test("Fun mode uses real local OwO Buddy sprite sheet with CSS roam animation and reduced-motion guard", () => {
+  const assetPath = path.join(ROOT, "assets", "owo-buddy.png");
+  assert.ok(fs.existsSync(assetPath), "Missing assets/owo-buddy.png");
+  const header = fs.readFileSync(assetPath).subarray(0, 8);
+  assert.deepEqual(
+    [...header],
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    "assets/owo-buddy.png must be a valid PNG"
+  );
+
+  const html = read("index.html");
+  assert.doesNotMatch(html, /class="bsvg"/, "Placeholder inline SVG buddy must be removed");
+  assert.match(html, /class="bsprite"/, "Fun mode must render .bsprite element");
+
+  const css = read("styles.css");
+  assert.match(css, /url\(\s*["']?assets\/owo-buddy\.png["']?\s*\)/, "styles.css must reference local assets/owo-buddy.png");
+  assert.match(css, /image-rendering\s*:\s*pixelated/, "Buddy sprite must use crisp pixelated rendering");
+  assert.match(css, /@keyframes\s+buddyFrames\b/, "Missing buddyFrames sprite @keyframes");
+  assert.match(css, /steps\(\s*8\s*\)/, "Buddy sprite must step through 8 frames");
+  assert.match(css, /@keyframes\s+buddyRoam\b/, "Missing buddyRoam patrol @keyframes");
+  assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing prefers-reduced-motion guard");
 });
