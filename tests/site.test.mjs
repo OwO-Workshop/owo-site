@@ -132,6 +132,27 @@ test("site.js toggles Fun/Boring mode and copies Homebrew command", async () => 
   assert.equal(copyBtn.textContent, "Copy failed");
 });
 
+test("Direction C duality hero, preview strip, instrument line, and trust strip are present", () => {
+  const html = read("index.html");
+  for (const snippet of [
+    "Playfully Powerful.",
+    "Enterprise Boring",
+    "Fun Mode",
+    "THE INSTRUMENT LINE",
+    "OwO Core &amp; Mux",
+    "OwO Speak",
+    "OwO Macros",
+    "OwO Harness",
+    "Zero Network (Zone B1)",
+    "Apple Silicon Native (Metal + CoreML/ANE)",
+    "MIT Open Source (~/.owo/)",
+    "Boring",
+    "Fun &#10022;",
+  ]) {
+    assert.ok(html.includes(snippet), `Missing Direction C snippet: ${snippet}`);
+  }
+});
+
 test("legal files include MIT license and Boreal Technology S.L. non-affiliation", () => {
   assert.match(read("LICENSE"), /MIT License/);
   const tm = read("TRADEMARK.md");
