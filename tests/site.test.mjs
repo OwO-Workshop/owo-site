@@ -74,12 +74,12 @@ test("zero legacy -v2 or GPUI strings across site and legal files", () => {
   }
 });
 
-test("total site weight is under 45 KB and site.js stays under 45 LOC", () => {
+test("total site weight is under 55 KB and site.js stays under 95 LOC", () => {
   const totalBytes = size("index.html") + size("styles.css") + size("site.js");
-  assert.ok(totalBytes < 45 * 1024, `Expected total site < 45 KB, got ${totalBytes} bytes`);
+  assert.ok(totalBytes < 55 * 1024, `Expected total site < 55 KB, got ${totalBytes} bytes`);
 
   const jsLines = read("site.js").trimEnd().split("\n").length;
-  assert.ok(jsLines < 45, `Expected site.js < 45 LOC, got ${jsLines} lines`);
+  assert.ok(jsLines < 95, `Expected site.js < 95 LOC, got ${jsLines} lines`);
 });
 
 test("Boring preview is visible by default and Fun preview is hidden until toggled", () => {
@@ -99,12 +99,13 @@ test("Boring preview is visible by default and Fun preview is hidden until toggl
   assert.match(funBtnTag, /aria-pressed="false"/);
 });
 
-test("site.js toggles Boring/Fun mode, preview visibility, and copies Homebrew command", async () => {
+test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, clears timers, and copies Homebrew command", async () => {
   const listeners = new Map();
-  const makeEl = (id, textContent = "", hidden = false) => ({
+  const makeEl = (id, textContent = "", hidden = false, dataset = {}) => ({
     id,
     textContent,
     hidden,
+    dataset: { ...dataset },
     attrs: {},
     setAttribute(k, v) { this.attrs[k] = String(v); },
     addEventListener(evt, fn) { listeners.set(`${id}:${evt}`, fn); },
@@ -113,49 +114,114 @@ test("site.js toggles Boring/Fun mode, preview visibility, and copies Homebrew c
   const boringBtn = makeEl("mode-boring", "Boring");
   const funBtn = makeEl("mode-fun", "Fun");
   const previewBoring = makeEl("preview-boring", "", false);
-  const previewFun = makeEl("preview-fun", "", true);
+  const previewFun = makeEl("preview-fun", "", true, { biome: "cozy" });
+  const buddyStage = makeEl("buddy-stage", "");
+  const buddyQuip = makeEl("buddy-quip", "");
+  const camTheme = makeEl("cam-theme", "Cozy Studio Theme");
   const copyBtn = makeEl("copy-btn", "Copy");
   const installCmd = makeEl("install-cmd", "brew tap OwO-Workshop/owo\nbrew install owo-core");
+
+  const biomeBtns = [
+    makeEl("biome-cozy", "Cozy Studio", false, { biome: "cozy" }),
+    makeEl("biome-ocean", "Deep Ocean", false, { biome: "ocean" }),
+    makeEl("biome-spooky", "Spooky", false, { biome: "spooky" }),
+  ];
+
   const byId = new Map([
     ["mode-boring", boringBtn],
     ["mode-fun", funBtn],
     ["preview-boring", previewBoring],
     ["preview-fun", previewFun],
+    ["buddy-stage", buddyStage],
+    ["buddy-quip", buddyQuip],
+    ["cam-theme", camTheme],
     ["copy-btn", copyBtn],
     ["install-cmd", installCmd],
   ]);
 
   let copied = "";
+  let nextId = 1;
+  const activeIntervals = new Map();
+  const activeTimeouts = new Map();
   const rootEl = { dataset: {} };
   const context = {
     document: {
       documentElement: rootEl,
       getElementById: (id) => byId.get(id) ?? null,
+      querySelectorAll: (sel) => (sel === "[data-biome]" ? biomeBtns : []),
     },
     navigator: {
       clipboard: {
         writeText: async (txt) => { copied = txt; },
       },
     },
-    setTimeout: (fn) => fn,
-    clearTimeout: () => {},
+    matchMedia: () => ({ matches: false }),
+    setInterval: (fn, ms) => {
+      const id = nextId++;
+      activeIntervals.set(id, { fn, ms });
+      return id;
+    },
+    clearInterval: (id) => { activeIntervals.delete(id); },
+    setTimeout: (fn, ms) => {
+      const id = nextId++;
+      activeTimeouts.set(id, { fn, ms });
+      return id;
+    },
+    clearTimeout: (id) => { activeTimeouts.delete(id); },
   };
 
   vm.runInNewContext(read("site.js"), context);
 
+  // Zero timers should run on initial load (Boring mode default)
+  assert.equal(activeIntervals.size, 0, "No intervals may run in default Boring mode");
+  assert.equal(activeTimeouts.size, 0, "No timeouts may run in default Boring mode");
+
+  // Toggle Fun mode on
   listeners.get("mode-fun:click")();
   assert.equal(rootEl.dataset.mode, "fun");
   assert.equal(funBtn.attrs["aria-pressed"], "true");
   assert.equal(boringBtn.attrs["aria-pressed"], "false");
   assert.equal(previewFun.hidden, false);
   assert.equal(previewBoring.hidden, true);
+  assert.equal(previewFun.dataset.biome, "cozy");
+  assert.ok(buddyQuip.textContent.length > 0, "Buddy quip must be populated in Fun mode");
+  assert.equal(activeIntervals.size, 2, "Fun mode should start quip and biome auto-swap intervals");
 
+  const cozyQuip = buddyQuip.textContent;
+
+  // Click Deep Ocean biome button
+  listeners.get("biome-ocean:click")();
+  assert.equal(previewFun.dataset.biome, "ocean");
+  assert.equal(biomeBtns[0].attrs["aria-pressed"], "false");
+  assert.equal(biomeBtns[1].attrs["aria-pressed"], "true");
+  assert.equal(biomeBtns[2].attrs["aria-pressed"], "false");
+  assert.match(camTheme.textContent, /Deep Ocean/);
+  assert.notEqual(buddyQuip.textContent, cozyQuip, "Switching biome must update buddy quip");
+  const oceanQuip = buddyQuip.textContent;
+
+  // Click Spooky biome button
+  listeners.get("biome-spooky:click")();
+  assert.equal(previewFun.dataset.biome, "spooky");
+  assert.equal(biomeBtns[2].attrs["aria-pressed"], "true");
+  assert.equal(biomeBtns[1].attrs["aria-pressed"], "false");
+  assert.match(camTheme.textContent, /Spooky/);
+  assert.notEqual(buddyQuip.textContent, oceanQuip, "Switching to Spooky must update buddy quip");
+
+  // Click Cozy Studio biome button
+  listeners.get("biome-cozy:click")();
+  assert.equal(previewFun.dataset.biome, "cozy");
+  assert.equal(biomeBtns[0].attrs["aria-pressed"], "true");
+  assert.match(camTheme.textContent, /Cozy Studio/);
+
+  // Toggle Boring mode back on -> clears all Fun timers cleanly
   listeners.get("mode-boring:click")();
   assert.equal(rootEl.dataset.mode, undefined);
   assert.equal(boringBtn.attrs["aria-pressed"], "true");
   assert.equal(funBtn.attrs["aria-pressed"], "false");
   assert.equal(previewFun.hidden, true);
   assert.equal(previewBoring.hidden, false);
+  assert.equal(activeIntervals.size, 0, "Switching to Boring mode must clear all intervals");
+  assert.equal(activeTimeouts.size, 0, "Switching to Boring mode must clear pending resume timeouts");
 
   await listeners.get("copy-btn:click")();
   assert.equal(copied, installCmd.textContent);
@@ -276,4 +342,32 @@ test("each of the 4 product cards includes a bespoke inline SVG schematic diagra
   ]) {
     assert.ok(lineSection.includes(label), `Missing product diagram label: ${label}`);
   }
+});
+
+test("Fun preview has 3 interactive biome buttons, talking buddy bubble, and living biome scenes with reduced-motion fallback", () => {
+  const html = read("index.html");
+  const funPanel = html.match(/<article\b[^>]*id="preview-fun"[^>]*>[\s\S]*?<\/article>/)?.[0];
+  assert.ok(funPanel, "Missing #preview-fun article");
+  assert.match(funPanel, /\bdata-biome="cozy"/, "#preview-fun must default to data-biome=\"cozy\"");
+  assert.match(funPanel, /\bid="buddy-quip"/, "Missing #buddy-quip speech bubble");
+
+  for (const [biome, pressed, label] of [
+    ["cozy", "true", "Cozy Studio"],
+    ["ocean", "false", "Deep Ocean"],
+    ["spooky", "false", "Spooky"],
+  ]) {
+    const btnRe = new RegExp(`<button\\b[^>]*data-biome="${biome}"[^>]*aria-pressed="${pressed}"[^>]*>[\\s\\S]*?${label}[\\s\\S]*?<\\/button>`);
+    assert.match(funPanel, btnRe, `Missing interactive ${label} biome button with aria-pressed="${pressed}"`);
+  }
+
+  for (const cls of ["sc-cozy", "sc-ocean", "sc-spooky", "kelp", "sea-fish", "sea-jelly", "spider-rig", "pumpkin"]) {
+    assert.ok(funPanel.includes(cls), `Missing Fun biome scene element class: ${cls}`);
+  }
+
+  const css = read("styles.css");
+  for (const kf of ["kelpSway", "fishGlide", "jellyDrift", "spiderCrawl", "steamRise"]) {
+    assert.match(css, new RegExp(`@keyframes\\s+${kf}\\b`), `Missing @keyframes ${kf} in styles.css`);
+  }
+  const rmBlock = css.match(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(rmBlock, /animation:\s*none\s*!important/, "Reduced-motion block must disable animations");
 });
