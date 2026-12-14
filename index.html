@@ -35,13 +35,14 @@
   <p class="lead">100% local, zero-telemetry developer instruments for Apple Silicon.</p>
   <div class="install">
     <div class="ibar">
-      <div class="rg8"><span class="wd" aria-hidden="true"><i></i><i></i><i></i></span><span class="msm">Homebrew &middot; macOS Apple Silicon</span></div>
-      <button id="copy-btn" class="cbtn" type="button" aria-label="Copy Homebrew install commands">Copy</button>
+      <div class="rg8"><span class="wd" aria-hidden="true"><i></i><i></i><i></i></span><span class="msm">Homebrew · Release pending</span></div>
+      <button id="copy-btn" class="cbtn" type="button" aria-label="Copy base setup">Copy</button>
     </div>
-    <pre><code id="install-cmd"><span class="cl">brew tap OwO-Workshop/owo</span>
-<span class="cl">brew install owo-core</span>
-<span class="cl">brew install --cask owo-mux owo-speak owo-macros</span></code></pre>
+    <pre><code id="install-cmd">brew tap OwO-Workshop/owo
+brew install owo-core &amp;&amp; owo doctor --fix &amp;&amp; owo daemon install
+brew install --cask owo-mux owo-speak owo-macros</code></pre>
   </div>
+  <p class="msm">Optional Buddy · <code>brew install owo-buddy</code><br>Register Buddy as shown by Homebrew.</p>
 </section>
 
 <section class="showcase" aria-label="Instrument preview">
