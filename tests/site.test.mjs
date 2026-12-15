@@ -61,7 +61,8 @@ test("all canonical public OwO-Workshop links and Homebrew commands are present"
   assert.doesNotMatch(html, /github\.com\/OwO-Workshop\/owo-hardware/i, "Must not link to private owo-hardware repo");
   assert.match(html, /OwO Hardware\s*(?:&mdash;|—)\s*coming later/);
   assert.ok(html.includes("brew tap OwO-Workshop/owo"));
-  assert.ok(html.includes("brew install owo-core"));
+  assert.match(html, /Homebrew · Release pending/);
+  assert.match(html, /Optional[^<]*<code>brew install owo-buddy<\/code>/i);
   assert.ok(html.includes("brew install --cask owo-mux owo-speak owo-macros"));
 });
 
@@ -119,7 +120,14 @@ test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, cle
   const buddyQuip = makeEl("buddy-quip", "");
   const camTheme = makeEl("cam-theme", "Cozy Studio Theme");
   const copyBtn = makeEl("copy-btn", "Copy");
-  const installCmd = makeEl("install-cmd", "brew tap OwO-Workshop/owo\nbrew install owo-core");
+  const expectedCommands = [
+    "brew tap OwO-Workshop/owo",
+    "brew install owo-core && owo doctor --fix && owo daemon install",
+    "brew install --cask owo-mux owo-speak owo-macros",
+  ].join("\n");
+  const commands = read("index.html").match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
+  assert.equal(commands, expectedCommands.replaceAll("&", "&amp;"));
+  const installCmd = makeEl("install-cmd", commands.replaceAll("&amp;", "&"));
 
   const biomeBtns = [
     makeEl("biome-cozy", "Cozy Studio", false, { biome: "cozy" }),
@@ -224,7 +232,7 @@ test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, cle
   assert.equal(activeTimeouts.size, 0, "Switching to Boring mode must clear pending resume timeouts");
 
   await listeners.get("copy-btn:click")();
-  assert.equal(copied, installCmd.textContent);
+  assert.equal(copied, expectedCommands);
   assert.equal(copyBtn.textContent, "Copied");
 
   context.navigator.clipboard.writeText = async () => { throw new Error("denied"); };
