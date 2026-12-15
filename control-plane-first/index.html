@@ -87,8 +87,8 @@
 <section id="architecture" class="wrap chapter">
 <div class="heading"><div class="tag">01 &nbsp; Architecture</div><div><h2>One protocol.<br>One way in.</h2>
 <p>The control protocol defines how to describe actions, request work and report results. The Brain provides a single endpoint for the UI, CLI, agents and services. It knows where to send a request and how to return the reply.</p></div></div>
-<div class="pair"><article><span class="number">A</span><h3>Separate services by responsibility</h3><p>Each service registers its capabilities with the Brain. It defines its rules, validates requests, performs the work and publishes state. When Service One needs Service Two, the Brain routes the call and brings the result back.</p></article>
-<article><span class="number">B</span><h3>Keep the clients thin</h3><p>A button, a CLI command and an agent tool translate the same intent into a typed request. The Brain checks access and forwards the request to the owner. The owner decides whether to accept it and confirms the outcome through the Brain.</p></article></div>
+<div class="pair"><article><span class="number">1</span><h3>Separate services by responsibility</h3><p>Give each service a clear job. It declares its capabilities, owns the rules for its work, validates requests and reports what changed.</p></article>
+<article><span class="number">2</span><h3>Route every operation through one control plane</h3><p>The UI, CLI and agents send every request through the Brain, including configuration changes. When Service One needs Service Two, the Brain routes the call and returns the result. The clients stay thin because the services own the rules.</p></article></div>
 <p class="callout"><b>What if the Brain is unreachable?</b> Stop new control calls. Mark previous observations stale and current state unknown. A client never bypasses the Brain to reach a service.</p>
 <p class="continuity"><b>What if only Service One is offline?</b> The Brain can still return a health report and route calls to Service Two. An unavailable target affects only work that depends on it.</p>
 <div id="discovery">

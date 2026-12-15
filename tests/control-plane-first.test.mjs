@@ -277,3 +277,20 @@ test("OwO discovery documents explicit refresh and conditional notifications", (
     assert.ok(text.includes("The adapter can relay registry.changed as notifications/tools/list_changed when received."), name);
   }
 });
+
+test("the guide and brief lead with ownership and a single control plane", () => {
+  const principles = [
+    "Separate services by responsibility",
+    "Route every operation through one control plane"
+  ];
+  const html = read("index.html").split('<section id="owo"')[0];
+  const brief = read("implementation.md").split("**Agent assignment.**")[0];
+  const headings = [...html.matchAll(/<span class="number">(.*?)<\/span><h3>(.*?)<\/h3>/g)];
+  assert.deepEqual(headings.map(([, number, title]) => number + ". " + title),
+    principles.map((title, index) => (index + 1) + ". " + title));
+  const list = [...brief.matchAll(/^\d+\. \*\*(.*?)\*\*/gm)];
+  assert.deepEqual(list.map(([, title]) => title), principles);
+  for (const text of [html, brief]) {
+    assert.ok(text.indexOf("clients stay thin") > text.indexOf(principles[1]));
+  }
+});

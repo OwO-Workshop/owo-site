@@ -2,9 +2,12 @@
 
 **Implementation brief · Pattern version 4**
 
+1. **Separate services by responsibility** — Give each service a clear job. It declares its capabilities, owns the rules for its work, validates requests and reports what changed.
+2. **Route every operation through one control plane** — The UI, CLI and agents send every request through the Brain, including configuration changes. When Service One needs Service Two, the Brain routes the call and returns the result. The clients stay thin because the services own the rules.
+
 **Control is the neutral protocol.** It defines how participants describe capabilities, ask for work, report health and state, change settings and confirm outcomes. It contains no product-specific behavior.
 
-**Brain is the central broker service.** Give every UI, CLI, agent and service a single known endpoint for Brain. Every operational request passes through Brain, including a request from Service One to Service Two. Brain routes commands, aggregates health and serves live discovery, typed state and configuration changes. Owners validate domain rules, execute the work and confirm the outcome through Brain.
+**The Brain is the central broker service.** Give every client and service one known endpoint. The Brain routes commands, aggregates health reports and serves the live catalog, typed state and shared configuration. Each owner executes its actions and confirms the outcome through the Brain.
 
 **Agent assignment.** Choose one real workflow. Map its entry points, action, typed inputs, owner, configuration, readable state and observable effects. Implement it through Brain across all clients. Prove equivalent results and the absence of a bypass during an outage. Sections 1–5 define the portable pattern. Section 6 maps it to OwO.
 
