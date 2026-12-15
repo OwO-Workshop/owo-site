@@ -84,7 +84,7 @@ A command has separate milestones. **Accepted** means the plane committed intent
 
 **Fixture.** The SVM indexer has one worker. Desired and applied revision are both 41. Its batch size is 100. The EVM indexer has independent configuration.
 
-1. An operator changes the batch size to 50. The adapter submits `config.patch` with target `svm-indexer`, expected revision 41, patch `batch_size = 50` and request ID `r42`. The plane assigns its own operation ID.
+1. An operator changes the batch size to 50. The adapter submits `config.patch` with target `svm-indexer`, expected revision 41, patch `batch_size = 50` and request ID `req-7ec2`. The plane assigns its own operation ID.
 2. Authorize the caller. For a previously accepted request ID in this actor and scope, return the stored operation if the canonical input hash matches. Reject changed input under the same ID. Include action, target, patch and expected revision in the hash. Check duplicates before treating the caller's revision as stale.
 3. In a single transaction, validate the merged document, compare and advance the desired revision from 41 to 42, append the immutable configuration, operation, recipient, audit event and outbox entry. Enforce the unique request key under concurrent submissions. If another editor already advanced revision 41, return a conflict and the current revision. Never silently overwrite.
 4. Return the receipt. Show **desired 42 · applied 41 · pending**. Dispatch the validated snapshot or a revision and content hash that allow the worker to fetch it through the plane.
