@@ -14,13 +14,13 @@ test("field guide respects same-origin CSP and ships its accessible supporting f
   for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) {
     assert.ok(ids.has(anchor), "Missing guide target #" + anchor);
   }
-  assert.match(html, /<script\b[^>]*src="guide.js"/);
-  assert.match(html, /href="guide.css"/);
+  assert.match(html, /<script\b[^>]*src="\/control-plane-first\/guide.js"/);
+  assert.match(html, /href="\/control-plane-first\/guide.css"/);
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|<style\b|\s(?:style|on\w+)\s*=|\ssrc="(?:https?:)?\/\//i);
   assert.doesNotMatch(read("guide.css"), /@import|url\(\s*['"]?(?:https?:)?\/\//i);
   assert.doesNotMatch(read("guide.js"), /\b(fetch|WebSocket|XMLHttpRequest|sendBeacon|localStorage)\b/);
   for (const name of ["implementation.md", "transcript.txt", "control_plane_first.vtt", "control_plane_first.mp4", "poster.jpg"]) {
-    assert.ok(html.includes('"' + name + '"'), name);
+    assert.ok(html.includes('"/control-plane-first/' + name + '"'), name);
     assert.ok(file(name).length > 500, name);
   }
   assert.match(read("control_plane_first.vtt"), /^WEBVTT/);
@@ -28,6 +28,27 @@ test("field guide respects same-origin CSP and ships its accessible supporting f
   assert.match(html, /<video\b[^>]*controls/);
   assert.match(html, /<track\b[^>]*kind="captions"/);
   assert.match(read("implementation.md"), /config\.patch/);
+});
+
+test("both control-design paths serve the existing guide and preserve local fragment links", () => {
+  const { hosting } = JSON.parse(read("../firebase.json"));
+  const html = read("index.html");
+  const canonical = "https://owoworkshop.dev/control-design";
+  assert.ok(html.includes('<link rel="canonical" href="' + canonical + '">'));
+  assert.doesNotMatch(html, /<base\b/);
+  for (const source of ["/control-design", "/control-design/"]) {
+    assert.ok(hosting.rewrites.some(rule =>
+      rule.source === source && rule.destination === "/control-plane-first/index.html"));
+  }
+  for (const url of [canonical, canonical + "/", "https://owoworkshop.dev/control-plane-first/"]) {
+    for (const [, path] of html.matchAll(/(?:src|href|poster)="([^"]+)"/g)) {
+      if (path.startsWith("#")) assert.equal(new URL(path, url).href, url + path);
+      else if (!/^(?:https:|data:)/.test(path)) {
+        assert.ok(path.startsWith("/control-plane-first/"), path);
+        assert.ok(file(path.slice("/control-plane-first/".length)).length > 0);
+      }
+    }
+  }
 });
 
 function guide() {

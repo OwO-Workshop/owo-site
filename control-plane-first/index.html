@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Control Plane First — A design pattern for operating independent services</title>
 <meta name="description" content="Control defines a neutral protocol. The Brain routes requests and replies through a single endpoint. Explore the OwO case study, simulation, film and implementation brief.">
-<link rel="canonical" href="https://owoworkshop.dev/control-plane-first/">
+<link rel="canonical" href="https://owoworkshop.dev/control-design">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23cbd5e1' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%237c8ba3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="guide.css">
-<script defer src="guide.js"></script>
+<link rel="stylesheet" href="/control-plane-first/guide.css">
+<script defer src="/control-plane-first/guide.js"></script>
 </head>
 <body id="top">
 <a href="#main" class="skip">Skip to guide</a>
@@ -200,12 +200,12 @@
 <section id="film" class="wrap chapter">
 <div class="heading"><div class="tag">06 &nbsp; Short film</div><div><h2>See the pattern in motion.</h2><p>Follow one request through the Brain, then see how seven OwO products use the same protocol.</p></div></div>
 <div class="screen">
-<video id="player" controls preload="none" playsinline poster="poster.jpg" src="control_plane_first.mp4" aria-label="Control Plane First narrated explainer">
-<track kind="captions" label="English" srclang="en" src="control_plane_first.vtt">
+<video id="player" controls preload="none" playsinline poster="/control-plane-first/poster.jpg" src="/control-plane-first/control_plane_first.mp4" aria-label="Control Plane First narrated explainer">
+<track kind="captions" label="English" srclang="en" src="/control-plane-first/control_plane_first.vtt">
 </video><div id="chapters" role="group" aria-label="Film chapters"></div></div>
-<div class="buttons files"><a href="control_plane_first.mp4" download>Download MP4 ↓</a><a href="transcript.txt" download>Transcript ↓</a><a href="control_plane_first.vtt" download>Captions ↓</a></div></section>
+<div class="buttons files"><a href="/control-plane-first/control_plane_first.mp4" download>Download MP4 ↓</a><a href="/control-plane-first/transcript.txt" download>Transcript ↓</a><a href="/control-plane-first/control_plane_first.vtt" download>Captions ↓</a></div></section>
 <section class="dark" id="handoff"><div class="wrap chapter">
-<div class="heading"><div class="tag">07 &nbsp; Implementation</div><div><h2>Give an agent the blueprint.</h2><p>Start with one service, one live setting and one query. The brief includes a relational model, message flow, rollout sequence and fourteen acceptance cases for a new project.</p><div class="buttons"><a href="implementation.md" download class="pill">Download agent brief ↓</a></div></div></div>
+<div class="heading"><div class="tag">07 &nbsp; Implementation</div><div><h2>Give an agent the blueprint.</h2><p>Start with one service, one live setting and one query. The brief includes a relational model, message flow, rollout sequence and fourteen acceptance cases for a new project.</p><div class="buttons"><a href="/control-plane-first/implementation.md" download class="pill">Download agent brief ↓</a></div></div></div>
 <div class="closing"><div><h3>Own the core</h3><p>Write the rules that make the system yours. Prefer standard libraries. Justify external dependencies, pin reviewed versions or immutable revisions, commit the resolved graph and reject dependency drift in CI.</p></div>
 <div><h3>Prove control parity</h3><p>After unit, integration, simulation and agent fuzz tests, replay each intent through the UI, CLI and agent tool. Start from equal state and permissions. Compare errors, observed state and effect counts, including delayed outcomes. Catalog entries alone prove discovery.</p></div></div>
 </div></section>
