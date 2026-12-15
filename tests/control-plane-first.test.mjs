@@ -90,3 +90,11 @@ test("the player opens on request and chapter selection follows the transcript",
     assert.equal(chapters.children.filter(b => b.attrs["aria-current"] === "true").length, 1);
   }
 });
+
+test("the handoff distinguishes a fresh no-op edit from retrying an existing request", () => {
+  const brief = read("implementation.md");
+  const changes = brief.split("## 4.")[1].split("## 5.")[0];
+  assert.match(changes, /normalized configuration is unchanged.*current revision.*no new revision.*no dispatch/i);
+  assert.match(changes, /origin.*writeback.*authoritative receipts/i);
+  assert.match(brief, /new request ID at revision 42.*no new revision.*no additional swap/i);
+});

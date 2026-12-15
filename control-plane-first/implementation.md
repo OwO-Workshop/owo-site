@@ -86,10 +86,10 @@ A command has separate milestones. **Accepted** means the plane committed intent
 
 1. An operator changes the batch size to 50. The adapter submits `config.patch` with target `svm-indexer`, expected revision 41, patch `batch_size = 50` and request ID `req-7ec2`. The plane assigns its own operation ID.
 2. Authorize the caller. For a previously accepted request ID in this actor and scope, return the stored operation if the canonical input hash matches. Reject changed input under the same ID. Include action, target, patch and expected revision in the hash. Check duplicates before treating the caller's revision as stale.
-3. In a single transaction, validate the merged document, compare and advance the desired revision from 41 to 42, append the immutable configuration, operation, recipient, audit event and outbox entry. Enforce the unique request key under concurrent submissions. If another editor already advanced revision 41, return a conflict and the current revision. Never silently overwrite.
+3. In a single transaction, validate the merged document and check the expected revision. If the revision matches and the normalized configuration is unchanged, return a receipt for the current revision with no new revision and no dispatch. Otherwise, for a matching revision and a changed value, advance the desired revision from 41 to 42 and append the immutable configuration, operation, recipient, audit event and outbox entry. Enforce the unique request key under concurrent submissions. If another editor already advanced revision 41, return a conflict and the current revision. Never silently overwrite.
 4. Return the receipt. Show **desired 42 · applied 41 · pending**. Dispatch the validated snapshot or a revision and content hash that allow the worker to fetch it through the plane.
 5. The worker validates compatibility and prepares the change while its current batch finishes. At the boundary, swap the complete configuration in one step. The next batch uses 50. Report `config.applied` with revision 42, hash, instance, epoch, sequence and command ID. No process restart occurs.
-6. Record the receipt and publish the observed view. Show **desired 42 · applied 42 · current** after matching fresh evidence. The EVM indexer receives no change.
+6. Record the receipt and publish the observed view. Clients correlate the origin of each event to suppress writeback echoes while still consuming authoritative receipts. Show **desired 42 · applied 42 · current** after matching fresh evidence. The EVM indexer receives no change.
 
 If preparation fails, keep 41 active. Report the refusal, cause and next step. For a restart-only field, show `restart_required` and request a separate approved rollout. To undo 42, create revision 43 from the contents of 41 with expected revision 42. Preserve the full history.
 
@@ -125,7 +125,7 @@ Retain unit, integration, simulation and fuzz testing. Add a fifth tier for cont
 
 | Given | When | Assert in every adapter |
 | --- | --- | --- |
-| Editor, revision 41 | Set SVM batch size to 50 | Desired 42, applied 41 until boundary, then 42. One swap. Same process. EVM unchanged |
+| Editor, revision 41 | Set SVM batch size to 50. Repeat 50 with a new request ID at revision 42 after confirmation | Desired 42, applied 41 until boundary, then 42. One swap. Same process. EVM unchanged. Repeat returns 42 with no new revision, no dispatch and no additional swap |
 | Viewer, revision 41 | Submit the same change | Denied. Zero config writes or dispatches |
 | Two editors read 41 | Submit conflicting patches | Exactly one revision 42. One conflict. No lost update |
 | 42 committed, reply lost | Retry identical request | Same operation ID. One revision and one swap |
