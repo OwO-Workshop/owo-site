@@ -2,6 +2,149 @@
   "use strict";
   const byId = id => document.getElementById(id);
 
+  // The two simulated owners register their schemas and handlers together.
+  const record = properties => ({
+    type: "object", required: Object.keys(properties), additionalProperties: false, properties
+  });
+  const mode = { type: "string", enum: ["running", "paused"] };
+  const revision = { type: "integer", minimum: 1 };
+  const serviceOne = {
+    service: "service-one", schema_version: 1,
+    state: { status: "running", applied_revision: 41, log_level: "normal" },
+    state_schema: record({ status: mode, applied_revision: revision, log_level: { type: "string" } }),
+    actions: [
+      {
+        action: "status", effect: "read", input_schema: record({}), result_schema: record({ status: mode }),
+        run: () => ({ status: serviceOne.state.status })
+      },
+      {
+        action: "reload_config", effect: "write",
+        input_schema: record({ revision: { type: "integer", minimum: 42, maximum: 42, default: 42 } }),
+        result_schema: record({ applied_revision: revision }),
+        run: ({ revision }) => {
+          serviceOne.state = { ...serviceOne.state, applied_revision: revision, log_level: "detailed" };
+          return { applied_revision: revision };
+        }
+      }
+    ]
+  };
+  const items = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  const serviceTwo = {
+    service: "service-two", schema_version: 1,
+    state: { status: "running", available: items.length },
+    state_schema: record({ status: mode, available: { type: "integer", minimum: 0 } }),
+    actions: [{
+      action: "preview", effect: "read",
+      input_schema: record({ limit: { type: "integer", minimum: 1, maximum: 10, default: 3 } }),
+      result_schema: record({ items: { type: "array", items: { type: "string" }, maxItems: 10 } }),
+      run: ({ limit }) => ({ items: items.slice(0, limit) })
+    }]
+  };
+
+  let members = [serviceTwo, serviceOne];
+  let catalogRevision = 7;
+  let sequence = 0;
+  function control(method, params) {
+    if (method === "service.discover") {
+      const services = members.map(({ state, actions, ...schema }) => ({
+        ...schema, actions: actions.map(({ run, ...definition }) => definition)
+      }));
+      return { result: { catalog_revision: catalogRevision, services } };
+    }
+    const owner = members.find(entry => entry.service === params.service);
+    if (!owner || params.catalog_revision !== catalogRevision) {
+      return { error: { code: "catalog_changed", message: "Refresh the catalog." } };
+    }
+    if (method === "state.get") {
+      return { result: {
+        service: owner.service, schema_version: owner.schema_version,
+        heartbeat_age_ms: 2000, state_age_ms: 1000, stale: false, state: owner.state
+      } };
+    }
+    const action = owner.actions.find(entry => entry.action === params.action);
+    if (!action || method !== "service.call") {
+      return { error: { code: "unknown_action", message: "Choose a listed action." } };
+    }
+    // All inputs in these two manifests are required, bounded integers.
+    for (const [key, field] of Object.entries(action.input_schema.properties)) {
+      const value = params.arguments[key];
+      if (!Number.isInteger(value) || value < field.minimum || value > field.maximum) {
+        const range = field.minimum === field.maximum ? field.minimum : field.minimum + "–" + field.maximum;
+        return { error: { code: "invalid_input", message: key + " must be an integer in the allowed range " + range + "." } };
+      }
+    }
+    return { result: action.run(params.arguments) };
+  }
+  function send(method, params) {
+    const envelope = { version: 1, id: "q" + ++sequence };
+    const response = control(method, params);
+    byId("request-json").textContent = JSON.stringify({ ...envelope, method, params }, null, 2);
+    byId("response-json").textContent = JSON.stringify({ ...envelope, ok: !response.error, ...response }, null, 2);
+    byId("notice").textContent = response.error?.message || method + " completed";
+    return response.result;
+  }
+
+  // The client builds its controls from the returned catalog, with no per-action branches.
+  const service = byId("service");
+  const action = byId("action");
+  let catalog;
+  let inputs;
+  function populate(select, values) {
+    select.replaceChildren(...values.map(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      return option;
+    }));
+    select.value = values[0];
+  }
+  const selected = () => catalog.services.find(entry => entry.service === service.value);
+  function parameters() {
+    const entry = selected().actions.find(entry => entry.action === action.value);
+    inputs = new Map();
+    const fields = Object.entries(entry.input_schema.properties).map(([key, field]) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = field.type === "integer" ? "number" : "text";
+      input.min = field.minimum;
+      input.max = field.maximum;
+      input.value = String(field.default);
+      label.append(key + " · " + field.type, input);
+      inputs.set(key, input);
+      return label;
+    });
+    byId("parameters").replaceChildren(...fields);
+    byId("fields").textContent = Object.entries(selected().state_schema.properties)
+      .map(([key, field]) => key + " (" + field.type + ")").join(", ");
+  }
+  function chooseService() {
+    populate(action, selected().actions.map(entry => entry.action));
+    parameters();
+  }
+  function discover(eventName) {
+    catalog = send("service.discover", {});
+    populate(service, catalog.services.map(entry => entry.service));
+    chooseService();
+    byId("registry").textContent = eventName + " · catalog " + catalog.catalog_revision;
+  }
+  const target = () => ({ catalog_revision: catalog.catalog_revision, service: service.value });
+  service.addEventListener("change", chooseService);
+  action.addEventListener("change", parameters);
+  byId("discover").addEventListener("click", () => discover("service.discover"));
+  byId("membership").addEventListener("click", () => {
+    const leaving = members.includes(serviceTwo);
+    members = leaving ? [serviceOne] : [serviceTwo, serviceOne];
+    catalogRevision++;
+    byId("membership").textContent = leaving ? "Join Service Two" : "Remove Service Two";
+    discover("registry.changed");
+  });
+  byId("read-state").addEventListener("click", () => send("state.get", target()));
+  byId("invoke").addEventListener("click", () => {
+    const args = Object.fromEntries([...inputs].map(([key, input]) => [key, input.value === "" ? null : Number(input.value)]));
+    send("service.call", { ...target(), action: action.value, arguments: args });
+  });
+  discover("service.discover");
+
   // Each step is a snapshot of a simulated exchange, with no live service connection.
   const idle = {
     condition: "—", heartbeat: "—", stored: "—", running: "—",
@@ -16,12 +159,12 @@
   };
   const edit = {
     ...status, stored: "r42", request: "Change the log level from normal to detailed against r41.",
-    reply: "The plane saved r42. Service One still reports normal logging at r41.",
+    reply: "The broker saved r42. Service One still reports normal logging at r41.",
     advance: "Reload now →"
   };
   const pending = {
     ...edit, request: "Tell Service One to reload r42 immediately.",
-    reply: "The plane sent the reload request. Confirmation is pending.",
+    reply: "The broker sent the reload request. Confirmation is pending.",
     advance: "Read reply →"
   };
   const exchanges = {
@@ -35,7 +178,7 @@
     }],
     offline: [idle, {
       ...idle, request: status.request, condition: "Unknown",
-      reply: "The control service is unavailable. Wait for the supervisor to recover it. No direct request reached Service One.",
+      reply: "The broker is unavailable. Wait for the supervisor to recover it. No direct request reached Service One.",
       advance: "Unavailable"
     }]
   };
@@ -125,20 +268,21 @@
   // Keep the cue times in sync with the narration. The page uses only bundled cue data.
   const cues = [
     [0, "Control Plane First"],
-    [16.545, "One route for every request"],
-    [34.689, "How is Service One?"],
-    [51.234, "Request a live reload"],
-    [73.048, "OwO Control discovers actions", "watch-control"],
-    [91.342, "OwO Mux reconnects to a session", "watch-mux"],
-    [108.292, "OwO Macros routes a shortcut", "watch-macros"],
-    [124.09, "OwO Speak owns dictation", "watch-speak"],
-    [139.995, "OwO Harness verifies a change", "watch-harness"],
-    [159.611, "OwO Buddy adds an optional layer", "watch-buddy"],
-    [176.967, "OwO Hardware is planned", "watch-hardware"],
-    [194.471, "One edit, two windows"],
-    [212.637, "What if a window falls behind?"],
-    [230.078, "Prove control parity"],
-    [245.577, "Build the first slice"]
+    [24.779, "One route for every request"],
+    [45.676, "Discover actions and state"],
+    [66.701, "How is Service One?"],
+    [83.245, "Request a live reload"],
+    [105.059, "OwO Control discovers actions", "watch-control"],
+    [123.353, "OwO Mux reconnects to a session", "watch-mux"],
+    [140.303, "OwO Macros routes a shortcut", "watch-macros"],
+    [156.101, "OwO Speak owns dictation", "watch-speak"],
+    [172.006, "OwO Harness verifies a change", "watch-harness"],
+    [191.623, "OwO Buddy adds an optional layer", "watch-buddy"],
+    [208.978, "OwO Hardware is planned", "watch-hardware"],
+    [226.483, "One edit, two windows"],
+    [244.649, "What if a window falls behind?"],
+    [262.089, "Prove control parity"],
+    [277.589, "Build the first slice"]
   ];
   const player = byId("player");
   function play() {

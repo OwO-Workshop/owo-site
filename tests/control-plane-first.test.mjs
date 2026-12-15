@@ -34,6 +34,7 @@ function guide() {
   const make = () => ({
     children: [], attrs: {}, listeners: {},
     addEventListener(name, handler) { this.listeners[name] = handler; },
+    replaceChildren(...children) { this.children = children; },
     append(...children) { this.children.push(...children); },
     setAttribute(name, value) { this.attrs[name] = value; },
     removeAttribute(name) { delete this.attrs[name]; },
@@ -62,14 +63,78 @@ test("the guide explains the pattern first and uses OwO as its only worked examp
   }
 });
 
-test("the only operational interface is supervised and coordinates requests in both directions", () => {
+test("the protocol, broker and optional brain have distinct responsibilities", () => {
+  for (const name of ["index.html", "implementation.md", "transcript.txt"]) {
+    const text = read(name);
+    assert.match(text, /protocol/i);
+    assert.match(text, /broker/i);
+    assert.match(text, /brain/i);
+  }
+  for (const name of ["index.html", "implementation.md"]) {
+    const text = read(name);
+    assert.match(text, /control layer is a neutral protocol/i);
+    assert.match(text, /manual operation.*available/i);
+    assert.match(text, /separate brain service/i);
+  }
+});
+
+test("the broker is supervised and coordinates protocol messages in both directions", () => {
   const intro = read("index.html").split('<section id="owo"')[0];
-  assert.match(intro, /always-on control service/i);
+  assert.match(intro, /always-on broker/i);
   assert.match(intro, /Service One needs Service Two/);
   assert.match(intro, /supervisor/i);
   assert.match(intro, /never bypass/i);
   assert.match(intro, /only the delegated data/i);
   assert.match(intro, /id="exchange"/);
+});
+
+test("a client discovers typed actions, validates calls and refreshes state and membership", () => {
+  const g = guide();
+  const request = () => JSON.parse(g["request-json"].textContent);
+  const response = () => JSON.parse(g["response-json"].textContent);
+  const input = () => g.parameters.children[0].children.at(-1);
+  const choose = (node, value) => { node.value = value; node.trigger("change"); };
+  g.discover.trigger("click");
+  assert.equal(request().method, "service.discover");
+  assert.equal(g.service.children.length, 2);
+  assert.equal(g.service.value, "service-two");
+  assert.equal(g.action.value, "preview");
+  assert.equal(input().type, "number");
+  g.invoke.trigger("click");
+  assert.equal(request().version, 1);
+  assert.equal(request().method, "service.call");
+  assert.equal(request().params.arguments.limit, 3);
+  assert.equal(response().id, request().id);
+  assert.deepEqual(response().result.items, ["A", "B", "C"]);
+  for (const invalid of ["", "2.5", "abc", "0", "11"]) {
+    input().value = invalid;
+    g.invoke.trigger("click");
+    assert.equal(response().ok, false);
+    assert.match(response().error.message, /integer/);
+  }
+  g["read-state"].trigger("click");
+  assert.equal(request().method, "state.get");
+  assert.equal(response().result.state.available, 8);
+  assert.equal(response().result.heartbeat_age_ms, 2000);
+  assert.equal(response().result.stale, false);
+  g.membership.trigger("click");
+  assert.equal(request().method, "service.discover");
+  assert.equal(g.service.children.length, 1);
+  assert.equal(g.service.value, "service-one");
+  assert.match(g.registry.textContent, /registry.changed/);
+  choose(g.action, "reload_config");
+  input().value = "42";
+  g.invoke.trigger("click");
+  assert.equal(request().params.catalog_revision, 8);
+  assert.equal(response().result.applied_revision, 42);
+  g["read-state"].trigger("click");
+  assert.equal(response().result.state.applied_revision, 42);
+  assert.equal(response().result.state.log_level, "detailed");
+  g.membership.trigger("click");
+  assert.equal(g.service.children.length, 2);
+  choose(g.service, "service-two");
+  assert.equal(g.action.value, "preview");
+  assert.equal(input().value, "3");
 });
 
 test("Service One reports state through the plane and distinguishes a saved edit from reload", () => {
@@ -145,7 +210,7 @@ test("stored mode and both subscribers advance independently, including retries 
 test("product links jump to the matching chapter after the general introduction", () => {
   const g = guide();
   const headings = [...read("transcript.txt").matchAll(/^([0-9]+):([0-9]+)  (.+)$/gm)];
-  assert.doesNotMatch(headings.slice(0, 4).map(h => h[3]).join(" "), /OwO/);
+  assert.doesNotMatch(headings.slice(0, 5).map(h => h[3]).join(" "), /OwO/);
   for (const product of ["Control", "Mux", "Macros", "Speak", "Harness", "Buddy", "Hardware"]) {
     const link = g["watch-" + product.toLowerCase()];
     link.trigger("click");
@@ -162,7 +227,7 @@ test("the player opens on request and chapter selection follows the transcript",
   assert.ok(player.played);
   const headings = [...read("transcript.txt").matchAll(/^(\d+):(\d\d)  (.+)$/gm)];
   assert.equal(chapters.children.length, headings.length);
-  assert.equal(headings.length, 15);
+  assert.equal(headings.length, 16);
   for (const [index, [, minute, second, title]] of headings.entries()) {
     const button = chapters.children[index];
     assert.ok(button.children.includes(title));

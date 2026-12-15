@@ -61,7 +61,8 @@ figcaption{justify-content:center;gap:28px;font-size:12px;color:var(--dim);paddi
 .pair p,.operation p,.ledger span,details p{color:var(--dim)}
 .number{display:grid;place-items:center;width:42px;height:42px;font:italic 25px var(--serif);background:#b2e7d1;border-radius:50%;margin-bottom:22px}
 article+article .number{background:#ffcc9d}
-.callout{margin:38px 0 56px;background:#e2efe6;border-left:4px solid #36876c;padding:25px 32px;font-size:19px}
+.continuity{margin-bottom:40px}
+.callout{margin:38px 0 20px;background:#e2efe6;border-left:4px solid #36876c;padding:25px 32px;font-size:19px}
 .ledger{margin-bottom:35px}
 .ledger a{display:block;width:fit-content;font:13px/1.5 var(--mono);color:var(--accent);margin-top:6px}
 .ledger small{display:block;color:var(--accent);font-weight:500}
@@ -99,9 +100,23 @@ details p{max-width:850px}
 #meter::-webkit-progress-bar{background:#55716b}
 #meter::-webkit-progress-value{background:var(--mint)}
 .note{margin-top:13px}
-#exchange{margin-bottom:40px;scroll-margin-top:20px}
-#exchange h3{font:normal clamp(32px,4vw,48px)/1.15 var(--serif)}
-#exchange h3+p{max-width:760px;color:var(--dim)}
+#discovery,#exchange{margin-bottom:40px;scroll-margin-top:20px}
+#discovery h3,#exchange h3{font:normal clamp(32px,4vw,48px)/1.15 var(--serif)}
+#discovery h3+p,#exchange h3+p{max-width:760px;color:var(--dim)}
+.catalog{margin-top:26px;padding:26px 34px;background:#e2efe6;border:1px solid var(--line);border-radius:18px}
+#registry{font:14px/1.5 var(--mono)}
+#membership{text-decoration:underline;text-underline-offset:4px;font-size:15px}
+.selectors,.wire{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+.selectors label{display:grid;font-size:15px;font-weight:600;gap:6px}
+.selectors select,.selectors input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #8fa69b;background:var(--page);color:var(--ink);padding:10px;border-radius:8px;font:16px/1.5 var(--mono)}
+.catalog .buttons{margin-top:18px}
+.catalog p,.aside{font-size:15px}
+#notice{font-weight:600;margin-top:12px}
+.wire{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
+.wire>div{padding:16px 20px;border-radius:12px;background:var(--ink);color:var(--mint)}
+.wire b{color:var(--peach);font:14px/1.4 var(--mono)}
+.wire pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:300px;margin-top:9px;font-size:13px}
+.aside{margin-top:12px;color:var(--dim);max-width:900px}
 #exchange .demo{margin-top:26px}
 #condition{font-size:clamp(26px,3.6vw,52px)}
 .messages p{display:grid;grid-template-columns:115px 1fr;gap:12px;align-items:baseline}
@@ -150,6 +165,7 @@ footer{justify-content:space-between;gap:18px;flex-wrap:wrap;padding:32px 0}
  .benefits{padding:24px 0 32px;gap:18px}.chapter{padding:52px 0}.heading{margin-bottom:28px}.heading p{font-size:18px}.callout{padding:20px;margin:24px 0 34px;font-size:17px}
  .ledger>div:first-child{display:none}.ledger>div{grid-template-columns:1fr;gap:6px}.ledger span:last-child:before{content:"Benefit · ";color:var(--accent);font-size:14px}
  .demo{padding:19px}.bar{gap:10px}.bar select{width:100%;font-size:15px}.readings{grid-template-columns:1fr 1fr;gap:25px 10px;padding:20px 0;margin:20px 0}.readings div{gap:3px}.readings small{font-size:13px}.readings span{font-size:10px;letter-spacing:.02em}.readings strong{font-size:34px}
+ .catalog{padding:18px}.catalog .buttons{gap:8px}.catalog .pill{font-size:13px;padding:10px 12px}.selectors,.wire{grid-template-columns:minmax(0,1fr);gap:10px}.wire>div{padding:12px}.wire pre{font-size:12px;max-height:230px}
  .messages p{grid-template-columns:1fr;gap:3px}.messages p+p{margin-top:10px}#condition{font-size:26px}#exchange .controls{justify-content:space-between}#exchange #restart{margin:0}
  .controls{gap:13px;flex-wrap:wrap}#meter{width:calc(100% - 72px)}#reset,#restart{margin:0 auto 0 0}.contract code{font-size:14px}.contract{margin-top:40px}
  .channels{padding:24px 10px}.channels>div{grid-template-columns:67px 1fr 67px;gap:6px}.channels b{font-size:13px;padding:12px 4px}.channels span{font-size:12px;padding:0 1px 7px}

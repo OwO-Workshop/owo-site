@@ -1,44 +1,47 @@
 0:00  Control Plane First
-One always-on control service is the brain of the system. It provides the only interface for operating the system. Each service owns its work. Each keeps a two-way link to the control plane. Commands go out. Heartbeats, state, and results come back.
+The control layer is a protocol. It defines how participants exchange requests and reports. A broker keeps messages flowing in both directions. It routes requests without making domain decisions. The brain is a separate service. It makes decisions and uses that same protocol. Each service declares its own capabilities and decides which requests it accepts.
 
-0:16  One route for every request
-The app, the command line, and the agent all go through the plane. Even when Service One needs Service Two, the request goes through that same plane. A supervisor keeps the control service running. If it goes down, report the outage and wait for recovery. Never bypass it.
+0:24  One route for every request
+The app, the command line, and the agent all use the same protocol through the broker. Even when Service One needs Service Two, the request goes through the broker. A supervisor keeps the broker available independently of the brain. If the broker goes down, report the outage and wait for recovery. Never bypass it.
 
-0:34  How is Service One?
+0:45  Discover actions and state
+An agent asks the control plane, what can I do? The live catalog lists services, actions, typed inputs, and readable state. The agent asks the plane to preview three items on Service Two. State comes back as structured JSON. As services join or leave, the catalog updates without a client change.
+
+1:06  How is Service One?
 Ask the control plane, how is Service One? Here, its last heartbeat arrived two seconds ago. The service reports that it is running with configuration revision 41. If the heartbeat expires, mark the report stale. The current state is unknown.
 
-0:51  Request a live reload
+1:23  Request a live reload
 Once Service One reconnects, change its log level from normal to detailed. The plane checks your edit and saves revision 42 in one configuration store. Ask the plane to tell Service One to reload that revision immediately. The service confirms it applied revision 42, or explains why it kept revision 41.
 
-1:13  OwO Control discovers actions
+1:45  OwO Control discovers actions
 Here is how the OwO design puts that contract to work. Say you want to know which actions are available. Ask OwO Control. Its broker reads the capabilities each service has registered. Clients can discover a new action without a special case in the broker.
 
-1:31  OwO Mux reconnects to a session
+2:03  OwO Mux reconnects to a session
 Imagine closing a terminal window while a long job is running. The terminal service owns the session. OwO Mux is the viewer. Reopen Mux and ask Control to reconnect to that session. The job keeps running. You can pick up where you left off.
 
-1:48  OwO Macros routes a shortcut
+2:20  OwO Macros routes a shortcut
 Double tap the left key on a configured keypad. OwO Macros maps that gesture to a request to start dictation. Control routes the request to Speak. You can change the binding without changing the dictation engine.
 
-2:04  OwO Speak owns dictation
+2:36  OwO Speak owns dictation
 OwO Speak receives the request through Control. With microphone permission, Speak starts recording. Speak publishes its recording state through Control. The app and the agent can check the same answer without touching the microphone.
 
-2:19  OwO Harness verifies a change
+2:52  OwO Harness verifies a change
 OwO Harness guides an agent from a ticket to a verified change. Suppose the ticket changes how you reopen a session. In a test workspace, the agent asks Control which sessions exist. Comparing identities before and after catches a duplicate session that looks right on screen.
 
-2:39  OwO Buddy adds an optional layer
+3:11  OwO Buddy adds an optional layer
 OwO Buddy adds a companion to your workspace. Suppose you want to hide the companion but keep the scenery. Save that preference through Control. Buddy listens for the change. The character disappears. The background stays, and terminal work continues.
 
-2:56  OwO Hardware is planned
+3:28  OwO Hardware is planned
 Consider a planned extension, OwO Hardware. A device reports a key press. Control carries that event to Macros. Macros decides what the key means and requests the action through Control. You can remap a key without rewriting the device firmware.
 
-3:14  One edit, two windows
+3:46  One edit, two windows
 Imagine Mux and Speak in Boring mode at revision 41. With Buddy installed, click the Mux badge to switch to Fun mode. Control checks the revision, saves revision 42, and announces the change. Each window updates independently. Neither needs a restart.
 
-3:32  What if a window falls behind?
+4:04  What if a window falls behind?
 Suppose Speak disconnects. Its last known setting might be stale. On reconnect, it asks for changes since its last event. If that history is gone, it reads a fresh snapshot. Saving Fun again creates no new revision and sends no repeat notification.
 
-3:50  Prove control parity
+4:22  Prove control parity
 Test the same action through the app, the command line, and the agent. Reset to the same starting state before each run. Compare the result, published state, and actual effects. Try a lost reply. Check what happened before retrying.
 
-4:05  Build the first slice
+4:37  Build the first slice
 Choose one action and name its owner. Define its inputs, permissions, and observable result. Keep your core rules small. Pin the dependencies you need. Build every interface around that contract. Then prove they agree.

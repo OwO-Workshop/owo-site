@@ -1,233 +1,255 @@
 WEBVTT
 
-00:00:00.600 --> 00:00:04.056
-One always-on control service is the brain of
-the system.
+00:00:00.600 --> 00:00:06.573
+The control layer is a protocol. It defines how
+participants exchange requests and reports.
 
-00:00:04.406 --> 00:00:07.414
-It provides the only interface for operating the
-system.
+00:00:06.923 --> 00:00:12.232
+A broker keeps messages flowing in both
+directions. It routes requests without making
 
-00:00:07.764 --> 00:00:11.881
-Each service owns its work. Each keeps a two-way
-link to the control plane.
+00:00:12.232 --> 00:00:13.281
+domain decisions.
 
-00:00:12.231 --> 00:00:15.645
-Commands go out. Heartbeats, state, and results
-come back.
+00:00:13.631 --> 00:00:18.580
+The brain is a separate service. It makes
+decisions and uses that same protocol.
 
-00:00:17.145 --> 00:00:20.750
-The app, the command line, and the agent all go
-through the plane.
+00:00:18.930 --> 00:00:23.879
+Each service declares its own capabilities and
+decides which requests it accepts.
 
-00:00:21.100 --> 00:00:25.708
+00:00:25.379 --> 00:00:30.265
+The app, the command line, and the agent all use
+the same protocol through the broker.
+
+00:00:30.615 --> 00:00:34.881
 Even when Service One needs Service Two, the
-request goes through that same plane.
+request goes through the broker.
 
-00:00:26.058 --> 00:00:28.746
-A supervisor keeps the control service running.
+00:00:35.231 --> 00:00:39.221
+A supervisor keeps the broker available
+independently of the brain.
 
-00:00:29.096 --> 00:00:33.789
-If it goes down, report the outage and wait for
-recovery. Never bypass it.
+00:00:39.571 --> 00:00:44.776
+If the broker goes down, report the outage and
+wait for recovery. Never bypass it.
 
-00:00:35.289 --> 00:00:37.657
+00:00:46.276 --> 00:00:49.113
+An agent asks the control plane, what can I do?
+
+00:00:49.463 --> 00:00:54.285
+The live catalog lists services, actions, typed
+inputs, and readable state.
+
+00:00:54.635 --> 00:01:00.776
+The agent asks the plane to preview three items
+on Service Two. State comes back as structured
+
+00:01:00.776 --> 00:01:01.099
+JSON.
+
+00:01:01.449 --> 00:01:05.801
+As services join or leave, the catalog updates
+without a client change.
+
+00:01:07.301 --> 00:01:09.669
 Ask the control plane, how is Service One?
 
-00:00:38.007 --> 00:00:40.845
+00:01:10.019 --> 00:01:12.856
 Here, its last heartbeat arrived two seconds
 ago.
 
-00:00:41.195 --> 00:00:45.589
+00:01:13.206 --> 00:01:17.601
 The service reports that it is running with
 configuration revision 41.
 
-00:00:45.939 --> 00:00:50.334
+00:01:17.951 --> 00:01:22.345
 If the heartbeat expires, mark the report stale.
 The current state is unknown.
 
-00:00:51.834 --> 00:00:56.143
+00:01:23.845 --> 00:01:28.155
 Once Service One reconnects, change its log
 level from normal to detailed.
 
-00:00:56.493 --> 00:01:01.507
+00:01:28.505 --> 00:01:33.518
 The plane checks your edit and saves revision 42
 in one configuration store.
 
-00:01:01.857 --> 00:01:05.974
+00:01:33.868 --> 00:01:37.985
 Ask the plane to tell Service One to reload that
 revision immediately.
 
-00:01:06.324 --> 00:01:12.148
+00:01:38.335 --> 00:01:44.159
 The service confirms it applied revision 42, or
 explains why it kept revision 41.
 
-00:01:13.648 --> 00:01:17.445
+00:01:45.659 --> 00:01:49.457
 Here is how the OwO design puts that contract to
 work.
 
-00:01:17.795 --> 00:01:20.099
+00:01:49.807 --> 00:01:52.111
 Say you want to know which actions are
 available.
 
-00:01:20.449 --> 00:01:26.167
+00:01:52.461 --> 00:01:58.178
 Ask OwO Control. Its broker reads the
 capabilities each service has registered.
 
-00:01:26.517 --> 00:01:30.442
+00:01:58.528 --> 00:02:02.453
 Clients can discover a new action without a
 special case in the broker.
 
-00:01:31.942 --> 00:01:35.782
+00:02:03.953 --> 00:02:07.793
 Imagine closing a terminal window while a long
 job is running.
 
-00:01:36.132 --> 00:01:40.420
+00:02:08.143 --> 00:02:12.431
 The terminal service owns the session. OwO Mux
 is the viewer.
 
-00:01:40.770 --> 00:01:44.098
+00:02:12.781 --> 00:02:16.109
 Reopen Mux and ask Control to reconnect to that
 session.
 
-00:01:44.448 --> 00:01:47.392
+00:02:16.459 --> 00:02:19.403
 The job keeps running. You can pick up where you
 left off.
 
-00:01:48.892 --> 00:01:51.537
+00:02:20.903 --> 00:02:23.549
 Double tap the left key on a configured keypad.
 
-00:01:51.887 --> 00:01:56.837
+00:02:23.899 --> 00:02:28.848
 OwO Macros maps that gesture to a request to
 start dictation.
 
-00:01:57.187 --> 00:01:59.192
+00:02:29.198 --> 00:02:31.203
 Control routes the request to Speak.
 
-00:01:59.542 --> 00:02:03.190
+00:02:31.553 --> 00:02:35.201
 You can change the binding without changing the
 dictation engine.
 
-00:02:04.690 --> 00:02:08.125
+00:02:36.701 --> 00:02:40.136
 OwO Speak receives the request through Control.
 
-00:02:08.475 --> 00:02:11.163
+00:02:40.486 --> 00:02:43.174
 With microphone permission, Speak starts
 recording.
 
-00:02:11.513 --> 00:02:14.329
+00:02:43.524 --> 00:02:46.340
 Speak publishes its recording state through
 Control.
 
-00:02:14.679 --> 00:02:19.095
+00:02:46.690 --> 00:02:51.106
 The app and the agent can check the same answer
 without touching the microphone.
 
-00:02:20.595 --> 00:02:25.181
+00:02:52.606 --> 00:02:57.193
 OwO Harness guides an agent from a ticket to a
 verified change.
 
-00:02:25.531 --> 00:02:28.539
+00:02:57.543 --> 00:03:00.551
 Suppose the ticket changes how you reopen a
 session.
 
-00:02:28.889 --> 00:02:32.836
+00:03:00.901 --> 00:03:04.847
 In a test workspace, the agent asks Control
 which sessions exist.
 
-00:02:33.186 --> 00:02:38.711
+00:03:05.197 --> 00:03:10.723
 Comparing identities before and after catches a
 duplicate session that looks right on screen.
 
-00:02:40.211 --> 00:02:43.646
+00:03:12.223 --> 00:03:15.657
 OwO Buddy adds a companion to your workspace.
 
-00:02:43.996 --> 00:02:47.153
+00:03:16.007 --> 00:03:19.165
 Suppose you want to hide the companion but keep
 the scenery.
 
-00:02:47.503 --> 00:02:51.130
+00:03:19.515 --> 00:03:23.141
 Save that preference through Control. Buddy
 listens for the change.
 
-00:02:51.480 --> 00:02:56.067
+00:03:23.491 --> 00:03:28.078
 The character disappears. The background stays,
 and terminal work continues.
 
-00:02:57.567 --> 00:03:00.660
+00:03:29.578 --> 00:03:32.671
 Consider a planned extension, OwO Hardware.
 
-00:03:01.010 --> 00:03:05.277
+00:03:33.021 --> 00:03:37.288
 A device reports a key press. Control carries
 that event to Macros.
 
-00:03:05.627 --> 00:03:09.936
+00:03:37.638 --> 00:03:41.947
 Macros decides what the key means and requests
 the action through Control.
 
-00:03:10.286 --> 00:03:13.571
+00:03:42.297 --> 00:03:45.583
 You can remap a key without rewriting the device
 firmware.
 
-00:03:15.071 --> 00:03:18.698
+00:03:47.083 --> 00:03:50.709
 Imagine Mux and Speak in Boring mode at revision
 41.
 
-00:03:19.048 --> 00:03:22.675
+00:03:51.059 --> 00:03:54.686
 With Buddy installed, click the Mux badge to
 switch to Fun mode.
 
-00:03:23.025 --> 00:03:27.846
+00:03:55.036 --> 00:03:59.857
 Control checks the revision, saves revision 42,
 and announces the change.
 
-00:03:28.196 --> 00:03:31.737
+00:04:00.207 --> 00:04:03.749
 Each window updates independently. Neither needs
 a restart.
 
-00:03:33.237 --> 00:03:37.013
+00:04:05.249 --> 00:04:09.025
 Suppose Speak disconnects. Its last known
 setting might be stale.
 
-00:03:37.363 --> 00:03:40.649
+00:04:09.375 --> 00:04:12.660
 On reconnect, it asks for changes since its last
 event.
 
-00:03:40.999 --> 00:03:43.921
+00:04:13.010 --> 00:04:15.933
 If that history is gone, it reads a fresh
 snapshot.
 
-00:03:44.271 --> 00:03:49.178
+00:04:16.283 --> 00:04:21.189
 Saving Fun again creates no new revision and
 sends no repeat notification.
 
-00:03:50.678 --> 00:03:54.433
+00:04:22.689 --> 00:04:26.444
 Test the same action through the app, the
 command line, and the agent.
 
-00:03:54.783 --> 00:03:57.535
+00:04:26.794 --> 00:04:29.546
 Reset to the same starting state before each
 run.
 
-00:03:57.885 --> 00:04:01.063
+00:04:29.896 --> 00:04:33.075
 Compare the result, published state, and actual
 effects.
 
-00:04:01.413 --> 00:04:04.677
+00:04:33.425 --> 00:04:36.689
 Try a lost reply. Check what happened before
 retrying.
 
-00:04:06.177 --> 00:04:08.375
+00:04:38.189 --> 00:04:40.386
 Choose one action and name its owner.
 
-00:04:08.725 --> 00:04:12.010
+00:04:40.736 --> 00:04:44.021
 Define its inputs, permissions, and observable
 result.
 
-00:04:12.360 --> 00:04:15.667
+00:04:44.371 --> 00:04:47.678
 Keep your core rules small. Pin the dependencies
 you need.
 
-00:04:16.017 --> 00:04:19.835
+00:04:48.028 --> 00:04:51.847
 Build every interface around that contract. Then
 prove they agree.

@@ -2,7 +2,11 @@
 
 **Implementation brief · Pattern version 2**
 
-Run one always-on control service. It is the system’s brain and its only live operational interface. The UI, CLI, agents and services all use it to inspect state, edit configuration and send commands. Even a request from Service One to Service Two goes through the control service.
+The control layer is a neutral protocol. It defines discovery, requests, replies and reports. A supervised, always-on broker implements it and provides the sole operational interface for the UI, CLI, agents and services. Even a request from Service One to Service Two goes through the broker.
+
+A separate brain service can interpret state and choose actions. It uses the protocol just like any authorized client. Each domain service declares the semantics of its own actions and decides whether it can accept them. The broker checks identity, permissions and schema, stores shared configuration and relays messages. Keep business rules with their owner.
+
+**Failure boundaries.** If the optional brain stops, manual operation remains available. Test this by taking the brain offline and repeating a permitted manual request. If the broker stops, verify that clients mark state stale and refuse to bypass it. Recover the broker independently of the brain.
 
 Give every service one job and a bidirectional connection to the control plane. Commands, probes and configuration flow out. Heartbeats, state and results flow back. The owner does the work and reports what actually happened.
 
@@ -12,14 +16,16 @@ Use this pattern when settings drift across processes, changes require restarts,
 
 ## 1. Draw the boundary
 
-Supervise the control service independently. Start it before admitting operations. Monitor readiness, restart it after failure and recover durable intent before accepting new work. If replicas are needed, expose one logical authority and prevent multiple active writers. If the control service is unavailable, fail closed. Display the outage, mark cached observations stale and wait for recovery. Never switch to a direct service call, a configuration file or a database connection as a substitute.
+Supervise the broker independently. Start it before admitting operations. Monitor readiness, restart it after failure and recover durable intent before accepting new work. If replicas are needed, expose one logical authority and prevent multiple active writers. If the broker is unavailable, fail closed. Display the outage, mark cached observations stale and wait for recovery. Never switch to a direct service call, a configuration file or a database connection as a substitute.
 
-Split by responsibility. The control plane routes decisions and reports outcomes. The data plane carries the workload. Once the plane authorizes a stream, the participants move the data directly. Keep operational decisions and service requests on the control plane.
+Split by responsibility. The broker routes requests and reports outcomes. The data plane carries the workload. Once the plane authorizes a stream, the participants move the data directly. Keep operational decisions and service requests on the control plane.
 
 | Component | Owns | Publishes |
 | --- | --- | --- |
 | Interface adapter | Input capture, temporary drafts, rendering | Typed requests and subscriptions |
-| Control plane | Discovery, access policy, configuration, command routing and audit | Authorized catalog, desired revisions, operation receipts and freshness |
+| Control protocol | Shared message types, discovery and state conventions | Versioned schemas |
+| Optional brain service | Interpret observations and select actions | Requests through the same broker under its own identity |
+| Broker | Discovery, access policy, configuration, command routing and audit | Authorized catalog, desired revisions, operation receipts and freshness |
 | Domain service | Business rules, work and domain records | Capabilities, observed state, progress and failures |
 | Configuration subscriber | Applying a validated snapshot to its own running component | Active revision, effective values and any fallback reason |
 | Optional release controller | Approved builds and rollout supervision | Build identity, deployment stage and rollback status |
@@ -60,7 +66,84 @@ Register each manifest with a version and content hash. Publish a catalog change
 
 Require authenticated identity, environment and resource scope on every call. Derive authority from the trusted session. Never accept an asserted role in an action payload. Filter discovery and reads, enforce admission centrally, and recheck sensitive actions and approvals at execution. Bind approval to the exact target, payload digest and expiry. A client can request approval through the plane. Only an authorized approver can grant it.
 
-Keep temporary draft text and presentation choices in a view. Send every operational gesture, preference save, command, configuration edit and update through the plane. The CLI and agent adapters must have no private path to workers or databases. A small application can host the supervised control service and its owners in one process if every operational call still crosses that boundary.
+Keep temporary draft text and presentation choices in a view. Send every operational gesture, preference save, command, configuration edit and update through the plane. The CLI and agent adapters must have no private path to workers or databases. A small application can host the supervised broker and its owners in one process if every operational call still crosses that boundary.
+
+### Discover, invoke and read back
+
+An agent starts with the broker address, a trusted session and the common protocol. It can discover and invoke any registered action allowed in that session. The service name, action and typed arguments are data. Adding a service requires no client-specific code.
+
+These examples define a portable JSON contract. Use the same versioned envelope on every transport. Echo the request ID. Return exactly one of `result` or `error` according to `ok`. Keep the protocol version, catalog revision, service schema version and configuration revision independent.
+
+**Discover.** Request the permitted services, actions, parameter schemas, result schemas and readable state schemas. Here the session permits one service. The catalog uses JSON Schema 2020-12 for payloads.
+
+```json
+{"version":1,"id":"q1","method":"service.discover","params":{}}
+```
+
+```json
+{
+  "version": 1, "id": "q1", "ok": true,
+  "result": {
+    "catalog_revision": 7,
+    "services": [{
+      "service": "service-two", "schema_version": 1,
+      "actions": [{
+        "action": "preview", "effect": "read",
+        "input_schema": {
+          "type": "object", "required": ["limit"], "additionalProperties": false,
+          "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 10}}
+        },
+        "result_schema": {
+          "type": "object", "required": ["items"], "additionalProperties": false,
+          "properties": {"items": {"type": "array", "items": {"type": "string"}, "maxItems": 10}}
+        }
+      }],
+      "state_schema": {
+        "type": "object", "required": ["status", "available"], "additionalProperties": false,
+        "properties": {
+          "status": {"type": "string", "enum": ["running", "paused"]},
+          "available": {"type": "integer", "minimum": 0}
+        }
+      }
+    }]
+  }
+}
+```
+
+**Invoke.** Select Service Two’s registered `preview` action and pass the integer 3. Validate parameters before dispatch. The broker authenticates the caller, checks current permissions and revision, validates the request again and routes it to the registered owner. The owner returns up to the requested number of items. Validate output against the declared result schema before forwarding it.
+
+```json
+{"version":1,"id":"q2","method":"service.call","params":{"catalog_revision":7,"service":"service-two","action":"preview","arguments":{"limit":3}}}
+```
+
+```json
+{"version":1,"id":"q2","ok":true,"result":{"items":["A","B","C"]}}
+```
+
+**Read state.** Request the authorized owner snapshot independently. A preview leaves all eight items available. The outer fields tell the reader whose observation this is and how old it is. Only the nested `state` varies by service and must match its advertised schema. If an observation is stale, show its age and last known values and mark current status unknown.
+
+```json
+{"version":1,"id":"q3","method":"state.get","params":{"catalog_revision":7,"service":"service-two"}}
+```
+
+```json
+{
+  "version": 1, "id": "q3", "ok": true,
+  "result": {
+    "service": "service-two", "schema_version": 1,
+    "heartbeat_age_ms": 2000, "state_age_ms": 1000, "stale": false,
+    "state": {"status": "running", "available": 8}
+  }
+}
+```
+
+**Reject invalid input.** Reject unknown request fields, missing parameters, out-of-range values and mismatched types before invoking the owner. For instance, a request with ID `q4` containing `{"limit":"3"}` gets a typed error.
+
+```json
+{"version":1,"id":"q4","ok":false,"error":{"code":"invalid_argument","path":"/params/arguments/limit","expected":"integer","retryable":false}}
+```
+
+On registration, retirement, schema or permission changes, advance the catalog revision and signal `catalog.changed` to affected clients. Invalidate cached forms and tools. Reject an outdated call with `catalog_changed` before dispatch. Rediscover on notification, reconnect or revision mismatch. Recheck permissions and revalidate arguments before resubmitting. Require fresh confirmation when the meaning or effect changed. Ignore unknown optional response metadata within a supported envelope version. Reject unsupported versions and malformed payloads, including extra fields in a closed state schema. Never infer success from an unreadable result.
 
 ## 3. Build one source of configuration truth
 
@@ -87,7 +170,7 @@ A command has separate milestones. **Accepted** means the plane committed intent
 
 ## 4. Implement one complete change
 
-**Ask how Service One is doing.** The caller asks the control service for `service.get` on Service One. It reports **running · last heartbeat 2 seconds ago · applied revision 41 · log level normal**. Show the age of the state observation separately if it arrived at a different time. If heartbeats expire, mark the last report stale and current state unknown. Request a fresh snapshot on reconnect.
+**Ask how Service One is doing.** The caller asks the broker for `service.get` on Service One. It reports **running · last heartbeat 2 seconds ago · applied revision 41 · log level normal**. Show the age of the state observation separately if it arrived at a different time. If heartbeats expire, mark the last report stale and current state unknown. Request a fresh snapshot on reconnect.
 
 **Edit the setting.** In this fixture, the log level supports an explicit reload. Saving and applying it are separate operations.
 
@@ -98,7 +181,7 @@ A command has separate milestones. **Accepted** means the plane committed intent
 
 **Force a reload through the plane.** Discover Service One’s declared `reload_config` capability. Invoke it via `service.call` with revision 42, its content hash, a new request ID and a deadline. If unsupported, report that limitation and keep the active value. The command requests immediate evaluation under the service’s normal validation and permission rules. It cannot override a restart requirement.
 
-The plane checks that 42 is still desired and routes the command. Service One obtains the snapshot through the plane, validates it and checks for superseding changes before swapping the complete configuration at a safe boundary. If 42 is already active with the matching hash, return confirmation without repeating the swap. Record the owner receipt and query current state through the plane.
+The broker checks that 42 is still desired and routes the command. Service One obtains the snapshot through the plane, validates it and checks for superseding changes before swapping the complete configuration at a safe boundary. If 42 is already active with the matching hash, return confirmation without repeating the swap. Record the owner receipt and query current state through the plane.
 
 | Owner evidence | What to show | Next action |
 | --- | --- | --- |
@@ -127,7 +210,7 @@ During an outage, let safe work continue on the last validated configuration wit
 
 ## 6. Case study · OwO
 
-In OwO, the UI, the `owo` CLI and the `owo mcp` agent interface share one broker, `owod`. The film follows seven roles across that boundary.
+The optional brain service above illustrates the portable pattern. This case study makes no assumption that OwO ships one. In OwO, the UI, the `owo` CLI and the `owo mcp` agent interface share one broker, `owod`. The film follows seven roles across that boundary.
 
 | Role | Action | Route | Benefit |
 | --- | --- | --- | --- |
@@ -140,6 +223,8 @@ In OwO, the UI, the `owo` CLI and the `owo mcp` agent interface share one broker
 | OwO Hardware · planned | Report a key press | Control would deliver the device event to Macros, which would request the bound action through Control | The same device could serve different workflows without new firmware |
 
 The two traces below illustrate how to test this design. Revision numbers and the timing of observations are simulated. The portable receipt tables above are one implementation option.
+
+**How OwO exposes actions to agents.** The `owo mcp` adapter handles MCP `tools/list` by querying `service.discover`, filtering plugins by opt-in and merging built-in tools. For a registered service tool, `tools/call` maps its name and arguments to `service.call` through `owod`. A registry change triggers `notifications/tools/list_changed`. The portable JSON envelope and full state-schema discovery in section 2 are design examples. Use the actual MCP protocol and advertised tools when working with OwO.
 
 **Reload semantics.** OwO’s `config.reload` writes a last-known-good recovery snapshot and returns the current revision and snapshot filename. That result says nothing about a running service applying a setting. The force reload in section 4 requires a separately declared service capability with its own receipt. Discover support before presenting that action.
 
@@ -178,7 +263,7 @@ Retain unit, integration, simulation and fuzz testing. Add a fifth tier for cont
 | Membership changes during rollout | Add one worker and retire another | Original recipients remain in evidence. New worker requires a separately authorized operation |
 | Broker drains during a command | Attempt another edit during the outage, then reconnect with a valid cursor | Fail closed without bypass. Resume after the cursor, resolve the original operation, no duplicate effect |
 | History generation changes | Resume with the previous cursor | Fetch a new snapshot. Never combine deltas across generations |
-| Manifest changes during a session | Add and retire an action | UI, CLI and MCP refresh the permitted catalog. An obsolete call is rejected without effects |
+| Manifest changes during a session | Discover Service Two, preview three items, read state, send an extra field, then retire the action and retry with the old catalog | UI, CLI and MCP refresh permitted schemas. Three items returned, eight still available. Invalid and stale calls never reach the owner |
 
 Inject one duplicate effect intentionally and require the comparator to fail. Require receipts for asynchronous success. A rejected command can produce an audit event without changing domain state. Treat each missing route, untested approval and blocked fixture as an explicit gap.
 
