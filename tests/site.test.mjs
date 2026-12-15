@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import "./control-plane-first.test.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");

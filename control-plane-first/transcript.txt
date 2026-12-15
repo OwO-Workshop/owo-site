@@ -1,0 +1,25 @@
+0:00  Control Plane First
+Your indexer is falling behind. You change the batch size, but which process actually picked it up? A settings file says 50. The running service still reports 100. Both readings can be true. Control Plane First separates the work into services and gives you one place to operate them. That plane records what you want and shows what each service has actually done.
+
+0:23  Give each service one job
+Take a system that indexes two families of blockchains. The Solana indexer owns its SVM checkpoint. A separate EVM indexer tracks its own progress. Either can fall behind independently. An RPC proxy manages endpoints. A bot runner owns execution. A release controller manages updates. The workers handle the data. The control plane coordinates them without carrying every block.
+
+0:52  One way to operate the system
+An operator edits a setting in the UI. A script can request the same change through the CLI. An agent discovers the same action, its inputs, and the state it can read back. All three clients submit commands through the control plane. Each request carries a target, an identity, and a deadline. The plane checks authority and routes the request. A viewer gets a denial on every path.
+
+1:18  Change the batch size live
+Start at revision 41. The SVM indexer processes 100 items per batch. Request 50. The plane validates the edit, checks revision 41, and saves revision 42 in one configuration database. The desired value is now 50. The indexer still reports 100, so the change is pending. At a batch boundary, the indexer validates and applies the change. It acknowledges revision 42 without restarting.
+
+1:48  Hear back from every worker
+Each worker can open a bidirectional gRPC stream. The plane sends commands and configuration updates. Workers return acknowledgments, fresh state, and heartbeats. Ask for a snapshot to check progress. If heartbeats stop, mark the last observation stale. The process might still be running. On reconnect, compare revisions. A worker that rejected an update keeps its last good settings and reports why.
+
+2:16  Check every endpoint at once
+Send one health check to the RPC proxy. It queries all three configured endpoints in parallel. Two answer. The third misses its deadline. Report each outcome and flag the partial result. Keep this fan out for safe reads. A write needs a single execution policy. If a reply disappears, look up the command receipt and reconcile before retrying.
+
+2:40  Start and update with care
+An authorized operator can request a bot start. Here, the target is a simulator. The runner checks approval, records the request and reports when the bot is running. An update request goes to the release controller. It can start an approved CI/CD workflow. Roll out a reviewed build to one worker. Check its health and applied version before expanding or rolling back.
+
+3:05  Bring it to your next system
+Begin with one service, one setting, and a state query. Define what success looks like. Write your domain rules directly. Pin reviewed dependencies and lock the versions you ship. Replay the same change through the interface, command line, and agent. Compare state, errors and effects. Now disconnect the worker. Can every caller tell what was requested, what took effect, and what remains unknown?
+
+Narration generated with the Kokoro-82M af_heart voice.
