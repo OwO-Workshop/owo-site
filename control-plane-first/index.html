@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Plane First — A design pattern for operating independent services</title>
+<meta name="description" content="Control defines a neutral protocol. The Brain routes requests and replies through a single endpoint. Explore the OwO case study, simulation, film and implementation brief.">
+<link rel="canonical" href="https://owoworkshop.dev/control-design">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23cbd5e1' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%237c8ba3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/control-plane-first/guide.css">
+<script defer src="/control-plane-first/guide.js"></script>
+</head>
+<body id="top">
+<a href="#main" class="skip">Skip to guide</a>
+<header><div class="wrap row">
+<a class="brand" href="#top"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#103b36"/><path d="M9 10v8h18v-8M18 18v9" stroke="#f6f4e9" fill="none" stroke-width="2"/><g fill="#ffb586"><circle cx="9" cy="10" r="3.5"/><circle cx="27" cy="10" r="3.5"/><circle cx="18" cy="27" r="3.5"/></g></svg>System patterns</a>
+<nav aria-label="Guide"><a href="#architecture">Architecture</a><a href="#owo">OwO example</a><a href="#lab">Simulation</a><a href="#film">Film</a></nav>
+<a class="pill outline" href="#handoff">Agent brief <span aria-hidden="true">↓</span></a></div></header>
+<main id="main">
+<div class="wrap">
+<section class="hero">
+<div>
+<div class="tag">One protocol &nbsp; / &nbsp; Many services</div>
+<h1>Control<br>Plane <em>First</em></h1>
+<p class="intro">Control is a protocol. The Brain is the service that routes every request and reply. People, scripts and agents know one address. Each service owns its work.</p>
+<div class="buttons"><a class="pill" id="play" href="#film"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 14 8 1 15Z" fill="#ffac7f"/></svg>Watch the film <small>4:58</small></a><a href="#exchange" class="pill outline">Try a reload ↓</a></div>
+</div>
+<figure class="architecture">
+<svg id="journey" viewBox="0 0 620 482" role="img" aria-labelledby="title caption">
+<title id="title">The CLI asks the Brain to call Service One and receives the reply through the Brain.</title>
+<desc id="caption">The UI, CLI and agent each know one endpoint. The Brain forwards a request to Service One. That service validates it and replies through the Brain to the CLI. Service Two uses the same protocol.</desc>
+<defs>
+<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#123c36"/></marker>
+<marker id="ask-head" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#bb461d"/></marker>
+<marker id="reply-head" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#116750"/></marker>
+<g id="client" stroke="#123c36" stroke-width="2"><rect width="144" height="68" y="5" rx="14" fill="#123c36"/><rect width="144" height="68" rx="14"/></g>
+<g id="owner" stroke="#123c36" stroke-width="2"><rect width="224" height="90" y="5" rx="14" fill="#123c36"/><rect width="224" height="90" rx="14"/></g>
+<path id="ask-in" pathLength="100" d="M294 98V177"/>
+<path id="ask-out" pathLength="100" d="M238 299V318Q238 333 223 333H156Q140 333 140 349V374"/>
+<path id="reply-in" pathLength="100" d="M172 374V365Q172 351 186 351H251Q267 351 267 335V299"/>
+<path id="reply-out" pathLength="100" d="M326 177V98"/>
+</defs>
+<g stroke="#123c36" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<g marker-start="url(#head)" marker-end="url(#head)" opacity=".75">
+<path d="M100 98V135Q100 151 116 151H184Q200 151 200 167V177"/>
+<path d="M520 98V135Q520 151 504 151H436Q420 151 420 167V177"/>
+<path d="M388 299V321Q388 342 409 342H439Q460 342 460 363V374"/>
+</g>
+<g stroke-width="3.5">
+<g stroke="#bb461d" marker-end="url(#ask-head)"><use href="#ask-in"/><use href="#ask-out"/></g>
+<g stroke="#116750" marker-end="url(#reply-head)"><use href="#reply-in"/><use href="#reply-out"/></g>
+</g>
+<g stroke-width="11" aria-hidden="true">
+<use class="signal first" href="#ask-in" stroke="#fa7139"/>
+<use class="signal second" href="#ask-out" stroke="#fa7139"/>
+<use class="signal third" href="#reply-in" stroke="#1ba27e"/>
+<use class="signal fourth" href="#reply-out" stroke="#1ba27e"/>
+</g>
+<use href="#client" x="28" y="17" fill="#ede9dc"/><use href="#client" x="238" y="17" fill="#ffdfbd"/><use href="#client" x="448" y="17" fill="#ede9dc"/>
+<rect x="50" y="35" width="38" height="30" rx="4" fill="#fffcf4"/><path d="M50 44H88M65 52l5 20 5-8 9-2z" fill="#ff9869"/>
+<rect x="259" y="35" width="38" height="30" rx="4" fill="#123c36"/><path d="M266 44l7 6-7 6m11 0h11" stroke="#fffcf4"/>
+<rect x="465" y="40" width="32" height="23" rx="7" fill="#b3dece"/><path d="M481 40V32M475 49v4m12-4v4" stroke-width="3"/>
+<rect x="143" y="193" width="334" height="98" rx="20" fill="#123c36"/>
+<rect x="143" y="187" width="334" height="98" rx="20" fill="#ffab81"/>
+<g stroke-width="2"><circle cx="176" cy="218" r="6" fill="#fff6da"/><circle cx="176" cy="253" r="6" fill="#fff6da"/><circle cx="202" cy="235" r="6" fill="#fff6da"/><path d="M181 221L197 232M181 250L197 238"/></g>
+<use href="#owner" x="44" y="382" fill="#afe4d1"/><use href="#owner" x="348" y="382" fill="#d8cef7"/>
+</g>
+<g text-anchor="middle" fill="#123c36" font-family="Helvetica Neue,Arial,sans-serif" font-size="24" font-weight="600">
+<text x="122" y="59">UI</text><text x="337" y="59">CLI</text><text x="541" y="59">Agent</text>
+<text x="235" y="132" font-size="18" fill="#a13e18">Request</text><text x="376" y="132" font-size="18" fill="#116750">Reply</text>
+<text x="310" y="232" font-size="34">Brain</text>
+<text x="156" y="421">Service One</text><text x="460" y="421">Service Two</text>
+<g font-size="18" font-weight="500">
+<text x="310" y="262">One routing endpoint</text>
+<text x="156" y="450">Applies log settings</text><text x="460" y="450">Generates previews</text>
+</g></g>
+</svg>
+<figcaption><span>CLI → Brain → Service One → Brain → CLI</span><button type="button" id="replay" aria-label="Replay request and reply animation">↻ Replay</button></figcaption>
+</figure>
+</section>
+<div class="benefits">
+<div><b>Change settings once</b><p>The Brain saves shared settings in one versioned store. Each service confirms what it applied.</p></div>
+<div><b>See drift as it happens</b><p>Compare what you saved with what each process has actually applied.</p></div>
+<div><b>Automate what you can click</b><p>The same operations and permissions work from a dashboard, a shell or an agent.</p></div>
+</div>
+</div>
+<section id="architecture" class="wrap chapter">
+<div class="heading"><div class="tag">01 &nbsp; Architecture</div><div><h2>One protocol.<br>One way in.</h2>
+<p>The control protocol defines how to describe actions, request work and report results. The Brain provides a single endpoint for the UI, CLI, agents and services. It knows where to send a request and how to return the reply.</p></div></div>
+<div class="pair"><article><span class="number">1</span><h3>Separate services by responsibility</h3><p>Give each service a clear job. It declares its capabilities, owns the rules for its work, validates requests and reports what changed.</p></article>
+<article><span class="number">2</span><h3>Route every operation through one control plane</h3><p>The UI, CLI and agents send every request through the Brain, including configuration changes. When Service One needs Service Two, the Brain routes the call and returns the result. The clients stay thin because the services own the rules.</p></article></div>
+<p class="callout"><b>What if the Brain is unreachable?</b> Stop new control calls. Mark previous observations stale and current state unknown. A client never bypasses the Brain to reach a service.</p>
+<p class="continuity"><b>What if only Service One is offline?</b> The Brain can still return a health report and route calls to Service Two. An unavailable target affects only work that depends on it.</p>
+<div id="discovery">
+<h3>What can I do?</h3>
+<p>An agent asks the Brain for the services it can use. The catalog includes actions, typed inputs, result schemas and readable state. This simulation builds its controls from the returned JSON.</p>
+<div class="catalog">
+<div class="bar"><b id="registry" aria-live="polite">Live catalog</b><button id="membership" type="button">Remove Service Two</button></div>
+<div class="selectors"><label>Service<select id="service"></select></label><label>Action<select id="action"></select></label><div id="parameters"></div></div>
+<p>Readable state · <code id="fields"></code></p>
+<div class="buttons"><button type="button" class="pill outline" id="discover">List services</button><button type="button" class="pill" id="invoke">Call via Brain →</button><button type="button" class="pill outline" id="read-state">Read state</button></div>
+<p id="notice" role="status"></p>
+<div class="wire">
+<div><b>Request →</b><pre tabindex="0" aria-label="Last JSON request" id="request-json"></pre></div>
+<div><b>Reply ←</b><pre tabindex="0" aria-label="Last JSON reply" id="response-json"></pre></div>
+</div>
+<noscript><p>Enable JavaScript to explore services or download the agent brief for the complete exchange.</p></noscript>
+</div>
+<p class="aside">Preview three items, then read the state. All eight remain available. Remove Service Two and watch the catalog refresh. Service One has revision 42 ready to load. This simulation uses illustrative data and resets on page reload.</p>
+</div>
+<div id="exchange">
+<h3>How is Service One?</h3>
+<p>Ask the Brain for Service One’s health and settings. Save detailed logging, then request an immediate reload. Compare a refusal, a missing service and an unreachable Brain. This simulation is independent of the catalog above.</p>
+<div class="demo dark">
+<div class="bar"><label for="outcome">CLI ↔ Brain ↔ Service One</label>
+<select id="outcome"><option value="apply">Reload succeeds</option><option value="refuse">Service refuses reload</option><option value="brain-offline">Brain offline</option><option value="offline">Service One offline</option></select></div>
+<div class="readings" aria-live="polite" aria-atomic="true">
+<div><span>Service state</span><strong id="condition">—</strong></div>
+<div><span>Heartbeat age</span><strong id="heartbeat">—</strong></div>
+<div><span>Saved</span><strong id="stored">—</strong></div>
+<div><span>Applied</span><strong id="running">—</strong></div>
+</div>
+<div class="messages" aria-live="polite" aria-atomic="true">
+<p><b>CLI →</b><span id="request">Ask the Brain for Service One’s state and settings schema.</span></p>
+<p><b>Reply ←</b><span id="reply">No request sent yet.</span></p>
+</div>
+<p id="route-status" class="note">CLI → Brain → Service One</p>
+<div class="controls"><button id="restart" type="button">Reset</button><button id="advance" type="button" class="pill">Check status →</button></div>
+<noscript><p>Enable JavaScript to use the console. A worker can confirm revision 42 or explain why it stayed on revision 41.</p></noscript>
+</div>
+</div>
+<details><summary>How does discovery work?</summary><p>Each service registers a versioned description with the Brain. The Brain filters the catalog by caller permissions and returns the allowed capabilities. Refresh when a service joins, leaves or changes its contract. If a catalog revision is obsolete, reject the stale call and ask the client to discover again.</p></details>
+<details><summary>Who owns a shared setting?</summary><p>Services declare what their settings mean. The Brain checks revisions, commits shared edits and notifies subscribers. Each service validates the change against its own constraints and reports the active revision or explains its refusal.</p></details>
+<details><summary>What does the protocol define?</summary><p>A versioned envelope, request IDs and typed parameters keep clients and services in agreement. Discovery, commands, state snapshots, subscriptions and errors use that common format. Product rules remain with the owner.</p></details>
+</section>
+<section id="owo" class="paper"><div class="wrap chapter">
+<div class="heading"><div class="tag">02 &nbsp; Case study · OwO</div><div><h2>How OwO fits together.</h2><p>In OwO, <code>owo-ctl</code> defines the Control protocol. The local service <code>owod</code> is the Brain. It connects the apps, CLI and agent tools to the same capabilities. Follow each product’s request below or jump to its film chapter.</p></div></div>
+<div class="ledger">
+<div><strong>Product</strong><strong>How the request travels</strong><strong>Why it helps</strong></div>
+<div><b>OwO Control<a id="watch-control" href="#player" aria-label="Play OwO Control chapter">▶ Watch 1:46</a></b><span>Inspect available actions through the Brain, <code>owod</code>.</span><span>People and agents can discover the same capabilities.</span></div>
+<div><b>OwO Mux<a id="watch-mux" href="#player" aria-label="Play OwO Mux chapter">▶ Watch 2:07</a></b><span>Reopen Mux and ask Control to reconnect to a session. The session service, <code>owo-ptyd</code>, owns the terminal processes.</span><span>You can change views without restarting your work.</span></div>
+<div><b>OwO Macros<a id="watch-macros" href="#player" aria-label="Play OwO Macros chapter">▶ Watch 2:24</a></b><span>Resolve a gesture to a registered action and send it through Control.</span><span>Rebind a key without changing the app that performs the action.</span></div>
+<div><b>OwO Speak<a id="watch-speak" href="#player" aria-label="Play OwO Speak chapter">▶ Watch 2:39</a></b><span>Receive a dictation request through Control and report the recording state.</span><span>Every client can check whether recording actually started.</span></div>
+<div><b>OwO Harness<a id="watch-harness" href="#player" aria-label="Play OwO Harness chapter">▶ Watch 2:55</a></b><span>In a test workspace, an agent checks session IDs through Control before and after reconnecting.</span><span>A duplicate session is easy to spot even if the window looks identical.</span></div>
+<div><b>OwO Buddy <small>Optional</small><a id="watch-buddy" href="#player" aria-label="Play OwO Buddy chapter">▶ Watch 3:15</a></b><span>Turn off <code>buddy.enabled</code> through Control. Buddy receives the change.</span><span>Hide the companion while keeping your scenery and your running jobs.</span></div>
+<div><b>OwO Hardware <small>Planned</small><a id="watch-hardware" href="#player" aria-label="Play OwO Hardware chapter">▶ Watch 3:32</a></b><span>Publish a device input through Control for Macros to interpret.</span><span>New devices can reuse existing actions.</span></div>
+</div>
+<details><summary>How does an agent discover OwO tools and state?</summary>
+<p>In <code>owo mcp</code>, <code>tools/list</code> builds a catalog using <code>service.discover</code> and the enabled plugins. An agent chooses a tool and sends <code>tools/call</code>. For service actions, the adapter routes the request through <code>service.call</code>. Request <code>tools/list</code> again to refresh. The adapter can relay <code>registry.changed</code> as <code>notifications/tools/list_changed</code> when received.</p>
+<p>In builds that include <a href="https://github.com/OwO-Workshop/owo-core/pull/294">OwO Core #294</a>, <code>owo --discover mux</code> and the agent tool <code>owo_discover</code> with <code>{"service_id":"mux"}</code> return the Mux action and state declarations. Use <code>owo --state mux</code> or <code>owo_state</code> with the same service ID to inspect published state. Both interfaces return versioned JSON.</p>
+<p>The Brain’s <code>state.get</code> and <code>state.watch</code> share a <code>StateEntry</code> wrapper with service ID, key, payload and update time. Individual product status tools may return different fields.</p></details>
+<div class="route" aria-label="Dictation request path"><b>OwO Macros</b><span aria-hidden="true">→</span><b>OwO Control</b><span aria-hidden="true">→</span><b>OwO Speak</b></div>
+<div class="pair"><article><h3>One key starts dictation</h3><p>In the Wooting UwU preset, double-tap the left key. Macros matches the gesture and requests <code>dictation_start</code> through OwO Control. Speak checks whether it can record and reports the result. A single tap requests <code>dictation_toggle</code>, which can also stop a recording.</p></article>
+<article><h3>Replace the input</h3><p>Now imagine starting dictation from a button, the <code>owo</code> CLI or an agent using <code>owo mcp</code>. Each should reach the same Speak action through <code>owod</code>. Test each from the same idle state. Confirm one recording starts, or the same refusal appears when permission is missing.</p></article></div>
+</div></section>
+<section id="lab" class="dark"><div class="wrap chapter">
+<div class="heading"><div class="tag">03 &nbsp; OwO simulation</div><div><h2>One edit. Two displays.</h2><p>Clicking the OwO Mux badge switches the shared display mode from Boring to Fun. Follow the change through OwO Control. When can you say that both Mux and Speak have switched?</p></div></div>
+<div class="demo">
+<div class="bar"><label for="scenario">Simulate a change</label>
+<select id="scenario"><option value="apply">Both displays update</option><option value="delay">Speak takes longer</option><option value="reject">Speak rejects the change</option><option value="disconnect">Lost heartbeat and reconnect</option><option value="conflict">A stale editor</option><option value="noop">Save Fun again</option></select></div>
+<div class="readings" aria-live="polite" aria-atomic="true">
+<div><span>Saved mode</span><strong id="desired">r41</strong><small id="storedMode">Boring</small></div>
+<div><span>OwO Mux</span><strong id="mux">r41</strong><small id="muxMode">Boring</small></div>
+<div><span>OwO Speak</span><strong id="speak">r41</strong><small id="speakMode">Boring</small></div>
+<div><span>Speak report</span><strong id="health">Fresh</strong><small>Last observation</small></div></div>
+<div class="stage">
+<div aria-live="polite" aria-atomic="true"><h3 id="phase">Both displays use Boring</h3><p id="detail">The current revision is 41. Advance to simulate clicking the Mux badge.</p></div>
+<div class="controls"><span id="step">1 / 4</span><progress id="meter" aria-label="Scenario progress" max="4" value="1"></progress><button id="reset" type="button">Reset</button><button id="next" type="button" class="pill">Next step →</button></div></div>
+<noscript><p>Enable JavaScript to step through the simulation. The complete transition is described below.</p></noscript></div>
+<p class="note">This simulation assumes OwO Buddy is installed and neither app has a local override. Revisions and reports are illustrative. No running app is connected.</p>
+<div class="contract">
+<div><div class="eyebrow">Example request · simplified</div>
+<pre><code>{
+  "action": "config.set",
+  "expected_rev": 41,
+  "entries": [{
+    "key": "display.mode",
+    "value": "fun"
+  }]
+}</code></pre></div>
+<div><h3>What does a save prove?</h3><p>The Brain checks that revision 41 is still current. It saves <code>display.mode</code> as <code>fun</code> at global revision 42 and publishes <code>config.changed</code>. Each subscriber renders the new mode independently. The Brain never draws a window.</p><p>Count confirmations separately. One display can be current while the other still shows Boring. A second save of Fun at revision 42 leaves the revision unchanged. Clients recognize their own edits so they never write an update back in a loop.</p></div></div>
+</div></section>
+<section class="wrap chapter">
+<div class="heading"><div class="tag">04 &nbsp; State &amp; transport</div><div><h2>Ask every service.<br>Listen for evidence.</h2><p>The Brain combines state, heartbeat age and readiness into one view. Services can use local sockets or bidirectional gRPC streams to communicate with it. Clients need only the Brain’s address.</p></div></div>
+<div class="channels">
+<div><b>Brain</b><span>Command, configuration revision, probe, deadline</span><b>Service</b></div>
+<div><b>Brain</b><span>State, heartbeat, receipt, rejection</span><b>Service</b></div>
+</div>
+<div class="pair"><article><h3>Can I trust this reading?</h3><p>The Brain tracks the age of each report separately from service readiness and progress. A service can answer a probe while its work is stalled.</p><p>For example, services might send heartbeats every five seconds. After fifteen seconds of silence, mark the last report stale and the current state unknown.</p></article>
+<article><h3>Where does state come from?</h3><p>Only the owner publishes its state. The Brain returns that view with its source, timestamp and freshness. Other services request changes through declared actions.</p><p>When reading an event stream, use a snapshot and a matching cursor. If events are missing, request a new snapshot from the Brain.</p></article></div>
+<details><summary>What belongs in the shared database?</summary><p>The Brain stores configuration revisions, operation receipts, pending deliveries and audit history. Each owner keeps its domain data and reports the results of its work. A saved revision and an applied revision can differ.</p></details>
+<details><summary>What if a command timed out after it ran?</summary><p>A deadline limits how long the caller waits. It cannot establish whether an effect occurred. Use <code>operation.get</code> to resolve the original receipt. Scope request IDs by caller and environment, reject changed arguments under the same ID and reuse the existing receipt for an identical retry.</p><p>Workers also deduplicate command IDs. When an external effect cannot be confirmed, report an unknown outcome and reconcile before retrying. Require a current execution lease at the point of effect for work that must have one active owner.</p></details>
+</section>
+<section id="operations" class="paper"><div class="wrap chapter">
+<div class="heading"><div class="tag">05 &nbsp; Applying the pattern</div><div><h2>Start with one action.</h2><p>Pick something people already do. Trace it from request to result, then use the same approach for settings, health checks and releases.</p></div></div>
+<article class="operation"><div><code>01 / Define</code><h3>Name the owner</h3></div><div><p>Write down who can request the action, which service can perform it, what might prevent it and how to confirm it happened. Publish that contract so each client can discover it.</p></div></article>
+<article class="operation"><div><code>02 / Verify</code><h3>Check each recipient</h3></div><div><p>Capture the intended recipients before dispatch. Report each outcome so a delayed reply stays visible. Retry a read if needed. For a write, resolve the original request before trying again.</p></div></article>
+<article class="operation"><div><code>03 / Extend</code><h3>Coordinate updates</h3></div><div><p>A dedicated release service can launch an approved CI/CD pipeline through the same contract. Record the build identity. Deploy to one instance first, verify its readiness and progress, then expand the rollout or restore the previous compatible build.</p></div></article>
+</div></section>
+<section id="film" class="wrap chapter">
+<div class="heading"><div class="tag">06 &nbsp; Short film</div><div><h2>See the pattern in motion.</h2><p>Follow one request through the Brain, then see how seven OwO products use the same protocol.</p></div></div>
+<div class="screen">
+<video id="player" controls preload="none" playsinline poster="/control-plane-first/poster.jpg" src="/control-plane-first/control_plane_first.mp4" aria-label="Control Plane First narrated explainer">
+<track kind="captions" label="English" srclang="en" src="/control-plane-first/control_plane_first.vtt">
+</video><div id="chapters" role="group" aria-label="Film chapters"></div></div>
+<div class="buttons files"><a href="/control-plane-first/control_plane_first.mp4" download>Download MP4 ↓</a><a href="/control-plane-first/transcript.txt" download>Transcript ↓</a><a href="/control-plane-first/control_plane_first.vtt" download>Captions ↓</a></div></section>
+<section class="dark" id="handoff"><div class="wrap chapter">
+<div class="heading"><div class="tag">07 &nbsp; Implementation</div><div><h2>Give an agent the blueprint.</h2><p>Start with one service, one live setting and one query. The brief includes a relational model, message flow, rollout sequence and fourteen acceptance cases for a new project.</p><div class="buttons"><a href="/control-plane-first/implementation.md" download class="pill">Download agent brief ↓</a></div></div></div>
+<div class="closing"><div><h3>Own the core</h3><p>Write the rules that make the system yours. Prefer standard libraries. Justify external dependencies, pin reviewed versions or immutable revisions, commit the resolved graph and reject dependency drift in CI.</p></div>
+<div><h3>Prove control parity</h3><p>After unit, integration, simulation and agent fuzz tests, replay each intent through the UI, CLI and agent tool. Start from equal state and permissions. Compare errors, observed state and effect counts, including delayed outcomes. Catalog entries alone prove discovery.</p></div></div>
+</div></section>
+</main>
+<footer class="wrap"><p>Further reading &nbsp; <a href="https://grpc.io/docs/what-is-grpc/core-concepts/">gRPC streams</a> · <a href="https://grpc.io/docs/guides/deadlines/">Deadlines</a> · <a href="https://kubernetes.io/docs/concepts/architecture/controller/">Reconciliation</a></p><a href="#top">Back to top ↑</a></footer>
+</body></html>

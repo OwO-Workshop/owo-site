@@ -1,0 +1,47 @@
+0:00  Control Plane First
+Control is a protocol. It defines how participants exchange requests and reports. The brain is a service. It acts as the central broker, with one known endpoint. The app, the command line, and the agent all connect to the brain. Each service registers with the brain, declares its capabilities, and owns its domain rules.
+
+0:21  The brain routes both ways
+The brain routes each request to the service that owns the action. That service decides whether to accept it, does the work, and confirms the outcome through the brain. The brain combines state and heartbeats from all services into a live health view. If the brain is unreachable, report unknown status and stop control calls. Never bypass it.
+
+0:44  Discover actions and state
+An agent asks the brain what it can do. The live catalog lists registered services, actions, typed inputs, and readable state. The agent asks the brain to preview three items on Service Two. The brain also returns state as structured JSON. As services join or leave, the catalog updates without a client change.
+
+1:06  How is Service One?
+Ask the brain, how is Service One? Here, its last heartbeat arrived two seconds ago. The service reports that it is running with configuration revision 41. If the heartbeat expires, mark the report stale. The current state is unknown.
+
+1:22  Request a live reload
+Use the command line to ask the brain to change the log level for Service One. The brain checks the expected revision and saves revision 42 in the shared configuration store. Ask the brain to send Service One an immediate reload request. The service confirms through the brain that it applied revision 42, or explains why it kept revision 41.
+
+1:46  OwO Control discovers actions
+In the OwO design, the broker in OwO Control plays the role of the brain. Say you want to know which actions are available. Ask OwO Control. Its broker reads the capabilities each service has registered. Clients can discover a new action without a special case in the broker.
+
+2:07  OwO Mux reconnects to a session
+Imagine closing a terminal window while a long job is running. The terminal service owns the session. OwO Mux is the viewer. Reopen Mux and ask Control to reconnect to that session. The job keeps running. You can pick up where you left off.
+
+2:24  OwO Macros routes a shortcut
+Double tap the left key on a configured keypad. OwO Macros maps that gesture to a request to start dictation. Control routes the request to Speak. You can change the binding without changing the dictation engine.
+
+2:39  OwO Speak owns dictation
+OwO Speak receives the request through Control. With microphone permission, Speak starts recording. Speak publishes its recording state through Control. The app and the agent can check the same answer without touching the microphone.
+
+2:55  OwO Harness verifies a change
+OwO Harness guides an agent from a ticket to a verified change. Suppose the ticket changes how you reopen a session. In a test workspace, the agent asks Control which sessions exist. Comparing identities before and after catches a duplicate session that looks right on screen.
+
+3:15  OwO Buddy adds an optional layer
+OwO Buddy adds a companion to your workspace. Suppose you want to hide the companion but keep the scenery. Save that preference through Control. Buddy listens for the change. The character disappears. The background stays, and terminal work continues.
+
+3:32  OwO Hardware is planned
+Consider a planned extension, OwO Hardware. A device reports a key press. Control carries that event to Macros. Macros decides what the key means and requests the action through Control. You can remap a key without rewriting the device firmware.
+
+3:50  One edit, two windows
+Imagine Mux and Speak in Boring mode at revision 41. With Buddy installed, click the Mux badge to switch to Fun mode. Control checks the revision, saves revision 42, and announces the change. Each window updates independently. Neither needs a restart.
+
+4:08  What if a window falls behind?
+Suppose Speak disconnects. Its last known setting might be stale. On reconnect, it asks for changes since its last event. If that history is gone, it reads a fresh snapshot. Saving Fun again creates no new revision and sends no repeat notification.
+
+4:25  Prove control parity
+Test the same action through the app, the command line, and the agent. Reset to the same starting state before each run. Compare the result, published state, and actual effects. Try a lost reply. Check what happened before retrying.
+
+4:41  Build the first slice
+Choose one action and name its owner. Define its inputs, permissions, and observable result. Keep your core rules small. Pin the dependencies you need. Verify that every client reaches the owner through the brain, and stops when the brain is unavailable.

@@ -15,6 +15,10 @@
       "TRADEMARK.md",
       "tests/**"
     ],
+    "rewrites": [
+      { "source": "/control-design", "destination": "/control-plane-first/index.html" },
+      { "source": "/control-design/", "destination": "/control-plane-first/index.html" }
+    ],
     "headers": [
       {
         "source": "**",
