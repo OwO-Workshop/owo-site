@@ -45,7 +45,7 @@ test("zero external CDN or remote asset URLs in HTML, CSS, and JS", () => {
   assert.doesNotMatch(html, /<style\b|style\s*=/i);
 });
 
-test("all canonical public OwO-Workshop links and Homebrew commands are present", () => {
+test("all canonical public OwO-Workshop links are present", () => {
   const html = read("index.html");
   const requiredLinks = [
     "https://github.com/OwO-Workshop",
@@ -60,10 +60,35 @@ test("all canonical public OwO-Workshop links and Homebrew commands are present"
   }
   assert.doesNotMatch(html, /github\.com\/OwO-Workshop\/owo-hardware/i, "Must not link to private owo-hardware repo");
   assert.match(html, /OwO Hardware\s*(?:&mdash;|—)\s*coming later/);
-  assert.ok(html.includes("brew tap OwO-Workshop/owo"));
+});
+
+test("pending releases offer a release link and no copy or installation action", () => {
+  const html = read("index.html");
   assert.match(html, /Homebrew · Release pending/);
+  assert.match(html, /href="https:\/\/github\.com\/OwO-Workshop\/homebrew-owo\/releases"/);
+  assert.doesNotMatch(html, /copy-btn|install-cmd|brew (tap|install) /);
+
+  // Without an installer, the site script must also initialize without any clipboard API.
+  vm.runInNewContext(read("site.js"), {
+    document: { documentElement: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] },
+    matchMedia: () => ({ matches: false }),
+  });
+});
+
+test("verified installer preserves separate commands even when pasted on one line", () => {
+  const html = read("tests/verified-install.html");
+  const preview = read("index.html").replace(/  <div class="install">[^]*?(?=<\/section>)/, html);
+  assert.ok(preview.includes(html));
+  assert.ok(Buffer.byteLength(preview) + size("styles.css") + size("site.js") < 55 * 1024);
   assert.match(html, /Optional[^<]*<code>brew install owo-buddy<\/code>/i);
-  assert.ok(html.includes("brew install --cask owo-mux owo-speak owo-macros"));
+  assert.match(html, /id="copy-btn"/);
+  const encoded = html.match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
+  assert.ok(encoded);
+  const folded = encoded.replaceAll("&amp;", "&").replace(/\s+/g, " ").trim();
+  assert.deepEqual(folded.split(" && "), [
+    "brew tap OwO-Workshop/owo", "brew install owo-core", "owo doctor --fix",
+    "owo daemon install", "brew install --cask owo-mux owo-speak owo-macros",
+  ]);
 });
 
 test("zero legacy -v2 or GPUI strings across site and legal files", () => {
@@ -126,8 +151,8 @@ test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, cle
     "brew tap OwO-Workshop/owo",
     "brew install owo-core && owo doctor --fix && owo daemon install",
     "brew install --cask owo-mux owo-speak owo-macros",
-  ].join("\n");
-  const commands = read("index.html").match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
+  ].join(" &&\n");
+  const commands = read("tests/verified-install.html").match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
   assert.equal(commands, expectedCommands.replaceAll("&", "&amp;"));
   const installCmd = makeEl("install-cmd", commands.replaceAll("&amp;", "&"));
 
