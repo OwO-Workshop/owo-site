@@ -1,23 +1,24 @@
 # Control Plane First
 
-**Implementation brief · Pattern version 1**
+**Implementation brief · Pattern version 2**
 
 Give every service one job. Give every operator one way to inspect and change the system. A dashboard, a command line and an agent all use the same control contract.
 
-Use this pattern when configuration drifts across processes, changes require restarts, or operators cannot tell which workers actually applied a change. Start with one action and one owner. Add distributed infrastructure only where the deployment needs it.
+Use this pattern when settings drift across processes, changes require restarts, or operators cannot tell which services actually applied a change. Start with one action and one owner. A typed function call can implement the first version. Introduce a separate process or remote transport only when a boundary demands it.
+
+**Agent assignment.** Inventory one real workflow in the target project. Map every entry point, the owner that can commit the effect, the authoritative settings and the evidence that proves success. Ship that workflow end to end before adding another. Sections 1–5 describe the reusable design. Section 6 shows how OwO applies it. The names and storage model are suggestions for a new system.
 
 ## 1. Draw the boundary
 
-The control plane accepts operational inputs, makes policy decisions, records intent and routes work. Each service executes its own domain logic and reports what happened. The data plane carries the workload. An indexer can process blocks directly without routing every block through the control database.
+Split by responsibility. The control plane routes decisions and reports outcomes. The data plane carries the workload. Once the plane authorizes a stream, the participants move the data directly.
 
 | Component | Owns | Publishes |
 | --- | --- | --- |
-| Control plane | Service catalog, access policy, configuration history, command delivery, audit and state queries | Desired revisions, operation receipts, observed state and freshness |
-| SVM indexer | Solana ingestion, checkpoints and recovery | Slot, lag, checkpoint, active batch size |
-| EVM indexer | Chain-specific ingestion, checkpoints and reorganization handling | Chain ID, block height, lag, recovery status |
-| RPC proxy | Endpoint selection and bounded requests to registered providers | Per-endpoint outcomes, latency and last successful check |
-| Bot runner | Lifecycle of named bot instances | Requested and observed run states, instance identity and last error |
-| Release controller | Requests to an approved CI/CD workflow and rollout supervision | Build ID, artifact digest, deployment stage and rollback status |
+| Interface adapter | Input capture, temporary drafts, rendering | Typed requests and subscriptions |
+| Control plane | Discovery, access policy, configuration, command routing and audit | Authorized catalog, desired revisions, operation receipts and freshness |
+| Domain service | Business rules, work and domain records | Capabilities, observed state, progress and failures |
+| Configuration subscriber | Applying a validated snapshot to its own running component | Active revision, effective values and any fallback reason |
+| Optional release controller | Approved builds and rollout supervision | Build identity, deployment stage and rollback status |
 
 Each owner controls its domain writes. The control database holds shared operational facts. Keep domain records, bulk streams and credentials in their respective stores. Store references to sensitive material in configuration. Keep bootstrap inputs minimal, such as the service identity and how to reach the plane. Inventory and retire independent configuration writers.
 
@@ -35,7 +36,7 @@ Keep the broker small. Five generic families are sufficient for this design.
 | `log.*` | Record, query and follow correlated operational evidence |
 | `stream.open` | Negotiate authorized channels for bulk data with explicit limits and backpressure |
 
-A new domain action belongs in a service manifest. For example, the catalog name `bot.start` maps to `service.call` with service `bot`, action `start` and typed arguments. The bot runner owns startup. The broker never needs a bot-specific handler. Keep local bootstrap limited to establishing identity, locating, starting, diagnosing or recovering the plane itself. Audit these exceptions and test that they cannot mutate domain state.
+A new domain action belongs in a service manifest. Route it through `service.call` with an owner, action name and typed arguments. The service may add a capability without changing the broker. Keep local bootstrap limited to establishing identity, locating, starting, diagnosing or recovering the plane itself. Audit these exceptions and test that they cannot mutate domain state.
 
 Define each action once in a versioned catalog. Include owner, input and result schemas, scope, required permission, approval rule, preconditions, effects, deadlines, retry policy, errors and readback. Offer the same discoverable catalog to the UI, CLI and agent adapters. A human-readable message can vary, but the typed outcome must agree.
 
@@ -48,8 +49,7 @@ Register each manifest with a version and content hash. Publish a catalog change
 | Request fresh evidence | `service.probe` | Correlated reply or an explicit timeout |
 | Inspect settings | `config.get`, `config.history` | Current values, schema, revisions and redacted diffs |
 | Edit or restore settings | `config.patch`, `config.restore` | New desired revision and operation ID |
-| Check all RPCs | `rpc.check_all` | One parent operation and one outcome per targeted endpoint |
-| Manage a bot | `bot.start`, `bot.stop` | Operation ID and observed lifecycle state |
+| Submit a domain action | `service.call` | Operation ID, owner result and observable effect |
 | Request an update | `release.request`, `release.rollback` | Rollout ID, target digest and stage |
 | Resolve work | `operation.get` via `service.operation_get` | Latest disposition and per-target receipts |
 
@@ -59,7 +59,7 @@ Keep temporary draft text and presentation choices in a view. Send every operati
 
 ## 3. Build one source of configuration truth
 
-Use one logical transactional store. The following relational model is a starting point. Include the environment or tenant scope `s` in every key and foreign key. A target is a named service, shard or bot with an explicit set of required instances.
+Use one logical transactional store. The following relational model is a starting point. Include the environment or tenant scope `s` in every key and foreign key. A target identifies a unit of configuration and its subscribers. Choose a single shared target for settings that must change together. Scope revisions to that target and declare the scope in every response.
 
 | Relation | Primary key | Essential fields and constraints |
 | --- | --- | --- |
@@ -82,16 +82,14 @@ A command has separate milestones. **Accepted** means the plane committed intent
 
 ## 4. Implement one complete change
 
-**Fixture.** The SVM indexer has one worker. Desired and applied revision are both 41. Its batch size is 100. The EVM indexer has independent configuration.
+Use one live setting with two subscribers. In this test fixture, both subscribers have applied revision 41. Each can independently accept, defer or reject a later revision.
 
-1. An operator changes the batch size to 50. The adapter submits `config.patch` with target `svm-indexer`, expected revision 41, patch `batch_size = 50` and request ID `req-7ec2`. The plane assigns its own operation ID.
-2. Authorize the caller. For a previously accepted request ID in this actor and scope, return the stored operation if the canonical input hash matches. Reject changed input under the same ID. Include action, target, patch and expected revision in the hash. Check duplicates before treating the caller's revision as stale.
-3. In a single transaction, validate the merged document and check the expected revision. If the revision matches and the normalized configuration is unchanged, return a receipt for the current revision with no new revision and no dispatch. Otherwise, for a matching revision and a changed value, advance the desired revision from 41 to 42 and append the immutable configuration, operation, recipient, audit event and outbox entry. Enforce the unique request key under concurrent submissions. If another editor already advanced revision 41, return a conflict and the current revision. Never silently overwrite.
-4. Return the receipt. Show **desired 42 · applied 41 · pending**. Dispatch the validated snapshot or a revision and content hash that allow the worker to fetch it through the plane.
-5. The worker validates compatibility and prepares the change while its current batch finishes. At the boundary, swap the complete configuration in one step. The next batch uses 50. Report `config.applied` with revision 42, hash, instance, epoch, sequence and command ID. No process restart occurs.
-6. Record the receipt and publish the observed view. Clients correlate the origin of each event to suppress writeback echoes while still consuming authoritative receipts. Show **desired 42 · applied 42 · current** after matching fresh evidence. The EVM indexer receives no change.
-
-If preparation fails, keep 41 active. Report the refusal, cause and next step. For a restart-only field, show `restart_required` and request a separate approved rollout. To undo 42, create revision 43 from the contents of 41 with expected revision 42. Preserve the full history.
+1. Read the current settings and schema. Submit a typed edit such as `config.patch` with the target, expected revision 41, changed fields and a stable request ID. An explicit desired value makes retries easier to reason about than a toggle.
+2. Authorize the caller. Look up the request ID within actor and scope. For an accepted request, return its operation if the canonical input hash matches. Reject reuse with a different action, target, patch or expected revision. Check duplicates before treating the revision as stale.
+3. In one transaction, validate the merged document and compare the expected revision. On conflict, return the current revision and let the editor refresh. If the expected revision matches and the normalized configuration is unchanged, return the current revision with no new revision and no dispatch. Otherwise commit revision 42, its parent, operation, intended recipients, audit event and outbox entries atomically. Enforce request uniqueness under concurrent edits.
+4. Return a receipt for the saved revision. Show **desired 42 · first 41 · second 41**. Deliver the validated snapshot or a revision and hash that let each subscriber fetch it through the plane.
+5. Each subscriber prepares and swaps its own complete snapshot at a safe boundary. Each reports revision, hash, instance, epoch, sequence and command ID. After one confirmation show **desired 42 · first 42 · second 41**. Report convergence only when both observations are fresh and match. Clients correlate the origin of events to suppress writeback echoes while still consuming authoritative receipts.
+6. If preparation fails, keep the last working value and expose the reason. For restart-only fields, request a separate approved restart. To undo 42, submit the contents of 41 with expected revision 42. Record revision 43 and preserve the full history.
 
 ## 5. Reconcile across process boundaries
 
@@ -99,7 +97,7 @@ For distributed services, one option is a bidirectional gRPC stream initiated by
 
 - **Plane to worker.** Send configuration snapshots, commands, deadlines, probes and requests for a fresh state snapshot.
 - **Worker to plane.** Send registration, heartbeats, observed state, progress, execution receipts and structured failures.
-- **Freshness.** As an example, send heartbeats every 5 seconds and mark observations stale after 15 seconds without a heartbeat. Calculate age from the receiver's clock. Display last known state and age. Report readiness and progress separately. A responsive indexer can still be stalled.
+- **Freshness.** As an example, send heartbeats every 5 seconds and mark observations stale after 15 seconds without a heartbeat. Calculate age from the receiver's clock. Display last known state and age. Report readiness and progress separately. A service can answer a probe while work is stalled.
 - **Worker ordering.** Issue a monotonically increasing epoch per instance when replacing its connection. Track `worker_seq` within that epoch. Ignore duplicates and reject reports from previous epochs. On a gap, request a fresh worker snapshot before consuming further deltas. Enforce fencing at the resource that commits effects so an obsolete worker cannot keep writing after replacement.
 - **Broker drain.** Stop admitting new work on the draining broker. Send a drain notice with a reconnect window and finish or durably hand off accepted work by a deadline. Clients and workers reconnect with randomized jitter, then use bounded exponential backoff on failure. Resume by operation ID and cursor. An abrupt disconnect follows the same recovery path.
 - **Recovery.** On reconnect, compare the reported active revision and hash with current intent. Send the latest compatible snapshot. Supersede obsolete pending configuration deliveries explicitly. Never skip independent commands just because a newer setting arrived. Bound queues and retry with backoff and jitter.
@@ -109,31 +107,53 @@ Assume delivery can repeat. Persist the same command ID across attempts. Where p
 
 During an outage, let safe work continue on the last validated configuration within a documented policy. Reject new mutations when durable admission is unavailable. Require fresh authorization and a valid execution lease for sensitive work. Do not infer that an unreachable process has stopped.
 
-## 6. Extend the same contract
+## 6. Case study · OwO
 
-**RPC proxy.** One `rpc.check_all` action snapshots the authorized endpoint group. The proxy executes a chain-appropriate read-only health check for each endpoint, with bounded concurrency and a deadline. Return individual outcomes and partial failure. Do not broadcast a mutating request under a health-check operation.
+In OwO, the UI, the `owo` CLI and the `owo mcp` agent interface share one broker, `owod`. The film follows seven roles across that boundary.
 
-**Bot runner.** Record a desired run state and generation for a named bot. Acknowledge convergence only when the observed state and generation both match. Ensure one valid owner per generation. Starting an already running generation should return its existing identity. Display starting, running, stopping, stopped or unknown from real observations. Test against an inert runner.
+| Role | Action | Route | Benefit |
+| --- | --- | --- | --- |
+| OwO Control | Discover available actions | Clients query the catalog that services register with `owod` | A new action can appear without a broker change |
+| OwO Mux | Reopen a terminal window | The viewer asks Control to reattach through the terminal session service | The existing job survives the window closing |
+| OwO Macros | Double tap a configured key | Macros resolves the binding and asks Control to call Speak | Changing the shortcut leaves dictation logic alone |
+| OwO Speak | Start dictation | Speak checks microphone permission, starts capture and publishes state through Control | The UI and agent can check recording status without accessing the microphone |
+| OwO Harness · example test | Verify a reconnect | An agent compares session IDs through Control before and after reopening, then checks again before retrying | A duplicate session is visible even if the window looks identical |
+| OwO Buddy · optional | Hide the companion | Control saves `buddy.enabled` as false and Buddy observes the change | The scenery stays and terminal work continues |
+| OwO Hardware · planned | Report a key press | Control would deliver the device event to Macros, which would request the bound action through Control | The same device could serve different workflows without new firmware |
 
-**Releases.** Submit a reviewed source revision to an allowlisted pipeline. Track its build, tests, artifact digest and required approvals. Pin the artifact digest, desired generation and membership version for the rollout. Release the canary deliveries first and hold later cohorts. Require fresh matching generation, digest, configuration and readiness from every required canary before promoting. Halt on failure or unknown state. Record rollback as a new operation targeting the previous compatible digest. Check schema compatibility before rollback. Keep database recovery separate when a migration is irreversible.
+The two traces below illustrate how to test this design. Revision numbers and the timing of observations are simulated. The portable receipt tables above are one implementation option.
 
-**Dependencies.** Hand-write the domain decisions and use standard libraries where practical. For other runtime dependencies, record purpose, origin, exact resolved version or immutable revision, integrity evidence and update owner. Lock transitive dependencies and the build toolchain. Reject drift in CI. Review updates and rerun the same behavioral tests.
+**A key requests dictation.** In the three-key preset, a single tap on the left key maps to `dictation_toggle`. A double tap maps to `dictation_start`. Macros asks `owod` to route the selected action through `service.call` to `speak`. Speak handles capture and reports the outcome. A missing permission should produce an actionable result without starting capture. If a toggle reply is lost, check the operation and observed state before retrying. A second toggle could reverse the first. Session selection follows the same ownership rule. A request from Mux goes through Control to the session owner.
+
+**One preference, two observations.** With the optional `owo-buddy` plugin installed and no per-surface overrides, clicking the Mux brand badge requests a change to `display.mode` from `boring` to `fun`. The OwO design uses `config.set` with `expected_rev` and one global persisted `config_rev`. The broker stores the preference and publishes `config.changed`. Mux and Speak each decide how to render the selected mode.
+
+| Moment | Stored preference | Mux observation | Speak observation |
+| --- | --- | --- | --- |
+| Before the click | 41 · boring | 41 · boring | 41 · boring |
+| Commit succeeds | 42 · fun | Last seen 41 | Last seen 41 |
+| Mux applies the change | 42 · fun | 42 · fun | Last seen 41 |
+| Speak catches up | 42 · fun | 42 · fun | 42 · fun |
+| Save fun again | 42 · fun | No new change | No new change |
+
+A surface without the plugin can retain the base Boring appearance. Report the effective mode and reason independently from the stored preference. A surface override can also explain a difference. A missing observation remains unknown. Use `origin_client_id` to suppress feedback loops. On a broker restart, a new `hub_epoch` invalidates the old event cursor. Reload a snapshot before following deltas. The persisted configuration revision survives the restart.
+
+**How to verify.** Use an isolated hub, disposable sessions and simulated input and capture. Verify the socket and owner before each mutation. Replay the same intent independently from the product entry point, `owo` and `owo mcp`. Count actual effects at the owner. This example describes a design and test plan. Proving runtime parity requires replay evidence from a specific build.
 
 ## 7. Prove the contract in CI
 
-Retain unit, integration, simulation and fuzz testing. Add a fifth tier for control parity. Run each row separately through a real UI action, CLI invocation and agent tool against equivalent clean fixtures. Use a fake clock, inert provider, fake release runner and independent effect recorder. Capture the actual request, typed response, owner state, published state and effects after a bounded settling interval.
+Retain unit, integration, simulation and fuzz testing. Add a fifth tier for control parity. Run each row separately through a real UI action, CLI invocation and agent tool against equivalent clean fixtures. Use a fake clock, two independent subscribers, a simulated release workflow and an independent effect recorder. For a transport failure, drive the same intent through each adapter and inject the failure at the service boundary. Capture the actual request, typed response, owner state, published state and effects after a bounded settling interval.
 
 | Given | When | Assert in every adapter |
 | --- | --- | --- |
-| Editor, revision 41 | Set SVM batch size to 50. Repeat 50 with a new request ID at revision 42 after confirmation | Desired 42, applied 41 until boundary, then 42. One swap. Same process. EVM unchanged. Repeat returns 42 with no new revision, no dispatch and no additional swap |
+| Editor, revision 41 | Save a changed value. Repeat it with a new request ID at revision 42 after confirmation | One revision and one swap per subscriber. Repeat returns 42 with no new revision, no dispatch and no additional swap |
 | Viewer, revision 41 | Submit the same change | Denied. Zero config writes or dispatches |
 | Two editors read 41 | Submit conflicting patches | Exactly one revision 42. One conflict. No lost update |
-| 42 committed, reply lost | Retry identical request | Same operation ID. One revision and one swap |
+| 42 committed, reply lost | Retry identical request | Same operation ID. One revision and one swap per subscriber |
 | Accepted request ID | Change the target or payload | Conflict. No new effect |
 | Worker cannot apply 42 | Worker rejects the snapshot | Desired 42, applied 41, reason visible. Restore creates 43 |
 | No heartbeat for 16 seconds | Query state and reconnect | Stale until fresh evidence. Old epoch cannot overwrite newer state |
-| Two healthy endpoints, one timeout | Check all | Three outcomes, partial failure, zero mutating provider calls |
-| Runner starts but its reply is lost | Retry the original start | One active generation and one launch, or unknown pending reconciliation |
+| Two subscribers, one delayed | Save a change and query progress | First reports 42, second still reports 41. Completion waits for both |
+| Owner commits an action but loses its reply | Retry with the original ID | One effect and the same receipt, or unknown pending reconciliation |
 | Canary fails readiness | Request promotion | No wider rollout. Reconcile the previous compatible version |
 | Membership changes during rollout | Add one worker and retire another | Original recipients remain in evidence. New worker requires a separately authorized operation |
 | Broker drains during a command | Reconnect with a valid cursor | Resume after the cursor, resolve the same operation, no duplicate effect |
@@ -145,8 +165,12 @@ Inject one duplicate effect intentionally and require the comparator to fail. Re
 ## 8. Deliver in order
 
 1. Publish an action inventory, ownership map, permission matrix, schema and failure model. Identify every configuration writer and bypass.
-2. Build the revisioned store and first SVM change end to end. Ship all three adapters and the parity tests together. Retire the old writer.
+2. Build the revisioned store and first live setting end to end. Ship all three adapters and the parity tests together. Retire the old writer.
 3. Add worker registration, heartbeats, reconnect, fencing and observability. Demonstrate stale reads, crash recovery and rollback before adding more workers.
-4. Add the EVM indexer, RPC proxy, bot runner and release controller one at a time. Repeat the admission, execution, recovery and parity checks for each.
+4. Move other workflows onto the plane one owner at a time. Repeat the admission, execution, recovery and parity checks for each.
+
+**Optional updates.** Register the release controller as a service. Submit reviewed source to an approved build workflow. Pin the artifact digest, generation and recipients. Test a small group first. Promote only after fresh evidence confirms the intended build, configuration and readiness. Halt on failure or unknown state. Make rollback a new operation against a compatible artifact. Plan database recovery separately for irreversible migrations.
+
+**Dependency discipline.** Write domain decisions by hand. Prefer the standard library where practical. For each dependency, record its purpose, origin, exact version or immutable revision, integrity evidence and update owner. Lock transitive dependencies and the toolchain. Reject drift in CI and rerun behavioral tests on updates.
 
 For every change, attach a reproducible fixture, exact build and dependency revisions, replay commands, evidence per interface and remaining risks. A catalog entry proves discoverability. A successful replay proves the specific behavior tested at that revision.

@@ -41,34 +41,73 @@ function guide() {
   });
   const nodes = Object.fromEntries([...read("index.html").matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, make()]));
   nodes.scenario.value = "apply";
-  Object.assign(nodes.player, { currentTime: 0, play() { this.played = true; return Promise.resolve(); } });
+  Object.assign(nodes.player, { currentTime: 0, scrollIntoView() { this.visible = true; }, play() { this.played = true; return Promise.resolve(); } });
   vm.runInNewContext(read("guide.js"), { document: { getElementById: id => nodes[id], createElement: make } });
   return nodes;
 }
 
-test("the worker never claims application on save, rejection, stale data or conflict", () => {
+test("the guide explains the pattern first and uses OwO as its only worked example", () => {
+  const html = read("index.html");
+  const [architecture, example] = html.split('<section id="owo"');
+  assert.match(architecture, /Separate services by responsibility/);
+  assert.doesNotMatch(architecture, /OwO (Speak|Mux|Macros)/);
+  assert.match(example, /dictation_toggle/);
+  for (const name of ["index.html", "guide.js", "implementation.md", "transcript.txt", "control_plane_first.vtt"]) {
+    const content = read(name);
+    assert.doesNotMatch(content, /\b(blockchain|solana|svm|evm|indexers?|rpc|bot|batch_size)\b/i, name);
+    if (name !== "guide.js") {
+      for (const service of ["Mux", "Macros", "Speak"]) assert.ok(content.includes(service), name + " missing " + service);
+    }
+  }
+});
+
+test("stored mode and both subscribers advance independently, including retries and disconnects", () => {
   const g = guide();
-  const snapshot = () => [g.desired, g.applied, g.batch].map(el => String(el.textContent)).join("/");
-  for (const name of ["apply", "delay", "reject", "disconnect", "conflict"]) {
+  const snapshot = () => [g.desired, g.mux, g.speak].map(el => el.textContent).join("/");
+  const before = "r41/r41/r41";
+  const saved = "r42/r41/r41";
+  const partial = "r42/r42/r41";
+  const done = "r42/r42/r42";
+  const paths = {
+    apply: [saved, partial, done],
+    delay: [saved, partial, partial, done],
+    reject: [saved, partial, partial],
+    disconnect: [saved, partial, partial, done],
+    conflict: [before],
+    noop: [saved, partial, done, done]
+  };
+  for (const [name, expected] of Object.entries(paths)) {
     g.scenario.value = name;
     g.scenario.trigger("change");
-    assert.equal(snapshot(), "r41/r41/100");
-    const states = [];
-    for (let i = 0; i < 10 && !g.next.disabled; i++) {
+    assert.equal(snapshot(), before);
+    for (const [index, state] of expected.entries()) {
+      assert.equal(g.next.disabled, false);
       g.next.trigger("click");
-      states.push([snapshot(), g.health.textContent, g.phase.textContent]);
+      assert.equal(snapshot(), state, name);
+      assert.equal(g.health.textContent, name === "disconnect" && index === 1 ? "Stale" : "Fresh");
+      assert.equal(g.muxMode.textContent, [partial, done].includes(state) ? "Fun" : "Boring");
+      assert.equal(g.speakMode.textContent, state === done ? "Fun" : "Boring");
     }
+    if (name === "reject") assert.match(g.phase.textContent, /reject/i);
+    if (name === "noop") assert.match(g.detail.textContent, /no .*broadcast/i);
     assert.equal(g.next.disabled, true);
     assert.equal(g.meter.value, g.meter.max);
-    if (name === "conflict") assert.ok(states.every(([s]) => s === "r41/r41/100"));
-    else assert.equal(states[0][0], "r42/r41/100");
-    if (name === "disconnect") assert.ok(states.some(([s, h]) => s === "r42/r41/100" && h === "Stale"));
-    if (name === "reject") assert.match(states.at(-1)[2], /reject/i);
-    if (name === "delay") assert.ok(states.filter(([s]) => s === "r42/r41/100").length >= 2);
-    assert.equal(snapshot(), name === "reject" ? "r42/r41/100" : name === "conflict" ? "r41/r41/100" : "r42/r42/50");
     g.reset.trigger("click");
-    assert.equal(snapshot(), "r41/r41/100");
+    assert.equal(snapshot(), before);
     assert.equal(g.next.disabled, false);
+  }
+});
+
+test("product links jump to the matching chapter after the general introduction", () => {
+  const g = guide();
+  const headings = [...read("transcript.txt").matchAll(/^([0-9]+):([0-9]+)  (.+)$/gm)];
+  assert.doesNotMatch(headings.slice(0, 2).map(h => h[3]).join(" "), /OwO/);
+  for (const product of ["Control", "Mux", "Macros", "Speak", "Harness", "Buddy", "Hardware"]) {
+    const link = g["watch-" + product.toLowerCase()];
+    link.trigger("click");
+    const chapter = headings.find(h => h[3].startsWith("OwO " + product));
+    assert.ok(chapter, product);
+    assert.equal(Math.floor(g.player.currentTime), Number(chapter[1]) * 60 + Number(chapter[2]));
   }
 });
 
@@ -83,7 +122,9 @@ test("the player opens on request and chapter selection follows the transcript",
   for (const [index, [, minute, second, title]] of headings.entries()) {
     const button = chapters.children[index];
     assert.ok(button.children.includes(title));
+    player.visible = false;
     button.trigger("click");
+    assert.ok(player.visible);
     assert.equal(Math.floor(player.currentTime), Number(minute) * 60 + Number(second));
     player.trigger("timeupdate");
     assert.equal(button.attrs["aria-current"], "true");

@@ -2,45 +2,50 @@
   "use strict";
   const byId = id => document.getElementById(id);
 
-  // In this simulation the applied values always come from the most recent worker report.
+  // Saved preference and last confirmed mode can differ for each subscriber.
   const initial = {
-    desired: "r41", applied: "r41", batch: 100, health: "Healthy",
-    phase: "The indexer is in sync",
-    detail: "The SVM indexer processes 100 items per batch. An editor wants to reduce that to 50."
+    desired: "r41", storedMode: "Boring", mux: "r41", muxMode: "Boring",
+    speak: "r41", speakMode: "Boring", health: "Fresh",
+    phase: "Both displays use Boring",
+    detail: "The current revision is 41. Advance to simulate clicking the Mux badge."
   };
   const saved = {
-    ...initial, desired: "r42",
-    phase: "Saved, awaiting the worker",
-    detail: "The plane accepts the edit against r41 and commits r42 with a batch size of 50. The last worker report still says 100."
+    ...initial, desired: "r42", storedMode: "Fun",
+    phase: "Control saves Fun",
+    detail: "The broker accepts the edit against r41 and announces r42. Neither display has confirmed a change yet."
   };
-  const received = {
-    ...saved, phase: "The worker received r42",
-    detail: "The indexer validates the new setting. Its current batch still uses 100 items."
+  const partial = {
+    ...saved, mux: "r42", muxMode: "Fun", phase: "Mux switches to Fun",
+    detail: "Mux applies the change. Speak last reported Boring at r41, so only one of two displays has confirmed r42."
   };
   const applied = {
-    ...saved, applied: "r42", batch: 50, phase: "The indexer confirms r42",
-    detail: "At the batch boundary the worker switches to 50 and reports its applied revision. The process stays up."
+    ...partial, speak: "r42", speakMode: "Fun", phase: "Both displays confirm Fun",
+    detail: "Speak has applied r42 too. Both displays now match the saved mode. Neither app had to restart."
   };
   const scenarios = {
-    apply: [initial, saved, received, applied],
-    delay: [initial, saved, received, {
-      ...saved, phase: "Still finishing a batch",
-      detail: "Heartbeats are arriving with r41. The worker is reachable while the edit is still pending."
+    apply: [initial, saved, partial, applied],
+    delay: [initial, saved, partial, {
+      ...partial, phase: "Speak is still on Boring",
+      detail: "Speak responds with r41. It is reachable, but the display change is still pending."
     }, applied],
-    reject: [initial, saved, {
-      ...saved, phase: "The worker rejects r42",
-      detail: "This worker version cannot apply the setting live. It keeps using 100 and reports why. A restore would create r43."
+    reject: [initial, saved, partial, {
+      ...partial, phase: "Speak rejects the change",
+      detail: "This simulated Speak version cannot load the new theme. It keeps Boring and reports the error. Restoring the shared setting would create r43."
     }],
     disconnect: [initial, saved, {
-      ...saved, health: "Stale", phase: "No recent heartbeat",
-      detail: "After 15 seconds of silence, r41 and 100 are the last known values. The current state is unknown."
+      ...partial, health: "Stale", phase: "Mux updates while Speak is offline",
+      detail: "Mux confirms Fun. The last Speak report said Boring at r41, but it is too old to tell us what the window shows now."
     }, {
-      ...saved, phase: "The worker reconnects",
-      detail: "A fresh snapshot confirms r41. The plane resends the existing r42 update without creating another revision."
+      ...partial, phase: "Speak reconnects",
+      detail: "Speak confirms it still uses Boring and reads the current snapshot. The saved preference is already Fun at r42."
     }, applied],
     conflict: [initial, {
       ...initial, phase: "The edit conflicts",
       detail: "An editor submits a draft based on r40. The database already holds r41, so the plane refuses the write. Refresh before editing again."
+    }],
+    noop: [initial, saved, partial, applied, {
+      ...applied, phase: "Fun is already saved",
+      detail: "Another editor requests Fun at r42. Control returns r42 with no new revision or broadcast. Neither display needs to apply the change twice."
     }]
   };
 
@@ -67,13 +72,18 @@
   // Keep the cue times in sync with the narration. The page uses only bundled cue data.
   const cues = [
     [0, "Control Plane First"],
-    [23.883, "Give each service one job"],
-    [52.247, "One way to operate the system"],
-    [78.221, "Change the batch size live"],
-    [108.461, "Hear back from every worker"],
-    [136.27, "Check every endpoint at once"],
-    [160.772, "Start and update with care"],
-    [185.807, "Bring it to your next system"]
+    [14.262, "A shared contract"],
+    [29.761, "OwO Control discovers actions", "watch-control"],
+    [48.055, "OwO Mux reconnects to a session", "watch-mux"],
+    [65.005, "OwO Macros routes a shortcut", "watch-macros"],
+    [80.803, "OwO Speak owns dictation", "watch-speak"],
+    [96.708, "OwO Harness verifies a change", "watch-harness"],
+    [116.325, "OwO Buddy adds an optional layer", "watch-buddy"],
+    [133.68, "OwO Hardware is planned", "watch-hardware"],
+    [151.185, "One edit, two windows"],
+    [169.351, "What if a window falls behind?"],
+    [186.791, "Prove control parity"],
+    [202.291, "Build the first slice"]
   ];
   const player = byId("player");
   function play() {
@@ -81,16 +91,19 @@
     player.play().catch(() => { player.controls = true; });
   }
   byId("play").addEventListener("click", play);
-  const buttons = cues.map(([start, title]) => {
+  const buttons = cues.map(([start, title, linkId]) => {
     const button = document.createElement("button");
     button.type = "button";
     const stamp = document.createElement("span");
     stamp.textContent = Math.floor(start / 60) + ":" + String(Math.floor(start % 60)).padStart(2, "0");
     button.append(stamp, title);
-    button.addEventListener("click", () => {
+    function playChapter() {
       player.currentTime = start;
       play();
-    });
+      player.scrollIntoView({ block: "nearest" });
+    }
+    button.addEventListener("click", playChapter);
+    if (linkId) byId(linkId).addEventListener("click", playChapter);
     byId("chapters").append(button);
     return button;
   });

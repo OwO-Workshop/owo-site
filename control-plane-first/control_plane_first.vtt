@@ -1,174 +1,202 @@
 WEBVTT
 
-00:00:00.600 --> 00:00:06.248
-Your indexer is falling behind. You change the
-batch size, but which process actually picked it
+00:00:00.600 --> 00:00:03.971
+You change a setting in one window. What happens
+in the others?
 
-00:00:06.248 --> 00:00:06.424
-up?
+00:00:04.321 --> 00:00:07.627
+Start with two rules. Give each responsibility
+one owner.
 
-00:00:06.774 --> 00:00:12.747
-A settings file says 50. The running service
-still reports 100. Both readings can be true.
+00:00:07.977 --> 00:00:10.708
+Then give everyone one way to reach those
+owners.
 
-00:00:13.097 --> 00:00:18.084
-Control Plane First separates the work into
-services and gives you one place to operate
+00:00:11.058 --> 00:00:13.362
+That shared interface is the control plane.
 
-00:00:18.084 --> 00:00:18.367
-them.
+00:00:14.862 --> 00:00:18.894
+A button, a command line, and an agent can
+request the same action.
 
-00:00:18.717 --> 00:00:22.983
-That plane records what you want and shows what
-each service has actually done.
+00:00:19.244 --> 00:00:22.892
+Each discovers what the service offers and which
+inputs it accepts.
 
-00:00:24.483 --> 00:00:30.551
-Take a system that indexes two families of
-blockchains. The Solana indexer owns its SVM
+00:00:23.242 --> 00:00:25.951
+The plane checks permission and routes the
+request.
 
-00:00:30.551 --> 00:00:31.310
-checkpoint.
+00:00:26.301 --> 00:00:28.861
+The owner does the work and reports what
+changed.
 
-00:00:31.660 --> 00:00:37.463
-A separate EVM indexer tracks its own progress.
-Either can fall behind independently.
+00:00:30.361 --> 00:00:34.159
+Here is how the OwO design puts that contract to
+work.
 
-00:00:37.813 --> 00:00:44.885
-An RPC proxy manages endpoints. A bot runner
-owns execution. A release controller manages
+00:00:34.509 --> 00:00:36.813
+Say you want to know which actions are
+available.
 
-00:00:44.885 --> 00:00:45.514
-updates.
+00:00:37.163 --> 00:00:42.880
+Ask OwO Control. Its broker reads the
+capabilities each service has registered.
 
-00:00:45.864 --> 00:00:51.347
-The workers handle the data. The control plane
-coordinates them without carrying every block.
+00:00:43.230 --> 00:00:47.155
+Clients can discover a new action without a
+special case in the broker.
 
-00:00:52.847 --> 00:00:58.820
-An operator edits a setting in the UI. A script
-can request the same change through the CLI.
+00:00:48.655 --> 00:00:52.495
+Imagine closing a terminal window while a long
+job is running.
 
-00:00:59.170 --> 00:01:04.055
-An agent discovers the same action, its inputs,
-and the state it can read back.
+00:00:52.845 --> 00:00:57.133
+The terminal service owns the session. OwO Mux
+is the viewer.
 
-00:01:04.405 --> 00:01:10.114
-All three clients submit commands through the
-control plane. Each request carries a target, an
+00:00:57.483 --> 00:01:00.811
+Reopen Mux and ask Control to reconnect to that
+session.
 
-00:01:10.114 --> 00:01:11.616
-identity, and a deadline.
+00:01:01.161 --> 00:01:04.105
+The job keeps running. You can pick up where you
+left off.
 
-00:01:11.966 --> 00:01:17.321
-The plane checks authority and routes the
-request. A viewer gets a denial on every path.
+00:01:05.605 --> 00:01:08.251
+Double tap the left key on a configured keypad.
 
-00:01:18.821 --> 00:01:24.453
-Start at revision 41. The SVM indexer processes
-100 items per batch.
+00:01:08.601 --> 00:01:13.550
+OwO Macros maps that gesture to a request to
+start dictation.
 
-00:01:24.803 --> 00:01:31.768
-Request 50. The plane validates the edit, checks
-revision 41, and saves revision 42 in one
+00:01:13.900 --> 00:01:15.905
+Control routes the request to Speak.
 
-00:01:31.768 --> 00:01:33.528
-configuration database.
+00:01:16.255 --> 00:01:19.903
+You can change the binding without changing the
+dictation engine.
 
-00:01:33.878 --> 00:01:39.894
-The desired value is now 50. The indexer still
-reports 100, so the change is pending.
+00:01:21.403 --> 00:01:24.838
+OwO Speak receives the request through Control.
 
-00:01:40.244 --> 00:01:46.342
-At a batch boundary, the indexer validates and
-applies the change. It acknowledges revision 42
+00:01:25.188 --> 00:01:27.876
+With microphone permission, Speak starts
+recording.
 
-00:01:46.342 --> 00:01:47.561
-without restarting.
+00:01:28.226 --> 00:01:31.042
+Speak publishes its recording state through
+Control.
 
-00:01:49.061 --> 00:01:54.651
-Each worker can open a bidirectional gRPC
-stream. The plane sends commands and
+00:01:31.392 --> 00:01:35.808
+The app and the agent can check the same answer
+without touching the microphone.
 
-00:01:54.651 --> 00:01:56.208
-configuration updates.
+00:01:37.308 --> 00:01:41.895
+OwO Harness guides an agent from a ticket to a
+verified change.
 
-00:01:56.558 --> 00:02:02.022
-Workers return acknowledgments, fresh state, and
-heartbeats. Ask for a snapshot to check
+00:01:42.245 --> 00:01:45.253
+Suppose the ticket changes how you reopen a
+session.
 
-00:02:02.022 --> 00:02:02.574
-progress.
+00:01:45.603 --> 00:01:49.549
+In a test workspace, the agent asks Control
+which sessions exist.
 
-00:02:02.924 --> 00:02:08.001
-If heartbeats stop, mark the last observation
-stale. The process might still be running.
+00:01:49.899 --> 00:01:55.425
+Comparing identities before and after catches a
+duplicate session that looks right on screen.
 
-00:02:08.351 --> 00:02:14.358
-On reconnect, compare revisions. A worker that
-rejected an update keeps its last good settings
+00:01:56.925 --> 00:02:00.359
+OwO Buddy adds a companion to your workspace.
 
-00:02:14.358 --> 00:02:15.370
-and reports why.
+00:02:00.709 --> 00:02:03.867
+Suppose you want to hide the companion but keep
+the scenery.
 
-00:02:16.870 --> 00:02:22.638
-Send one health check to the RPC proxy. It
-queries all three configured endpoints in
+00:02:04.217 --> 00:02:07.843
+Save that preference through Control. Buddy
+listens for the change.
 
-00:02:22.638 --> 00:02:23.249
-parallel.
+00:02:08.193 --> 00:02:12.780
+The character disappears. The background stays,
+and terminal work continues.
 
-00:02:23.599 --> 00:02:29.359
-Two answer. The third misses its deadline.
-Report each outcome and flag the partial result.
+00:02:14.280 --> 00:02:17.373
+Consider a planned extension, OwO Hardware.
 
-00:02:29.709 --> 00:02:34.530
-Keep this fan out for safe reads. A write needs
-a single execution policy.
+00:02:17.723 --> 00:02:21.990
+A device reports a key press. Control carries
+that event to Macros.
 
-00:02:34.880 --> 00:02:39.872
-If a reply disappears, look up the command
-receipt and reconcile before retrying.
+00:02:22.340 --> 00:02:26.649
+Macros decides what the key means and requests
+the action through Control.
 
-00:02:41.372 --> 00:02:46.535
-An authorized operator can request a bot start.
-Here, the target is a simulator.
+00:02:26.999 --> 00:02:30.285
+You can remap a key without rewriting the device
+firmware.
 
-00:02:46.885 --> 00:02:51.407
-The runner checks approval, records the request
-and reports when the bot is running.
+00:02:31.785 --> 00:02:35.411
+Imagine Mux and Speak in Boring mode at revision
+41.
 
-00:02:51.757 --> 00:02:57.076
-An update request goes to the release
-controller. It can start an approved CI/CD
+00:02:35.761 --> 00:02:39.388
+With Buddy installed, click the Mux badge to
+switch to Fun mode.
 
-00:02:57.076 --> 00:02:57.667
-workflow.
+00:02:39.738 --> 00:02:44.559
+Control checks the revision, saves revision 42,
+and announces the change.
 
-00:02:58.017 --> 00:03:03.914
-Roll out a reviewed build to one worker. Check
-its health and applied version before expanding
+00:02:44.909 --> 00:02:48.451
+Each window updates independently. Neither needs
+a restart.
 
-00:03:03.914 --> 00:03:04.907
-or rolling back.
+00:02:49.951 --> 00:02:53.727
+Suppose Speak disconnects. Its last known
+setting might be stale.
 
-00:03:06.407 --> 00:03:11.506
-Begin with one service, one setting, and a state
-query. Define what success looks like.
+00:02:54.077 --> 00:02:57.362
+On reconnect, it asks for changes since its last
+event.
 
-00:03:11.856 --> 00:03:17.125
-Write your domain rules directly. Pin reviewed
-dependencies and lock the versions you ship.
+00:02:57.712 --> 00:03:00.635
+If that history is gone, it reads a fresh
+snapshot.
 
-00:03:17.475 --> 00:03:23.087
-Replay the same change through the interface,
-command line, and agent. Compare state, errors
+00:03:00.985 --> 00:03:05.891
+Saving Fun again creates no new revision and
+sends no repeat notification.
 
-00:03:23.087 --> 00:03:23.811
-and effects.
+00:03:07.391 --> 00:03:11.146
+Test the same action through the app, the
+command line, and the agent.
 
-00:03:24.161 --> 00:03:29.756
-Now disconnect the worker. Can every caller tell
-what was requested, what took effect, and what
+00:03:11.496 --> 00:03:14.248
+Reset to the same starting state before each
+run.
 
-00:03:29.756 --> 00:03:30.689
-remains unknown?
+00:03:14.598 --> 00:03:17.777
+Compare the result, published state, and actual
+effects.
+
+00:03:18.127 --> 00:03:21.391
+Try a lost reply. Check what happened before
+retrying.
+
+00:03:22.891 --> 00:03:25.088
+Choose one action and name its owner.
+
+00:03:25.438 --> 00:03:28.723
+Define its inputs, permissions, and observable
+result.
+
+00:03:29.073 --> 00:03:32.380
+Keep your core rules small. Pin the dependencies
+you need.
+
+00:03:32.730 --> 00:03:36.549
+Build every interface around that contract. Then
+prove they agree.

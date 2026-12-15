@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Control Plane First — A design pattern for operating distributed services</title>
-<meta name="description" content="Give each service one job. Manage commands, live configuration and observed state through one control plane. Includes a working simulation, a short film and an implementation brief.">
+<title>Control Plane First — A design pattern for operating independent services</title>
+<meta name="description" content="Give each service one job. Manage commands, live configuration and observed state through one control plane. Explore the OwO case study, simulation, film and implementation brief.">
 <link rel="canonical" href="https://owoworkshop.dev/control-plane-first/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23cbd5e1' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%237c8ba3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="guide.css">
@@ -13,8 +13,8 @@
 <body id="top">
 <a href="#main" class="skip">Skip to guide</a>
 <header><div class="wrap row">
-<a class="brand" href="#top"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#103b36"/><path d="M9 10v8h18v-8M18 18v9" stroke="#f6f4e9" fill="none" stroke-width="2"/><g fill="#ffb586"><circle cx="9" cy="10" r="3.5"/><circle cx="27" cy="10" r="3.5"/><circle cx="18" cy="27" r="3.5"/></g></svg>Systems patterns</a>
-<nav aria-label="Guide"><a href="#architecture">Architecture</a><a href="#lab">Live configuration</a><a href="#operations">Operations</a><a href="#film">Film</a></nav>
+<a class="brand" href="#top"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#103b36"/><path d="M9 10v8h18v-8M18 18v9" stroke="#f6f4e9" fill="none" stroke-width="2"/><g fill="#ffb586"><circle cx="9" cy="10" r="3.5"/><circle cx="27" cy="10" r="3.5"/><circle cx="18" cy="27" r="3.5"/></g></svg>System patterns</a>
+<nav aria-label="Guide"><a href="#architecture">Architecture</a><a href="#owo">OwO example</a><a href="#lab">Simulation</a><a href="#film">Film</a></nav>
 <a class="pill outline" href="#handoff">Agent brief <span aria-hidden="true">↓</span></a></div></header>
 <main id="main">
 <div class="wrap">
@@ -23,27 +23,26 @@
 <div class="tag">Design principle &nbsp; / &nbsp; 01</div>
 <h1>Control<br>Plane <em>First</em></h1>
 <p class="intro">Give each service one job. Give people, scripts and agents one place to run the system and see what actually happened.</p>
-<div class="buttons"><a class="pill" id="play" href="#film"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 14 8 1 15Z" fill="#ffac7f"/></svg>Watch the film <small>3:32</small></a><a href="#lab" class="pill outline">Try a live edit ↓</a></div>
+<div class="buttons"><a class="pill" id="play" href="#film"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 14 8 1 15Z" fill="#ffac7f"/></svg>Watch the film <small>3:37</small></a><a href="#lab" class="pill outline">Try the demo ↓</a></div>
 </div>
 <figure class="architecture">
 <svg viewBox="0 0 620 478" role="img" aria-labelledby="title caption">
-<title id="title">One control plane connecting three clients, a configuration store and five independent services</title>
+<title id="title">One control plane connecting three clients, a configuration store and three independent services</title>
 <desc id="caption">The UI, CLI and agent use a common control contract. The plane stores desired configuration, sends commands and receives state, heartbeats and acknowledgments. Each service does its own work.</desc>
 <defs>
 <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#123c36"/></marker>
 <g id="client" stroke="#123c36" stroke-width="2"><rect width="144" height="68" y="5" rx="14" fill="#123c36"/><rect width="144" height="68" rx="14"/></g>
-<g id="worker" stroke="#123c36" stroke-width="2"><rect width="106" height="84" y="5" rx="13" fill="#123c36"/><rect width="106" height="84" rx="13"/><path d="M17 17H89" opacity=".3"/><circle cx="17" cy="17" r="4" fill="#123c36"/></g>
+<g id="worker" stroke="#123c36" stroke-width="2"><rect width="164" height="75" y="5" rx="13" fill="#123c36"/><rect width="164" height="75" rx="13"/><path d="M17 17H147" opacity=".3"/><circle cx="17" cy="17" r="4" fill="#123c36"/></g>
 </defs>
 <g stroke="#123c36" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none">
 <g marker-start="url(#head)" marker-end="url(#head)">
 <path d="M118 103V120Q118 137 135 137H158Q175 137 175 155V170"/>
 <path d="M310 103V170"/><path d="M502 103V120Q502 137 484 137H390Q373 137 373 155V170"/>
 <path d="M430 227H489"/>
-<path d="M173 287V305Q173 325 153 325H91Q70 325 70 346V364"/>
-<path d="M355 287V305Q355 325 375 325H531Q550 325 550 346V364"/>
+<path d="M173 287V305Q173 325 153 325H138Q118 325 118 346V364"/>
+<path d="M355 287V305Q355 325 375 325H482Q502 325 502 346V364"/>
+<path d="M310 287V364"/>
 </g>
-<path d="M190 364V346Q190 325 171 325H146M430 364V346Q430 325 450 325H470" marker-start="url(#head)"/>
-<path d="M310 287V364" marker-start="url(#head)" marker-end="url(#head)"/>
 <path class="pulse" d="M310 103V170M310 287V364M430 227H489" stroke="#d55b34" stroke-width="5"/>
 <use href="#client" x="46" y="22" fill="#ede9dc"/><use href="#client" x="238" y="22" fill="#ede9dc"/><use href="#client" x="430" y="22" fill="#ede9dc"/>
 <rect x="68" y="40" width="38" height="30" rx="4" fill="#fffcf4"/><path d="M68 49H106M83 57l5 20 5-8 9-2z" fill="#ff9869"/>
@@ -53,13 +52,13 @@
 <rect x="82" y="176" width="340" height="101" rx="19" fill="#ffab81"/>
 <path d="M497 192v64c0 24 100 24 100 0v-64" fill="#b5e4d4"/><ellipse cx="547" cy="192" rx="50" ry="14" fill="#d5f1e6"/>
 <path d="M497 245c0 21 100 21 100 0"/>
-<use href="#worker" x="17" y="372" fill="#afe4d1"/><use href="#worker" x="137" y="372" fill="#afe4d1"/><use href="#worker" x="257" y="372" fill="#ffe09c"/><use href="#worker" x="377" y="372" fill="#d8cef7"/><use href="#worker" x="497" y="372" fill="#d8cef7"/>
+<use href="#worker" x="36" y="372" fill="#afe4d1"/><use href="#worker" x="228" y="372" fill="#ffe09c"/><use href="#worker" x="420" y="372" fill="#d8cef7"/>
 </g>
 <g text-anchor="middle" fill="#123c36" font-family="Helvetica Neue,Arial,sans-serif" font-size="21" font-weight="600">
 <text x="142" y="64">UI</text><text x="337" y="64">CLI</text><text x="523" y="64">Agent</text>
 <text x="252" y="217" font-size="30">Control plane</text><text x="252" y="251" font-size="17" font-weight="500">Discover · Authorize · Route</text>
 <text x="547" y="235" font-size="18">Config</text>
-<g font-size="18"><text x="70" y="419">SVM<tspan x="70" dy="21">indexer</tspan></text><text x="190" y="419">EVM<tspan x="190" dy="21">indexer</tspan></text><text x="310" y="419">RPC<tspan x="310" dy="21">proxy</tspan></text><text x="430" y="419">Bot<tspan x="430" dy="21">runner</tspan></text><text x="550" y="419">Release<tspan x="550" dy="21">controller</tspan></text></g></g>
+<text x="118" y="425">Service A</text><text x="310" y="425">Service B</text><text x="502" y="425">Service C</text></g>
 </svg>
 <figcaption><span>↓ &nbsp;Commands &amp; config</span><span>↑ &nbsp;State &amp; receipts</span></figcaption>
 </figure>
@@ -74,81 +73,89 @@
 <div class="heading"><div class="tag">01 &nbsp; Architecture</div><div><h2>Split the work.<br>Unify the controls.</h2>
 <p>Use this design when several processes need to work together and it’s hard to tell which settings are live, which jobs are healthy or who started an update.</p></div></div>
 <div class="pair"><article><span class="number">A</span><h3>Separate services by responsibility</h3><p>Each service owns its rules, runtime decisions and domain writes. It advertises its capabilities and publishes a read-only view of its work. Other services request changes through declared actions.</p></article>
-<article><span class="number">B</span><h3>Route every operation through Control</h3><p>Every operational input, command, saved preference and configuration change goes through one logical control plane. Clients translate and display. Only the plane commits shared configuration. Only the target service can say what it applied.</p></article></div>
-<p class="callout">A single control plane can run on several machines. It provides one contract and one authoritative history. The data plane still moves blocks, records and request payloads directly between the components that need them.</p>
-<h3 class="sub">A working model for an indexing platform</h3>
-<div class="ledger">
-<div><strong>Service</strong><strong>What it owns</strong><strong>What an operator can inspect</strong></div>
-<div><b>SVM indexer</b><span>Solana ingestion and checkpoint recovery</span><span>Last slot, lag, active batch size</span></div>
-<div><b>EVM indexer</b><span>Chain-specific indexing and reorganization handling</span><span>Chain ID, height, checkpoint, recovery state</span></div>
-<div><b>RPC proxy</b><span>Routing requests across registered endpoints</span><span>Health, latency and failure per endpoint</span></div>
-<div><b>Bot runner</b><span>Starting, supervising and stopping named instances</span><span>Requested mode, actual mode, last error</span></div>
-<div><b>Release controller</b><span>Approved build and deployment workflows</span><span>Build digest, stage and rollout result</span></div>
-</div>
+<article><span class="number">B</span><h3>Route every operation through one contract</h3><p>Every operational input, command, saved preference and configuration change goes through one logical control plane. Clients translate and display. Only the plane commits shared configuration. Only the target service can say what it applied.</p></article></div>
+<p class="callout"><b>Keep large payloads on a separate path.</b> The control plane authorizes a transfer, connects the participants and tracks the result. The participants exchange the data directly. This works on one machine or across many.</p>
 <details><summary>How do new services become controllable?</summary>
 <p>On registration, a service supplies a versioned manifest with its identity, actions, input and output schemas, risk classes and available state. It declares which settings can reload live. A typed catalog powers a searchable settings view, CLI help and agent tools. Refresh those views when services arrive, change or leave. Show unsupported fields as unavailable.</p>
-<p>A dashboard control, CLI flag and agent tool all resolve to the same handler under the same policy. A caller can request an approval through Control. Only the authorized approver can grant it. Keep presentation and draft text in the client. Domain logic never depends on a theme or an open window.</p></details>
+<p>A dashboard control, CLI flag and agent tool all resolve to the same handler under the same policy. A caller can request an approval through the control plane. Only the authorized approver can grant it. Keep presentation and draft text in the client. Domain logic never depends on a theme or an open window.</p></details>
 <details><summary>What belongs in the control plane?</summary>
 <div class="families"><p><code>service.*</code> Register, discover, check lifecycle and route calls with deadlines.</p>
 <p><code>config.*</code> Describe settings, validate atomic changes, keep history and notify subscribers.</p>
 <p><code>state.* / events.*</code> Publish current observations and deliver ordered changes. An event reports what happened. A command requests work.</p>
 <p><code>log.*</code> Record correlated, redacted diagnostics. A log entry alone cannot prove completion.</p>
 <p><code>stream.open</code> Authorize a high-volume channel when a small control message is insufficient.</p></div>
-<p>Reserve built-in operations for bootstrapping the system, coordinating shared writes and handling privileged resource handoffs. A new action like <code>bot.start</code> belongs to a registered service. If the plane itself fails, a narrow local repair path may restore it. Keep business actions on the shared contract.</p></details>
+<p>Reserve built-in operations for bootstrapping the system, coordinating shared writes and handling privileged resource handoffs. A new domain action belongs to a registered service. If the plane itself fails, a narrow local repair path may restore it. Keep business actions on the shared contract.</p></details>
 </section>
+<section id="owo" class="paper"><div class="wrap chapter">
+<div class="heading"><div class="tag">02 &nbsp; Case study · OwO</div><div><h2>How OwO fits together.</h2><p>OwO uses a local control plane to connect independent tools. Here’s how the design divides the work and what that means for someone using it.</p></div></div>
+<div class="ledger">
+<div><strong>Product</strong><strong>How the request travels</strong><strong>Why it helps</strong></div>
+<div><b>OwO Control<a id="watch-control" href="#player" aria-label="Play OwO Control chapter">▶ Watch 0:29</a></b><span>Inspect available actions through the broker, <code>owod</code>.</span><span>People and agents can discover the same capabilities.</span></div>
+<div><b>OwO Mux<a id="watch-mux" href="#player" aria-label="Play OwO Mux chapter">▶ Watch 0:48</a></b><span>Reopen Mux and ask Control to reconnect to a session. The session service, <code>owo-ptyd</code>, owns the terminal processes.</span><span>You can change views without restarting your work.</span></div>
+<div><b>OwO Macros<a id="watch-macros" href="#player" aria-label="Play OwO Macros chapter">▶ Watch 1:05</a></b><span>Resolve a gesture to a registered action and send it through Control.</span><span>Rebind a key without changing the app that performs the action.</span></div>
+<div><b>OwO Speak<a id="watch-speak" href="#player" aria-label="Play OwO Speak chapter">▶ Watch 1:20</a></b><span>Receive a dictation request through Control and report the recording state.</span><span>Every client can check whether recording actually started.</span></div>
+<div><b>OwO Harness<a id="watch-harness" href="#player" aria-label="Play OwO Harness chapter">▶ Watch 1:36</a></b><span>In a test workspace, an agent checks session IDs through Control before and after reconnecting.</span><span>A duplicate session is easy to spot even if the window looks identical.</span></div>
+<div><b>OwO Buddy <small>Optional</small><a id="watch-buddy" href="#player" aria-label="Play OwO Buddy chapter">▶ Watch 1:56</a></b><span>Turn off <code>buddy.enabled</code> through Control. Buddy receives the change.</span><span>Hide the companion while keeping your scenery and your running jobs.</span></div>
+<div><b>OwO Hardware <small>Planned</small><a id="watch-hardware" href="#player" aria-label="Play OwO Hardware chapter">▶ Watch 2:13</a></b><span>Publish a device input through Control for Macros to interpret.</span><span>New devices can reuse existing actions.</span></div>
+</div>
+<div class="route" aria-label="Dictation request path"><b>OwO Macros</b><span aria-hidden="true">→</span><b>OwO Control</b><span aria-hidden="true">→</span><b>OwO Speak</b></div>
+<div class="pair"><article><h3>One key starts dictation</h3><p>In the Wooting UwU preset, double-tap the left key. Macros matches the gesture and requests <code>dictation_start</code> through OwO Control. Speak checks whether it can record and reports the result. A single tap requests <code>dictation_toggle</code>, which can also stop a recording.</p></article>
+<article><h3>Replace the input</h3><p>Now imagine starting dictation from a button, the <code>owo</code> CLI or an agent using <code>owo mcp</code>. Each should reach the same Speak action through <code>owod</code>. Test each from the same idle state. Confirm one recording starts, or the same refusal appears when permission is missing.</p></article></div>
+</div></section>
 <section id="lab" class="dark"><div class="wrap chapter">
-<div class="heading"><div class="tag">02 &nbsp; Live configuration</div><div><h2>Saved is only halfway.</h2><p>The SVM indexer is falling behind. Reduce its batch size from 100 to 50 without interrupting the batch in progress. Watch the desired and applied revisions move independently.</p></div></div>
+<div class="heading"><div class="tag">03 &nbsp; OwO simulation</div><div><h2>One edit. Two displays.</h2><p>Clicking the OwO Mux badge switches the shared display mode from Boring to Fun. Follow the change through OwO Control. When can you say that both Mux and Speak have switched?</p></div></div>
 <div class="demo">
 <div class="bar"><label for="scenario">Simulate a change</label>
-<select id="scenario"><option value="apply">Apply at the next batch</option><option value="delay">A slow worker</option><option value="reject">Worker rejects the change</option><option value="disconnect">Lost heartbeat and reconnect</option><option value="conflict">A stale editor</option></select></div>
-<div class="readings">
-<div><span>Desired revision</span><strong id="desired">r41</strong><small>Config store</small></div>
-<div><span>Applied revision</span><strong id="applied">r41</strong><small>Worker report</small></div>
-<div><span>Items per batch</span><strong id="batch">100</strong><small>Last observed</small></div>
-<div><span>Heartbeat</span><strong id="health">Healthy</strong><small>Freshness only</small></div></div>
+<select id="scenario"><option value="apply">Both displays update</option><option value="delay">Speak takes longer</option><option value="reject">Speak rejects the change</option><option value="disconnect">Lost heartbeat and reconnect</option><option value="conflict">A stale editor</option><option value="noop">Save Fun again</option></select></div>
+<div class="readings" aria-live="polite" aria-atomic="true">
+<div><span>Saved mode</span><strong id="desired">r41</strong><small id="storedMode">Boring</small></div>
+<div><span>OwO Mux</span><strong id="mux">r41</strong><small id="muxMode">Boring</small></div>
+<div><span>OwO Speak</span><strong id="speak">r41</strong><small id="speakMode">Boring</small></div>
+<div><span>Speak report</span><strong id="health">Fresh</strong><small>Last observation</small></div></div>
 <div class="stage">
-<div aria-live="polite" aria-atomic="true"><h3 id="phase">The indexer is in sync</h3><p id="detail">The SVM indexer processes 100 items per batch. An editor wants to reduce that to 50.</p></div>
+<div aria-live="polite" aria-atomic="true"><h3 id="phase">Both displays use Boring</h3><p id="detail">The current revision is 41. Advance to simulate clicking the Mux badge.</p></div>
 <div class="controls"><span id="step">1 / 4</span><progress id="meter" aria-label="Scenario progress" max="4" value="1"></progress><button id="reset" type="button">Reset</button><button id="next" type="button" class="pill">Next step →</button></div></div>
 <noscript><p>Enable JavaScript to step through the simulation. The complete transition is described below.</p></noscript></div>
-<p class="note">Illustrative simulation. No external services or real workloads are connected.</p>
+<p class="note">This simulation assumes OwO Buddy is installed and neither app has a local override. Revisions and reports are illustrative. No running app is connected.</p>
 <div class="contract">
-<div><div class="eyebrow">One request · three clients</div>
+<div><div class="eyebrow">Example request · simplified</div>
 <pre><code>{
-  "action": "config.patch",
-  "target": "svm-indexer",
-  "expected_revision": 41,
-  "patch": { "batch_size": 50 },
-  "request_id": "req-7ec2"
+  "action": "config.set",
+  "expected_rev": 41,
+  "entries": [{
+    "key": "display.mode",
+    "value": "fun"
+  }]
 }</code></pre></div>
-<div><h3>What the plane guarantees</h3><p>Authenticate the caller, check policy and validate the entire edit. If revision 41 is still current, save revision 42, the audit entry, the operation receipt and pending delivery in one database transaction. An unchanged value needs no new revision.</p><p>At a safe boundary the worker swaps the complete configuration and reports its revision and content hash. Until then, the editor sees <b>pending</b>. If validation fails, retain the last good configuration and surface the reason. A restore creates revision 43.</p></div></div>
+<div><h3>What does a save prove?</h3><p>The broker checks that revision 41 is still current. It saves <code>display.mode</code> as <code>fun</code> at global revision 42 and publishes <code>config.changed</code>. Each subscriber renders the new mode independently. The broker never draws a window.</p><p>Count confirmations separately. One display can be current while the other still shows Boring. A second save of Fun at revision 42 leaves the revision unchanged. Clients recognize their own edits so they never write an update back in a loop.</p></div></div>
 <details><summary>What if some settings need a restart?</summary><p>Declare the reload policy per field in the configuration schema. Hot settings can apply at a safe boundary. A restart-only setting produces an explicit <code>restart_required</code> result. Route the restart through a separately approved rollout. Never silently restart a busy worker.</p></details>
 </div></section>
 <section class="wrap chapter">
-<div class="heading"><div class="tag">03 &nbsp; State &amp; transport</div><div><h2>Ask every service.<br>Listen for evidence.</h2><p>For processes on separate machines, a worker can open a bidirectional gRPC stream to the plane. In one process, typed calls and subscriptions can implement the same contract.</p></div></div>
+<div class="heading"><div class="tag">04 &nbsp; State &amp; transport</div><div><h2>Ask every service.<br>Listen for evidence.</h2><p>For processes on separate machines, a worker can open a bidirectional gRPC stream to the plane. In one process, typed calls and subscriptions can implement the same contract.</p></div></div>
 <div class="channels">
 <div><b>Control plane</b><span>Command, desired revision, probe, deadline</span><b>Worker</b></div>
 <div><b>Control plane</b><span>State, heartbeat, receipt, rejection</span><b>Worker</b></div>
 </div>
-<div class="pair"><article><h3>Can I trust this reading?</h3><p>Track the time the plane received the last heartbeat, the worker’s readiness and the age of its last checkpoint separately. A process can answer every probe and still make no progress.</p><p>For example, send heartbeats every five seconds. After fifteen seconds of silence, mark the observation <b>stale</b>. Show its age. A missed heartbeat does not prove the worker stopped. Request a fresh snapshot through <code>service.probe</code>.</p></article>
+<div class="pair"><article><h3>Can I trust this reading?</h3><p>Track the time the plane received the last heartbeat, the worker’s readiness and the time since its last progress update separately. A process can answer every probe and still make no progress.</p><p>For example, send heartbeats every five seconds. After fifteen seconds of silence, mark the observation <b>stale</b>. Show its age. A missed heartbeat does not prove the worker stopped. Request a fresh snapshot through <code>service.probe</code>.</p></article>
 <article><h3>What happens after a disconnect?</h3><p>Keep durable intent. On reconnect, register the worker’s identity and capabilities, assign a new connection epoch and reconcile desired versus applied revisions. Reject late reports from old connections.</p><p>Resume watches from the last cursor within the same history generation. If the generation changed or events are missing, get a fresh snapshot. On a planned restart, drain the broker and reconnect clients with backoff and jitter.</p></article></div>
-<details><summary>What belongs in the shared database?</summary><p>Keep immutable configuration revisions, target membership, last reported state per instance, operation receipts, pending deliveries and audit history. Use one authorized writer for each namespace. Store credential references, with the values managed separately. Keep block data and private worker storage with their owners.</p><p>For several workers, capture the required recipients when accepting an edit. Show progress such as “2 of 3 applied” and list the lagging instance. Never let the first acknowledgment turn the entire service green.</p></details>
+<details><summary>What belongs in the shared database?</summary><p>Keep immutable configuration revisions, target membership, last reported state per instance, operation receipts, pending deliveries and audit history. Use one authorized writer for each namespace. Store credential references, with the values managed separately. Each service keeps its own working data.</p><p>For several workers, capture the required recipients when accepting an edit. Show progress such as “2 of 3 applied” and list the lagging instance. Never let the first acknowledgment turn the entire service green.</p></details>
 <details><summary>What if a command timed out after it ran?</summary><p>A deadline limits how long the caller waits. It cannot establish whether an effect occurred. Use <code>operation.get</code> to resolve the original receipt. Scope request IDs by caller and environment, reject changed arguments under the same ID and reuse the existing receipt for an identical retry.</p><p>Workers also deduplicate command IDs. When an external effect cannot be confirmed, report an unknown outcome and reconcile before retrying. Require a current execution lease at the point of effect for work that must have one active owner.</p></details>
 </section>
 <section id="operations" class="paper"><div class="wrap chapter">
-<div class="heading"><div class="tag">04 &nbsp; Operations</div><div><h2>One command can span a fleet.</h2><p>Keep the broker small. Route these service-defined actions through a generic <code>service.call</code>. The catalog tells each client which actions exist and what they require.</p></div></div>
-<article class="operation"><div><code>rpc.check_all</code><h3>Check the RPC pool</h3></div><div><p>The proxy takes a snapshot of the selected endpoints and issues a bounded, read-only health check to each. One command returns one result per target and a summary.</p><div class="outcomes"><span>Endpoint A · OK</span><span>Endpoint B · OK</span><span>Endpoint C · Timeout</span></div><p>The overall result is partial. Retry the failed read if appropriate. A state-changing request needs a designated execution path and reconciliation before any retry.</p></div></article>
-<article class="operation"><div><code>bot.start</code><h3>Start a simulator bot</h3></div><div><p>Choose a bot and an approved configuration. The plane records who requested the start and the desired generation. The runner checks authorization and reports its actual instance, generation and readiness. A queued start is still pending.</p><p>Expose stop, inspection and failure recovery through the same contract. Every client sees the same approval requirements, including an agent acting for an operator.</p></div></article>
-<article class="operation"><div><code>release.request</code><h3>Roll out an update</h3></div><div><p>The release controller starts an approved CI/CD workflow. Record the source revision, run ID and verified artifact digest. Roll out to one worker first. Check its build, configuration, readiness and progress before expanding.</p><p>Pause on regression. Restore the previous compatible build through <code>release.rollback</code> when rollback is safe. Check schema compatibility before replacing binaries and preserve a history of every step.</p></div></article>
+<div class="heading"><div class="tag">05 &nbsp; Applying the pattern</div><div><h2>Start with one action.</h2><p>Pick something people already do. Trace it from request to result, then use the same approach for settings, health checks and releases.</p></div></div>
+<article class="operation"><div><code>01 / Define</code><h3>Name the owner</h3></div><div><p>Write down who can request the action, which service can perform it, what might prevent it and how to confirm it happened. Publish that contract so each client can discover it.</p></div></article>
+<article class="operation"><div><code>02 / Verify</code><h3>Check each recipient</h3></div><div><p>Capture the intended recipients before dispatch. Report each outcome so a delayed reply stays visible. Retry a read if needed. For a write, resolve the original request before trying again.</p></div></article>
+<article class="operation"><div><code>03 / Extend</code><h3>Coordinate updates</h3></div><div><p>A dedicated release service can launch an approved CI/CD pipeline through the same contract. Record the build identity. Deploy to one instance first, verify its readiness and progress, then expand the rollout or restore the previous compatible build.</p></div></article>
 </div></section>
 <section id="film" class="wrap chapter">
-<div class="heading"><div class="tag">05 &nbsp; Short film</div><div><h2>From edit to acknowledgment.</h2><p>Follow a live configuration change across the system, including the moment a worker drops out.</p></div></div>
+<div class="heading"><div class="tag">06 &nbsp; Short film</div><div><h2>See the pattern in motion.</h2><p>See how independent services share one contract, then follow a key press and a display change through OwO.</p></div></div>
 <div class="screen">
 <video id="player" controls preload="none" playsinline poster="poster.jpg" src="control_plane_first.mp4" aria-label="Control Plane First narrated explainer">
 <track kind="captions" label="English" srclang="en" src="control_plane_first.vtt">
 </video><div id="chapters" role="group" aria-label="Film chapters"></div></div>
 <div class="buttons files"><a href="control_plane_first.mp4" download>Download MP4 ↓</a><a href="transcript.txt" download>Transcript ↓</a><a href="control_plane_first.vtt" download>Captions ↓</a></div></section>
 <section class="dark" id="handoff"><div class="wrap chapter">
-<div class="heading"><div class="tag">06 &nbsp; Implementation</div><div><h2>Give an agent the blueprint.</h2><p>Start with one service, one live setting and one query. The brief includes a relational model, message flow, rollout sequence and fourteen acceptance cases for a new project.</p><div class="buttons"><a href="implementation.md" download class="pill">Download agent brief ↓</a></div></div></div>
+<div class="heading"><div class="tag">07 &nbsp; Implementation</div><div><h2>Give an agent the blueprint.</h2><p>Start with one service, one live setting and one query. The brief includes a relational model, message flow, rollout sequence and fourteen acceptance cases for a new project.</p><div class="buttons"><a href="implementation.md" download class="pill">Download agent brief ↓</a></div></div></div>
 <div class="closing"><div><h3>Own the core</h3><p>Write the rules that make the system yours. Prefer standard libraries. Justify external dependencies, pin reviewed versions or immutable revisions, commit the resolved graph and reject dependency drift in CI.</p></div>
 <div><h3>Prove control parity</h3><p>After unit, integration, simulation and agent fuzz tests, replay each intent through the UI, CLI and agent tool. Start from equal state and permissions. Compare errors, observed state and effect counts, including delayed outcomes. Catalog entries alone prove discovery.</p></div></div>
 </div></section>

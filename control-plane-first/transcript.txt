@@ -1,25 +1,38 @@
 0:00  Control Plane First
-Your indexer is falling behind. You change the batch size, but which process actually picked it up? A settings file says 50. The running service still reports 100. Both readings can be true. Control Plane First separates the work into services and gives you one place to operate them. That plane records what you want and shows what each service has actually done.
+You change a setting in one window. What happens in the others? Start with two rules. Give each responsibility one owner. Then give everyone one way to reach those owners. That shared interface is the control plane.
 
-0:23  Give each service one job
-Take a system that indexes two families of blockchains. The Solana indexer owns its SVM checkpoint. A separate EVM indexer tracks its own progress. Either can fall behind independently. An RPC proxy manages endpoints. A bot runner owns execution. A release controller manages updates. The workers handle the data. The control plane coordinates them without carrying every block.
+0:14  A shared contract
+A button, a command line, and an agent can request the same action. Each discovers what the service offers and which inputs it accepts. The plane checks permission and routes the request. The owner does the work and reports what changed.
 
-0:52  One way to operate the system
-An operator edits a setting in the UI. A script can request the same change through the CLI. An agent discovers the same action, its inputs, and the state it can read back. All three clients submit commands through the control plane. Each request carries a target, an identity, and a deadline. The plane checks authority and routes the request. A viewer gets a denial on every path.
+0:29  OwO Control discovers actions
+Here is how the OwO design puts that contract to work. Say you want to know which actions are available. Ask OwO Control. Its broker reads the capabilities each service has registered. Clients can discover a new action without a special case in the broker.
 
-1:18  Change the batch size live
-Start at revision 41. The SVM indexer processes 100 items per batch. Request 50. The plane validates the edit, checks revision 41, and saves revision 42 in one configuration database. The desired value is now 50. The indexer still reports 100, so the change is pending. At a batch boundary, the indexer validates and applies the change. It acknowledges revision 42 without restarting.
+0:48  OwO Mux reconnects to a session
+Imagine closing a terminal window while a long job is running. The terminal service owns the session. OwO Mux is the viewer. Reopen Mux and ask Control to reconnect to that session. The job keeps running. You can pick up where you left off.
 
-1:48  Hear back from every worker
-Each worker can open a bidirectional gRPC stream. The plane sends commands and configuration updates. Workers return acknowledgments, fresh state, and heartbeats. Ask for a snapshot to check progress. If heartbeats stop, mark the last observation stale. The process might still be running. On reconnect, compare revisions. A worker that rejected an update keeps its last good settings and reports why.
+1:05  OwO Macros routes a shortcut
+Double tap the left key on a configured keypad. OwO Macros maps that gesture to a request to start dictation. Control routes the request to Speak. You can change the binding without changing the dictation engine.
 
-2:16  Check every endpoint at once
-Send one health check to the RPC proxy. It queries all three configured endpoints in parallel. Two answer. The third misses its deadline. Report each outcome and flag the partial result. Keep this fan out for safe reads. A write needs a single execution policy. If a reply disappears, look up the command receipt and reconcile before retrying.
+1:20  OwO Speak owns dictation
+OwO Speak receives the request through Control. With microphone permission, Speak starts recording. Speak publishes its recording state through Control. The app and the agent can check the same answer without touching the microphone.
 
-2:40  Start and update with care
-An authorized operator can request a bot start. Here, the target is a simulator. The runner checks approval, records the request and reports when the bot is running. An update request goes to the release controller. It can start an approved CI/CD workflow. Roll out a reviewed build to one worker. Check its health and applied version before expanding or rolling back.
+1:36  OwO Harness verifies a change
+OwO Harness guides an agent from a ticket to a verified change. Suppose the ticket changes how you reopen a session. In a test workspace, the agent asks Control which sessions exist. Comparing identities before and after catches a duplicate session that looks right on screen.
 
-3:05  Bring it to your next system
-Begin with one service, one setting, and a state query. Define what success looks like. Write your domain rules directly. Pin reviewed dependencies and lock the versions you ship. Replay the same change through the interface, command line, and agent. Compare state, errors and effects. Now disconnect the worker. Can every caller tell what was requested, what took effect, and what remains unknown?
+1:56  OwO Buddy adds an optional layer
+OwO Buddy adds a companion to your workspace. Suppose you want to hide the companion but keep the scenery. Save that preference through Control. Buddy listens for the change. The character disappears. The background stays, and terminal work continues.
 
-Narration generated with the Kokoro-82M af_heart voice.
+2:13  OwO Hardware is planned
+Consider a planned extension, OwO Hardware. A device reports a key press. Control carries that event to Macros. Macros decides what the key means and requests the action through Control. You can remap a key without rewriting the device firmware.
+
+2:31  One edit, two windows
+Imagine Mux and Speak in Boring mode at revision 41. With Buddy installed, click the Mux badge to switch to Fun mode. Control checks the revision, saves revision 42, and announces the change. Each window updates independently. Neither needs a restart.
+
+2:49  What if a window falls behind?
+Suppose Speak disconnects. Its last known setting might be stale. On reconnect, it asks for changes since its last event. If that history is gone, it reads a fresh snapshot. Saving Fun again creates no new revision and sends no repeat notification.
+
+3:06  Prove control parity
+Test the same action through the app, the command line, and the agent. Reset to the same starting state before each run. Compare the result, published state, and actual effects. Try a lost reply. Check what happened before retrying.
+
+3:22  Build the first slice
+Choose one action and name its owner. Define its inputs, permissions, and observable result. Keep your core rules small. Pin the dependencies you need. Build every interface around that contract. Then prove they agree.

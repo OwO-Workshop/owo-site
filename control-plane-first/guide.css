@@ -62,8 +62,9 @@ figcaption{justify-content:center;gap:28px;font-size:12px;color:var(--dim);paddi
 .number{display:grid;place-items:center;width:42px;height:42px;font:italic 25px var(--serif);background:#b2e7d1;border-radius:50%;margin-bottom:22px}
 article+article .number{background:#ffcc9d}
 .callout{margin:38px 0 56px;background:#e2efe6;border-left:4px solid #36876c;padding:25px 32px;font-size:19px}
-.sub{font-size:26px;margin-bottom:22px}
 .ledger{margin-bottom:35px}
+.ledger a{display:block;width:fit-content;font:13px/1.5 var(--mono);color:var(--accent);margin-top:6px}
+.ledger small{display:block;color:var(--accent);font-weight:500}
 .ledger>div{grid-template-columns:21fr 40fr 39fr;gap:4%;border-top:1px solid var(--line);padding:16px 0;font-size:16px}
 .ledger strong,.readings span{font:600 12px/1.55 var(--mono);text-transform:uppercase;letter-spacing:.07em}
 details{padding:18px 0;border-top:1px solid var(--line)}
@@ -114,11 +115,14 @@ details p{max-width:850px}
 .operation{grid-template-columns:1fr 2fr;gap:4%;padding:28px 0;border-top:1px solid var(--line)}
 .operation code{color:var(--accent);font-size:15px}
 .operation h3{margin-top:6px}
-.outcomes{display:flex;gap:10px;flex-wrap:wrap;margin:17px 0}
-.outcomes span{background:#c8e7d9;padding:7px 12px;font:13px/1.5 var(--mono);border-radius:7px}
-.outcomes span:last-child{background:#ffd3bc}
+.route{display:flex;align-items:center;justify-content:center;gap:3%;margin:40px 0}
+.route b{background:var(--mint);border:2px solid var(--ink);box-shadow:0 4px var(--ink);border-radius:12px;padding:16px 5%}
+.route b:nth-child(3){background:var(--peach)}
+.route b:last-child{background:#d8cef7}
+.route span{font-size:32px}
 .screen{grid-template-columns:minmax(0,2.2fr) 1fr;align-items:center;gap:28px}
 video{display:block;width:100%;aspect-ratio:16/9;background:var(--ink);border-radius:14px}
+@media(min-width:1001px) and (min-height:640px){video{position:sticky;top:96px;align-self:start}}
 #chapters button{width:100%;display:flex;align-items:baseline;gap:14px;text-align:left;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}
 #chapters span{color:var(--accent)}
 #chapters [aria-current=true]{font-weight:bold;background:#e2efe6}
@@ -136,16 +140,17 @@ footer{justify-content:space-between;gap:18px;flex-wrap:wrap;padding:32px 0}
  .hero{padding:42px 0 25px}.hero h1{font-size:clamp(62px,16vw,92px);margin:24px 0}.intro{max-width:540px}.buttons{margin-top:22px}.hero .pill{padding:12px 14px}
  .architecture{max-width:540px;margin:auto;width:100%}figcaption{font-size:10px;gap:10px;padding-top:6px}
  .benefits{padding:24px 0 32px;gap:18px}.chapter{padding:52px 0}.heading{margin-bottom:28px}.heading p{font-size:18px}.callout{padding:20px;margin:24px 0 34px;font-size:17px}
- .ledger>div:first-child{display:none}.ledger>div{grid-template-columns:1fr;gap:6px}.ledger span:last-child:before{content:"Reports · ";color:var(--accent);font-size:14px}
+ .ledger>div:first-child{display:none}.ledger>div{grid-template-columns:1fr;gap:6px}.ledger span:last-child:before{content:"Benefit · ";color:var(--accent);font-size:14px}
  .demo{padding:19px}.bar{gap:10px}.bar select{width:100%;font-size:15px}.readings{grid-template-columns:1fr 1fr;gap:25px 10px;padding:20px 0;margin:20px 0}.readings div{gap:3px}.readings small{font-size:13px}.readings span{font-size:10px;letter-spacing:.02em}.readings strong{font-size:34px}
  .controls{gap:13px;flex-wrap:wrap}#meter{width:calc(100% - 72px)}#reset{margin:0 auto 0 0}.contract code{font-size:14px}.contract{margin-top:40px}
  .channels{padding:24px 10px}.channels>div{grid-template-columns:67px 1fr 67px;gap:6px}.channels b{font-size:13px;padding:12px 4px}.channels span{font-size:12px;padding:0 1px 7px}
+ .route{gap:5px}.route b{padding:9px 4px;font-size:14px;text-align:center;flex:1}.route span{font-size:18px}
  .operation{gap:14px}.operation h3{margin-top:2px}.files{gap:16px}#chapters{grid-template-columns:1fr}.tag{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
 @media print{
  details::details-content{content-visibility:visible}details{break-inside:avoid}body::after{display:block;content:"owoworkshop.dev/control-plane-first/";margin:20px 0}
- header,.buttons,.controls,.screen,.pulse,.skip,footer{display:none}.wrap{width:100%}.dark,.paper,.demo,.outcomes{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ header,.buttons,.controls,.screen,.pulse,.skip,footer{display:none}.wrap{width:100%}.dark,.paper,.demo,.route{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body{font-size:11pt}.chapter{padding:26px 10px}.hero{padding:24px 0}.hero h1{font-size:62px}h2{font-size:34px}
  figure,.ledger>div,.bar,.operation,.demo,.contract,.channels,.pair article{break-inside:avoid}.heading{margin-bottom:20px}
 }
