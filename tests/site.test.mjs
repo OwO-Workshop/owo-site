@@ -83,11 +83,13 @@ test("total site weight is under 55 KB and site.js stays under 95 LOC", () => {
   assert.ok(jsLines < 95, `Expected site.js < 95 LOC, got ${jsLines} lines`);
 });
 
-test("Boring preview is visible by default and Fun preview is hidden until toggled", () => {
+test("Boring starts with a short mode hint and no simulated dashboard", () => {
   const html = read("index.html");
-  const boringTag = html.match(/<article\b[^>]*id="preview-boring"[^>]*>/)?.[0];
+  const boringTag = html.match(/<span\b[^>]*id="preview-boring"[^>]*>/)?.[0];
   const funTag = html.match(/<article\b[^>]*id="preview-fun"[^>]*>/)?.[0];
-  assert.ok(boringTag, "Missing #preview-boring panel");
+  assert.ok(boringTag, "Missing compact preview hint");
+  assert.match(html, /aria-describedby="preview-boring"/);
+  assert.doesNotMatch(html, /Enterprise Boring|owo-core status --local|class="tbar"/);
   assert.ok(funTag, "Missing #preview-fun panel");
   assert.doesNotMatch(boringTag, /\bhidden\b/, "#preview-boring must be visible by default");
   assert.match(funTag, /\bhidden\b/, "#preview-fun must be hidden by default");
@@ -240,11 +242,11 @@ test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, cle
   assert.equal(copyBtn.textContent, "Copy failed");
 });
 
-test("landing hero, Boring/Fun showcase panels, instrument line, and trust strip are present", () => {
+test("landing hero, mode chooser, instrument line, and trust strip are present", () => {
   const html = read("index.html");
   for (const snippet of [
     "Playfully Powerful.",
-    "Enterprise Boring",
+    "Boring is the default.",
     "Fun Mode",
     "THE INSTRUMENT LINE",
     "OwO Core &amp; Mux",
@@ -302,7 +304,7 @@ test("Fun mode uses real local OwO Buddy sprite sheet with CSS roam animation an
   assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing prefers-reduced-motion guard");
 });
 
-test("Core Tenets section exists with 4 tenets and icons above THE INSTRUMENT LINE", () => {
+test("The six tenets explain customer benefits and end with open source licensing", () => {
   const html = read("index.html");
   const tenetsIdx = html.indexOf("CORE TENETS");
   const lineIdx = html.indexOf("THE INSTRUMENT LINE");
@@ -312,21 +314,22 @@ test("Core Tenets section exists with 4 tenets and icons above THE INSTRUMENT LI
 
   const tenetsSection = html.match(/<section\b[^>]*class="tenets"[^>]*>[\s\S]*?<\/section>/)?.[0];
   assert.ok(tenetsSection, "Missing <section class=\"tenets\">");
-  for (const tenet of [
-    "One Local Control Plane",
-    "~/.owo/global/run/owod.sock",
-    "Zero Network (Zone B1)",
-    "Free &amp; Open Source (FOSS)",
-    "Apache-2.0 &amp; MIT",
-    "~/.owo/",
-    "Apple Silicon Native",
-  ]) {
-    assert.ok(tenetsSection.includes(tenet), `Missing tenet text: ${tenet}`);
+  const entries = [...tenetsSection.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(m => m[1]);
+  const principles = [
+    /Local and secure by design.*on your Mac.*telemetry/s,
+    /Apple silicon.*Metal.*Neural Engine/s,
+    /Supply-chain security.*by hand.*pin.*dependency versions.*risk/s,
+    /One control interface.*OwO Control.*app.*command line.*coding agent/s,
+    /Use any coding agent.*Codex.*Claude Code.*Antigravity.*shell/s,
+    /Free and open source.*Apache-2.0.*MIT.*no subscription/s,
+  ];
+  assert.doesNotMatch(tenetsSection, /Command line first/i);
+  assert.equal(entries.length, principles.length);
+  for (const [i, entry] of entries.entries()) {
+    assert.match(entry, principles[i]);
+    assert.match(entry, /<h3>.+<\/h3>/);
+    assert.match(entry, /<svg class="ticon"/);
   }
-  assert.doesNotMatch(tenetsSection, /Boring First, Fun by Choice/i, "Legacy Boring First tenet must be replaced with FOSS");
-
-  const icons = tenetsSection.match(/<svg\b[^>]*class="ticon"[^>]*>/g) ?? [];
-  assert.equal(icons.length, 4, `Expected 4 tenet SVG icons, got ${icons.length}`);
 });
 
 test("each of the 4 product cards includes a bespoke inline SVG schematic diagram", () => {
