@@ -65,6 +65,7 @@ h1 { margin: 0 0 12px; font-size: clamp(2.15rem,5.2vw,3.375rem); font-weight: 70
 }
 html[data-mode="fun"] .install { border-color: rgba(216,195,168,.26); }
 .ibar, .pch, .camh, .wpill, .ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.release-note { margin: 0; padding: 15px 18px; font-size: .94rem; }
 .ibar { padding: 9px 14px; border-bottom: 1px solid var(--bd-s); background: var(--sf); }
 .wd { display: inline-flex; gap: 6px; }
 .wd i { width: 7px; height: 7px; border-radius: 50%; background: #364052; display: block; }
