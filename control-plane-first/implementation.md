@@ -224,7 +224,7 @@ The optional brain service above illustrates the portable pattern. This case stu
 
 The two traces below illustrate how to test this design. Revision numbers and the timing of observations are simulated. The portable receipt tables above are one implementation option.
 
-**How OwO exposes actions to agents.** The `owo mcp` adapter handles MCP `tools/list` by querying `service.discover`, filtering plugins by opt-in and merging built-in tools. For a registered service tool, `tools/call` maps its name and arguments to `service.call` through `owod`. A registry change triggers `notifications/tools/list_changed`. The portable JSON envelope and full state-schema discovery in section 2 are design examples. Use the actual MCP protocol and advertised tools when working with OwO.
+**How OwO exposes actions to agents.** The `owo mcp` adapter handles MCP `tools/list` by querying `service.discover`, filtering plugins by opt-in and merging built-in tools. For a registered service tool, `tools/call` maps its name and arguments to `service.call` through `owod`. Request `tools/list` again to refresh. The adapter can relay `registry.changed` as `notifications/tools/list_changed` when received. The portable JSON envelope and full state-schema discovery in section 2 are design examples. Use the actual MCP protocol and advertised tools when working with OwO.
 
 **Reload semantics.** OwO’s `config.reload` writes a last-known-good recovery snapshot and returns the current revision and snapshot filename. That result says nothing about a running service applying a setting. The force reload in section 4 requires a separately declared service capability with its own receipt. Discover support before presenting that action.
 

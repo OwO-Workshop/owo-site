@@ -248,3 +248,11 @@ test("the handoff distinguishes a fresh no-op edit from retrying an existing req
   assert.match(changes, /origin.*writeback.*authoritative receipts/i);
   assert.match(brief, /new request ID at revision 42.*no new revision.*no additional swap/i);
 });
+
+test("OwO discovery documents explicit refresh and conditional notifications", () => {
+  for (const name of ["index.html", "implementation.md"]) {
+    const text = read(name).replace(/<\/?code>|`/g, "");
+    assert.ok(text.includes("Request tools/list again to refresh."), name);
+    assert.ok(text.includes("The adapter can relay registry.changed as notifications/tools/list_changed when received."), name);
+  }
+});
