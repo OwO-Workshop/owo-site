@@ -2,15 +2,19 @@
 
 **Implementation brief · Pattern version 2**
 
-Give every service one job. Give every operator one way to inspect and change the system. A dashboard, a command line and an agent all use the same control contract.
+Run one always-on control service. It is the system’s brain and its only live operational interface. The UI, CLI, agents and services all use it to inspect state, edit configuration and send commands. Even a request from Service One to Service Two goes through the control service.
 
-Use this pattern when settings drift across processes, changes require restarts, or operators cannot tell which services actually applied a change. Start with one action and one owner. A typed function call can implement the first version. Introduce a separate process or remote transport only when a boundary demands it.
+Give every service one job and a bidirectional connection to the control plane. Commands, probes and configuration flow out. Heartbeats, state and results flow back. The owner does the work and reports what actually happened.
+
+Use this pattern when settings drift across processes, changes require restarts, or operators cannot tell which services applied a change. Start with one owner, one live setting and one command.
 
 **Agent assignment.** Inventory one real workflow in the target project. Map every entry point, the owner that can commit the effect, the authoritative settings and the evidence that proves success. Ship that workflow end to end before adding another. Sections 1–5 describe the reusable design. Section 6 shows how OwO applies it. The names and storage model are suggestions for a new system.
 
 ## 1. Draw the boundary
 
-Split by responsibility. The control plane routes decisions and reports outcomes. The data plane carries the workload. Once the plane authorizes a stream, the participants move the data directly.
+Supervise the control service independently. Start it before admitting operations. Monitor readiness, restart it after failure and recover durable intent before accepting new work. If replicas are needed, expose one logical authority and prevent multiple active writers. If the control service is unavailable, fail closed. Display the outage, mark cached observations stale and wait for recovery. Never switch to a direct service call, a configuration file or a database connection as a substitute.
+
+Split by responsibility. The control plane routes decisions and reports outcomes. The data plane carries the workload. Once the plane authorizes a stream, the participants move the data directly. Keep operational decisions and service requests on the control plane.
 
 | Component | Owns | Publishes |
 | --- | --- | --- |
@@ -49,13 +53,14 @@ Register each manifest with a version and content hash. Publish a catalog change
 | Request fresh evidence | `service.probe` | Correlated reply or an explicit timeout |
 | Inspect settings | `config.get`, `config.history` | Current values, schema, revisions and redacted diffs |
 | Edit or restore settings | `config.patch`, `config.restore` | New desired revision and operation ID |
+| Force a live reload | `service.call` with the registered `reload_config` action | Applied revision or refusal with retained revision and reason |
 | Submit a domain action | `service.call` | Operation ID, owner result and observable effect |
 | Request an update | `release.request`, `release.rollback` | Rollout ID, target digest and stage |
 | Resolve work | `operation.get` via `service.operation_get` | Latest disposition and per-target receipts |
 
 Require authenticated identity, environment and resource scope on every call. Derive authority from the trusted session. Never accept an asserted role in an action payload. Filter discovery and reads, enforce admission centrally, and recheck sensitive actions and approvals at execution. Bind approval to the exact target, payload digest and expiry. A client can request approval through the plane. Only an authorized approver can grant it.
 
-Keep temporary draft text and presentation choices in a view. Send every operational gesture, preference save, command, configuration edit and update through the plane. The CLI and agent adapters must have no private path to workers or databases. A small application can implement this contract with typed calls in one process.
+Keep temporary draft text and presentation choices in a view. Send every operational gesture, preference save, command, configuration edit and update through the plane. The CLI and agent adapters must have no private path to workers or databases. A small application can host the supervised control service and its owners in one process if every operational call still crosses that boundary.
 
 ## 3. Build one source of configuration truth
 
@@ -82,14 +87,27 @@ A command has separate milestones. **Accepted** means the plane committed intent
 
 ## 4. Implement one complete change
 
-Use one live setting with two subscribers. In this test fixture, both subscribers have applied revision 41. Each can independently accept, defer or reject a later revision.
+**Ask how Service One is doing.** The caller asks the control service for `service.get` on Service One. It reports **running · last heartbeat 2 seconds ago · applied revision 41 · log level normal**. Show the age of the state observation separately if it arrived at a different time. If heartbeats expire, mark the last report stale and current state unknown. Request a fresh snapshot on reconnect.
 
-1. Read the current settings and schema. Submit a typed edit such as `config.patch` with the target, expected revision 41, changed fields and a stable request ID. An explicit desired value makes retries easier to reason about than a toggle.
+**Edit the setting.** In this fixture, the log level supports an explicit reload. Saving and applying it are separate operations.
+
+1. Read the schema and current configuration through the plane. Submit `config.patch` for Service One with `log_level` set to `detailed`, expected revision 41 and a stable request ID.
 2. Authorize the caller. Look up the request ID within actor and scope. For an accepted request, return its operation if the canonical input hash matches. Reject reuse with a different action, target, patch or expected revision. Check duplicates before treating the revision as stale.
 3. In one transaction, validate the merged document and compare the expected revision. On conflict, return the current revision and let the editor refresh. If the expected revision matches and the normalized configuration is unchanged, return the current revision with no new revision and no dispatch. Otherwise commit revision 42, its parent, operation, intended recipients, audit event and outbox entries atomically. Enforce request uniqueness under concurrent edits.
-4. Return a receipt for the saved revision. Show **desired 42 · first 41 · second 41**. Deliver the validated snapshot or a revision and hash that let each subscriber fetch it through the plane.
-5. Each subscriber prepares and swaps its own complete snapshot at a safe boundary. Each reports revision, hash, instance, epoch, sequence and command ID. After one confirmation show **desired 42 · first 42 · second 41**. Report convergence only when both observations are fresh and match. Clients correlate the origin of events to suppress writeback echoes while still consuming authoritative receipts.
-6. If preparation fails, keep the last working value and expose the reason. For restart-only fields, request a separate approved restart. To undo 42, submit the contents of 41 with expected revision 42. Record revision 43 and preserve the full history.
+4. Return the saved receipt. Show **desired 42 · detailed** and **active 41 · normal**. Notify subscribers of the edit. Clients correlate the origin of events to suppress writeback echoes while still consuming authoritative receipts.
+
+**Force a reload through the plane.** Discover Service One’s declared `reload_config` capability. Invoke it via `service.call` with revision 42, its content hash, a new request ID and a deadline. If unsupported, report that limitation and keep the active value. The command requests immediate evaluation under the service’s normal validation and permission rules. It cannot override a restart requirement.
+
+The plane checks that 42 is still desired and routes the command. Service One obtains the snapshot through the plane, validates it and checks for superseding changes before swapping the complete configuration at a safe boundary. If 42 is already active with the matching hash, return confirmation without repeating the swap. Record the owner receipt and query current state through the plane.
+
+| Owner evidence | What to show | Next action |
+| --- | --- | --- |
+| Applied 42 with matching hash | Detailed logging active at 42 | Verify the fresh state, same process and one swap |
+| Refused 42 with a reason | Desired 42, still running normal at 41 | Explain the cause. Correct the edit or request an approved restart if required |
+| Deadline expired without evidence | Outcome unknown, last observed 41 | Look up the operation and refresh state before retrying |
+| A newer revision superseded 42 | Request superseded | Fetch current intent before issuing another command |
+
+To undo 42, submit the contents of 41 with expected revision 42. Record revision 43 and preserve history. For settings with multiple subscribers, show each observation separately. Report convergence only when all required observations are fresh and match.
 
 ## 5. Reconcile across process boundaries
 
@@ -123,6 +141,8 @@ In OwO, the UI, the `owo` CLI and the `owo mcp` agent interface share one broker
 
 The two traces below illustrate how to test this design. Revision numbers and the timing of observations are simulated. The portable receipt tables above are one implementation option.
 
+**Reload semantics.** OwO’s `config.reload` writes a last-known-good recovery snapshot and returns the current revision and snapshot filename. That result says nothing about a running service applying a setting. The force reload in section 4 requires a separately declared service capability with its own receipt. Discover support before presenting that action.
+
 **A key requests dictation.** In the three-key preset, a single tap on the left key maps to `dictation_toggle`. A double tap maps to `dictation_start`. Macros asks `owod` to route the selected action through `service.call` to `speak`. Speak handles capture and reports the outcome. A missing permission should produce an actionable result without starting capture. If a toggle reply is lost, check the operation and observed state before retrying. A second toggle could reverse the first. Session selection follows the same ownership rule. A request from Mux goes through Control to the session owner.
 
 **One preference, two observations.** With the optional `owo-buddy` plugin installed and no per-surface overrides, clicking the Mux brand badge requests a change to `display.mode` from `boring` to `fun`. The OwO design uses `config.set` with `expected_rev` and one global persisted `config_rev`. The broker stores the preference and publishes `config.changed`. Mux and Speak each decide how to render the selected mode.
@@ -145,18 +165,18 @@ Retain unit, integration, simulation and fuzz testing. Add a fifth tier for cont
 
 | Given | When | Assert in every adapter |
 | --- | --- | --- |
-| Editor, revision 41 | Save a changed value. Repeat it with a new request ID at revision 42 after confirmation | One revision and one swap per subscriber. Repeat returns 42 with no new revision, no dispatch and no additional swap |
+| Editor, revision 41 | Save a changed value and explicitly reload it. Repeat the edit with a new request ID at revision 42 after confirmation | One revision and one swap per subscriber. Repeat returns 42 with no new revision, no dispatch and no additional swap |
 | Viewer, revision 41 | Submit the same change | Denied. Zero config writes or dispatches |
 | Two editors read 41 | Submit conflicting patches | Exactly one revision 42. One conflict. No lost update |
 | 42 committed, reply lost | Retry identical request | Same operation ID. One revision and one swap per subscriber |
 | Accepted request ID | Change the target or payload | Conflict. No new effect |
-| Worker cannot apply 42 | Worker rejects the snapshot | Desired 42, applied 41, reason visible. Restore creates 43 |
-| No heartbeat for 16 seconds | Query state and reconnect | Stale until fresh evidence. Old epoch cannot overwrite newer state |
+| Worker cannot apply 42 | Force reload and inspect the refusal | Desired 42, applied 41, reason visible. Restore creates 43 |
+| No heartbeat for 16 seconds | Query Service One and reconnect | Stale until fresh evidence. Old epoch cannot overwrite newer state |
 | Two subscribers, one delayed | Save a change and query progress | First reports 42, second still reports 41. Completion waits for both |
 | Owner commits an action but loses its reply | Retry with the original ID | One effect and the same receipt, or unknown pending reconciliation |
 | Canary fails readiness | Request promotion | No wider rollout. Reconcile the previous compatible version |
 | Membership changes during rollout | Add one worker and retire another | Original recipients remain in evidence. New worker requires a separately authorized operation |
-| Broker drains during a command | Reconnect with a valid cursor | Resume after the cursor, resolve the same operation, no duplicate effect |
+| Broker drains during a command | Attempt another edit during the outage, then reconnect with a valid cursor | Fail closed without bypass. Resume after the cursor, resolve the original operation, no duplicate effect |
 | History generation changes | Resume with the previous cursor | Fetch a new snapshot. Never combine deltas across generations |
 | Manifest changes during a session | Add and retire an action | UI, CLI and MCP refresh the permitted catalog. An obsolete call is rejected without effects |
 

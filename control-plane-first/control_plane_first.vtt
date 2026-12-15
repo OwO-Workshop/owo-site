@@ -1,202 +1,233 @@
 WEBVTT
 
-00:00:00.600 --> 00:00:03.971
-You change a setting in one window. What happens
-in the others?
+00:00:00.600 --> 00:00:04.056
+One always-on control service is the brain of
+the system.
 
-00:00:04.321 --> 00:00:07.627
-Start with two rules. Give each responsibility
-one owner.
+00:00:04.406 --> 00:00:07.414
+It provides the only interface for operating the
+system.
 
-00:00:07.977 --> 00:00:10.708
-Then give everyone one way to reach those
-owners.
+00:00:07.764 --> 00:00:11.881
+Each service owns its work. Each keeps a two-way
+link to the control plane.
 
-00:00:11.058 --> 00:00:13.362
-That shared interface is the control plane.
+00:00:12.231 --> 00:00:15.645
+Commands go out. Heartbeats, state, and results
+come back.
 
-00:00:14.862 --> 00:00:18.894
-A button, a command line, and an agent can
-request the same action.
+00:00:17.145 --> 00:00:20.750
+The app, the command line, and the agent all go
+through the plane.
 
-00:00:19.244 --> 00:00:22.892
-Each discovers what the service offers and which
-inputs it accepts.
+00:00:21.100 --> 00:00:25.708
+Even when Service One needs Service Two, the
+request goes through that same plane.
 
-00:00:23.242 --> 00:00:25.951
-The plane checks permission and routes the
-request.
+00:00:26.058 --> 00:00:28.746
+A supervisor keeps the control service running.
 
-00:00:26.301 --> 00:00:28.861
-The owner does the work and reports what
-changed.
+00:00:29.096 --> 00:00:33.789
+If it goes down, report the outage and wait for
+recovery. Never bypass it.
 
-00:00:30.361 --> 00:00:34.159
+00:00:35.289 --> 00:00:37.657
+Ask the control plane, how is Service One?
+
+00:00:38.007 --> 00:00:40.845
+Here, its last heartbeat arrived two seconds
+ago.
+
+00:00:41.195 --> 00:00:45.589
+The service reports that it is running with
+configuration revision 41.
+
+00:00:45.939 --> 00:00:50.334
+If the heartbeat expires, mark the report stale.
+The current state is unknown.
+
+00:00:51.834 --> 00:00:56.143
+Once Service One reconnects, change its log
+level from normal to detailed.
+
+00:00:56.493 --> 00:01:01.507
+The plane checks your edit and saves revision 42
+in one configuration store.
+
+00:01:01.857 --> 00:01:05.974
+Ask the plane to tell Service One to reload that
+revision immediately.
+
+00:01:06.324 --> 00:01:12.148
+The service confirms it applied revision 42, or
+explains why it kept revision 41.
+
+00:01:13.648 --> 00:01:17.445
 Here is how the OwO design puts that contract to
 work.
 
-00:00:34.509 --> 00:00:36.813
+00:01:17.795 --> 00:01:20.099
 Say you want to know which actions are
 available.
 
-00:00:37.163 --> 00:00:42.880
+00:01:20.449 --> 00:01:26.167
 Ask OwO Control. Its broker reads the
 capabilities each service has registered.
 
-00:00:43.230 --> 00:00:47.155
+00:01:26.517 --> 00:01:30.442
 Clients can discover a new action without a
 special case in the broker.
 
-00:00:48.655 --> 00:00:52.495
+00:01:31.942 --> 00:01:35.782
 Imagine closing a terminal window while a long
 job is running.
 
-00:00:52.845 --> 00:00:57.133
+00:01:36.132 --> 00:01:40.420
 The terminal service owns the session. OwO Mux
 is the viewer.
 
-00:00:57.483 --> 00:01:00.811
+00:01:40.770 --> 00:01:44.098
 Reopen Mux and ask Control to reconnect to that
 session.
 
-00:01:01.161 --> 00:01:04.105
+00:01:44.448 --> 00:01:47.392
 The job keeps running. You can pick up where you
 left off.
 
-00:01:05.605 --> 00:01:08.251
+00:01:48.892 --> 00:01:51.537
 Double tap the left key on a configured keypad.
 
-00:01:08.601 --> 00:01:13.550
+00:01:51.887 --> 00:01:56.837
 OwO Macros maps that gesture to a request to
 start dictation.
 
-00:01:13.900 --> 00:01:15.905
+00:01:57.187 --> 00:01:59.192
 Control routes the request to Speak.
 
-00:01:16.255 --> 00:01:19.903
+00:01:59.542 --> 00:02:03.190
 You can change the binding without changing the
 dictation engine.
 
-00:01:21.403 --> 00:01:24.838
+00:02:04.690 --> 00:02:08.125
 OwO Speak receives the request through Control.
 
-00:01:25.188 --> 00:01:27.876
+00:02:08.475 --> 00:02:11.163
 With microphone permission, Speak starts
 recording.
 
-00:01:28.226 --> 00:01:31.042
+00:02:11.513 --> 00:02:14.329
 Speak publishes its recording state through
 Control.
 
-00:01:31.392 --> 00:01:35.808
+00:02:14.679 --> 00:02:19.095
 The app and the agent can check the same answer
 without touching the microphone.
 
-00:01:37.308 --> 00:01:41.895
+00:02:20.595 --> 00:02:25.181
 OwO Harness guides an agent from a ticket to a
 verified change.
 
-00:01:42.245 --> 00:01:45.253
+00:02:25.531 --> 00:02:28.539
 Suppose the ticket changes how you reopen a
 session.
 
-00:01:45.603 --> 00:01:49.549
+00:02:28.889 --> 00:02:32.836
 In a test workspace, the agent asks Control
 which sessions exist.
 
-00:01:49.899 --> 00:01:55.425
+00:02:33.186 --> 00:02:38.711
 Comparing identities before and after catches a
 duplicate session that looks right on screen.
 
-00:01:56.925 --> 00:02:00.359
+00:02:40.211 --> 00:02:43.646
 OwO Buddy adds a companion to your workspace.
 
-00:02:00.709 --> 00:02:03.867
+00:02:43.996 --> 00:02:47.153
 Suppose you want to hide the companion but keep
 the scenery.
 
-00:02:04.217 --> 00:02:07.843
+00:02:47.503 --> 00:02:51.130
 Save that preference through Control. Buddy
 listens for the change.
 
-00:02:08.193 --> 00:02:12.780
+00:02:51.480 --> 00:02:56.067
 The character disappears. The background stays,
 and terminal work continues.
 
-00:02:14.280 --> 00:02:17.373
+00:02:57.567 --> 00:03:00.660
 Consider a planned extension, OwO Hardware.
 
-00:02:17.723 --> 00:02:21.990
+00:03:01.010 --> 00:03:05.277
 A device reports a key press. Control carries
 that event to Macros.
 
-00:02:22.340 --> 00:02:26.649
+00:03:05.627 --> 00:03:09.936
 Macros decides what the key means and requests
 the action through Control.
 
-00:02:26.999 --> 00:02:30.285
+00:03:10.286 --> 00:03:13.571
 You can remap a key without rewriting the device
 firmware.
 
-00:02:31.785 --> 00:02:35.411
+00:03:15.071 --> 00:03:18.698
 Imagine Mux and Speak in Boring mode at revision
 41.
 
-00:02:35.761 --> 00:02:39.388
+00:03:19.048 --> 00:03:22.675
 With Buddy installed, click the Mux badge to
 switch to Fun mode.
 
-00:02:39.738 --> 00:02:44.559
+00:03:23.025 --> 00:03:27.846
 Control checks the revision, saves revision 42,
 and announces the change.
 
-00:02:44.909 --> 00:02:48.451
+00:03:28.196 --> 00:03:31.737
 Each window updates independently. Neither needs
 a restart.
 
-00:02:49.951 --> 00:02:53.727
+00:03:33.237 --> 00:03:37.013
 Suppose Speak disconnects. Its last known
 setting might be stale.
 
-00:02:54.077 --> 00:02:57.362
+00:03:37.363 --> 00:03:40.649
 On reconnect, it asks for changes since its last
 event.
 
-00:02:57.712 --> 00:03:00.635
+00:03:40.999 --> 00:03:43.921
 If that history is gone, it reads a fresh
 snapshot.
 
-00:03:00.985 --> 00:03:05.891
+00:03:44.271 --> 00:03:49.178
 Saving Fun again creates no new revision and
 sends no repeat notification.
 
-00:03:07.391 --> 00:03:11.146
+00:03:50.678 --> 00:03:54.433
 Test the same action through the app, the
 command line, and the agent.
 
-00:03:11.496 --> 00:03:14.248
+00:03:54.783 --> 00:03:57.535
 Reset to the same starting state before each
 run.
 
-00:03:14.598 --> 00:03:17.777
+00:03:57.885 --> 00:04:01.063
 Compare the result, published state, and actual
 effects.
 
-00:03:18.127 --> 00:03:21.391
+00:04:01.413 --> 00:04:04.677
 Try a lost reply. Check what happened before
 retrying.
 
-00:03:22.891 --> 00:03:25.088
+00:04:06.177 --> 00:04:08.375
 Choose one action and name its owner.
 
-00:03:25.438 --> 00:03:28.723
+00:04:08.725 --> 00:04:12.010
 Define its inputs, permissions, and observable
 result.
 
-00:03:29.073 --> 00:03:32.380
+00:04:12.360 --> 00:04:15.667
 Keep your core rules small. Pin the dependencies
 you need.
 
-00:03:32.730 --> 00:03:36.549
+00:04:16.017 --> 00:04:19.835
 Build every interface around that contract. Then
 prove they agree.

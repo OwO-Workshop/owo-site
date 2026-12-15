@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Control Plane First — A design pattern for operating independent services</title>
-<meta name="description" content="Give each service one job. Manage commands, live configuration and observed state through one control plane. Explore the OwO case study, simulation, film and implementation brief.">
+<meta name="description" content="One always-on control service connects people, agents and independent workers. Explore the OwO case study, simulation, film and implementation brief.">
 <link rel="canonical" href="https://owoworkshop.dev/control-plane-first/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23cbd5e1' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%237c8ba3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="guide.css">
@@ -20,15 +20,15 @@
 <div class="wrap">
 <section class="hero">
 <div>
-<div class="tag">Design principle &nbsp; / &nbsp; 01</div>
+<div class="tag">One interface &nbsp; / &nbsp; Many services</div>
 <h1>Control<br>Plane <em>First</em></h1>
-<p class="intro">Give each service one job. Give people, scripts and agents one place to run the system and see what actually happened.</p>
-<div class="buttons"><a class="pill" id="play" href="#film"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 14 8 1 15Z" fill="#ffac7f"/></svg>Watch the film <small>3:37</small></a><a href="#lab" class="pill outline">Try the demo ↓</a></div>
+<p class="intro">One always-on control service is the system’s brain. It gives people, scripts, agents and workers a single interface for every operation. Each worker owns one job.</p>
+<div class="buttons"><a class="pill" id="play" href="#film"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 14 8 1 15Z" fill="#ffac7f"/></svg>Watch the film <small>4:21</small></a><a href="#exchange" class="pill outline">Try a reload ↓</a></div>
 </div>
 <figure class="architecture">
 <svg viewBox="0 0 620 478" role="img" aria-labelledby="title caption">
-<title id="title">One control plane connecting three clients, a configuration store and three independent services</title>
-<desc id="caption">The UI, CLI and agent use a common control contract. The plane stores desired configuration, sends commands and receives state, heartbeats and acknowledgments. Each service does its own work.</desc>
+<title id="title">One always-on control service connects every client and worker</title>
+<desc id="caption">The UI, CLI, agent and workers coordinate only through the control plane. The plane stores desired configuration, sends commands and receives state, heartbeats and acknowledgments. Each service does its own work.</desc>
 <defs>
 <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#123c36"/></marker>
 <g id="client" stroke="#123c36" stroke-width="2"><rect width="144" height="68" y="5" rx="14" fill="#123c36"/><rect width="144" height="68" rx="14"/></g>
@@ -56,11 +56,11 @@
 </g>
 <g text-anchor="middle" fill="#123c36" font-family="Helvetica Neue,Arial,sans-serif" font-size="21" font-weight="600">
 <text x="142" y="64">UI</text><text x="337" y="64">CLI</text><text x="523" y="64">Agent</text>
-<text x="252" y="217" font-size="30">Control plane</text><text x="252" y="251" font-size="17" font-weight="500">Discover · Authorize · Route</text>
+<text x="252" y="217" font-size="30">Control plane</text><text x="252" y="251" font-size="17" font-weight="500">Always on · One interface</text>
 <text x="547" y="235" font-size="18">Config</text>
-<text x="118" y="425">Service A</text><text x="310" y="425">Service B</text><text x="502" y="425">Service C</text></g>
+<text x="118" y="425">Service One</text><text x="310" y="425">Service Two</text><text x="502" y="425">Service Three</text></g>
 </svg>
-<figcaption><span>↓ &nbsp;Commands &amp; config</span><span>↑ &nbsp;State &amp; receipts</span></figcaption>
+<figcaption><span>↓ &nbsp;Commands &amp; config</span><span>↑ &nbsp;State &amp; heartbeats</span></figcaption>
 </figure>
 </section>
 <div class="benefits">
@@ -72,9 +72,30 @@
 <section id="architecture" class="wrap chapter">
 <div class="heading"><div class="tag">01 &nbsp; Architecture</div><div><h2>Split the work.<br>Unify the controls.</h2>
 <p>Use this design when several processes need to work together and it’s hard to tell which settings are live, which jobs are healthy or who started an update.</p></div></div>
-<div class="pair"><article><span class="number">A</span><h3>Separate services by responsibility</h3><p>Each service owns its rules, runtime decisions and domain writes. It advertises its capabilities and publishes a read-only view of its work. Other services request changes through declared actions.</p></article>
-<article><span class="number">B</span><h3>Route every operation through one contract</h3><p>Every operational input, command, saved preference and configuration change goes through one logical control plane. Clients translate and display. Only the plane commits shared configuration. Only the target service can say what it applied.</p></article></div>
-<p class="callout"><b>Keep large payloads on a separate path.</b> The control plane authorizes a transfer, connects the participants and tracks the result. The participants exchange the data directly. This works on one machine or across many.</p>
+<div class="pair"><article><span class="number">A</span><h3>Separate services by responsibility</h3><p>Each service owns its rules, runtime decisions and domain writes. It advertises its capabilities and publishes a read-only view of its work. If Service One needs Service Two, it asks the plane to route the request. Service Two sends its result back through the plane.</p></article>
+<article><span class="number">B</span><h3>Route every operation through one contract</h3><p>The UI, CLI and agent tools translate intent into the same call. The plane checks permissions, saves configuration and sends commands. Each worker keeps a two-way connection open to report state, heartbeats and results.</p></article></div>
+<p class="callout"><b>Keep the control service running.</b> A supervisor starts it independently of any window and restarts it after a failure. If it goes down, mark observations stale and pause new commands. Never bypass it. Reconnect and reconcile pending work before retrying.</p>
+<div id="exchange">
+<h3>How is Service One?</h3>
+<p>Ask the plane for a status report, change the log level from normal to detailed, then request an immediate reload. This simulation shows the request and reply at each step.</p>
+<div class="demo dark">
+<div class="bar"><label for="outcome">Service One · simulation</label>
+<select id="outcome"><option value="apply">Reload succeeds</option><option value="refuse">Service refuses reload</option><option value="offline">Control service offline</option></select></div>
+<div class="readings" aria-live="polite" aria-atomic="true">
+<div><span>Service state</span><strong id="condition">—</strong></div>
+<div><span>Heartbeat age</span><strong id="heartbeat">—</strong></div>
+<div><span>Saved</span><strong id="stored">—</strong></div>
+<div><span>Applied</span><strong id="running">—</strong></div>
+</div>
+<div class="messages" aria-live="polite" aria-atomic="true">
+<p><b>Request →</b><span id="request">Ask the control plane for the latest status of Service One.</span></p>
+<p><b>Reply ←</b><span id="reply">No request sent yet.</span></p>
+</div>
+<div class="controls"><button id="restart" type="button">Reset</button><button id="advance" type="button" class="pill">Check status →</button></div>
+<noscript><p>Enable JavaScript to use the console. A worker can confirm revision 42 or explain why it stayed on revision 41.</p></noscript>
+</div>
+</div>
+<details><summary>Can workers exchange large files directly?</summary><p>The plane can authorize a specific transfer and connect the participants. Send only the delegated data on that channel. Commands, configuration, coordination and results still go through the plane.</p></details>
 <details><summary>How do new services become controllable?</summary>
 <p>On registration, a service supplies a versioned manifest with its identity, actions, input and output schemas, risk classes and available state. It declares which settings can reload live. A typed catalog powers a searchable settings view, CLI help and agent tools. Refresh those views when services arrive, change or leave. Show unsupported fields as unavailable.</p>
 <p>A dashboard control, CLI flag and agent tool all resolve to the same handler under the same policy. A caller can request an approval through the control plane. Only the authorized approver can grant it. Keep presentation and draft text in the client. Domain logic never depends on a theme or an open window.</p></details>
@@ -84,19 +105,19 @@
 <p><code>state.* / events.*</code> Publish current observations and deliver ordered changes. An event reports what happened. A command requests work.</p>
 <p><code>log.*</code> Record correlated, redacted diagnostics. A log entry alone cannot prove completion.</p>
 <p><code>stream.open</code> Authorize a high-volume channel when a small control message is insufficient.</p></div>
-<p>Reserve built-in operations for bootstrapping the system, coordinating shared writes and handling privileged resource handoffs. A new domain action belongs to a registered service. If the plane itself fails, a narrow local repair path may restore it. Keep business actions on the shared contract.</p></details>
+<p>Reserve built-in operations for bootstrapping the system, coordinating shared writes and handling privileged resource handoffs. A new domain action belongs to a registered service. The supervisor can recover a failed control service. Every operational request still goes through the plane.</p></details>
 </section>
 <section id="owo" class="paper"><div class="wrap chapter">
 <div class="heading"><div class="tag">02 &nbsp; Case study · OwO</div><div><h2>How OwO fits together.</h2><p>OwO uses a local control plane to connect independent tools. Here’s how the design divides the work and what that means for someone using it.</p></div></div>
 <div class="ledger">
 <div><strong>Product</strong><strong>How the request travels</strong><strong>Why it helps</strong></div>
-<div><b>OwO Control<a id="watch-control" href="#player" aria-label="Play OwO Control chapter">▶ Watch 0:29</a></b><span>Inspect available actions through the broker, <code>owod</code>.</span><span>People and agents can discover the same capabilities.</span></div>
-<div><b>OwO Mux<a id="watch-mux" href="#player" aria-label="Play OwO Mux chapter">▶ Watch 0:48</a></b><span>Reopen Mux and ask Control to reconnect to a session. The session service, <code>owo-ptyd</code>, owns the terminal processes.</span><span>You can change views without restarting your work.</span></div>
-<div><b>OwO Macros<a id="watch-macros" href="#player" aria-label="Play OwO Macros chapter">▶ Watch 1:05</a></b><span>Resolve a gesture to a registered action and send it through Control.</span><span>Rebind a key without changing the app that performs the action.</span></div>
-<div><b>OwO Speak<a id="watch-speak" href="#player" aria-label="Play OwO Speak chapter">▶ Watch 1:20</a></b><span>Receive a dictation request through Control and report the recording state.</span><span>Every client can check whether recording actually started.</span></div>
-<div><b>OwO Harness<a id="watch-harness" href="#player" aria-label="Play OwO Harness chapter">▶ Watch 1:36</a></b><span>In a test workspace, an agent checks session IDs through Control before and after reconnecting.</span><span>A duplicate session is easy to spot even if the window looks identical.</span></div>
-<div><b>OwO Buddy <small>Optional</small><a id="watch-buddy" href="#player" aria-label="Play OwO Buddy chapter">▶ Watch 1:56</a></b><span>Turn off <code>buddy.enabled</code> through Control. Buddy receives the change.</span><span>Hide the companion while keeping your scenery and your running jobs.</span></div>
-<div><b>OwO Hardware <small>Planned</small><a id="watch-hardware" href="#player" aria-label="Play OwO Hardware chapter">▶ Watch 2:13</a></b><span>Publish a device input through Control for Macros to interpret.</span><span>New devices can reuse existing actions.</span></div>
+<div><b>OwO Control<a id="watch-control" href="#player" aria-label="Play OwO Control chapter">▶ Watch 1:13</a></b><span>Inspect available actions through the broker, <code>owod</code>.</span><span>People and agents can discover the same capabilities.</span></div>
+<div><b>OwO Mux<a id="watch-mux" href="#player" aria-label="Play OwO Mux chapter">▶ Watch 1:31</a></b><span>Reopen Mux and ask Control to reconnect to a session. The session service, <code>owo-ptyd</code>, owns the terminal processes.</span><span>You can change views without restarting your work.</span></div>
+<div><b>OwO Macros<a id="watch-macros" href="#player" aria-label="Play OwO Macros chapter">▶ Watch 1:48</a></b><span>Resolve a gesture to a registered action and send it through Control.</span><span>Rebind a key without changing the app that performs the action.</span></div>
+<div><b>OwO Speak<a id="watch-speak" href="#player" aria-label="Play OwO Speak chapter">▶ Watch 2:04</a></b><span>Receive a dictation request through Control and report the recording state.</span><span>Every client can check whether recording actually started.</span></div>
+<div><b>OwO Harness<a id="watch-harness" href="#player" aria-label="Play OwO Harness chapter">▶ Watch 2:19</a></b><span>In a test workspace, an agent checks session IDs through Control before and after reconnecting.</span><span>A duplicate session is easy to spot even if the window looks identical.</span></div>
+<div><b>OwO Buddy <small>Optional</small><a id="watch-buddy" href="#player" aria-label="Play OwO Buddy chapter">▶ Watch 2:39</a></b><span>Turn off <code>buddy.enabled</code> through Control. Buddy receives the change.</span><span>Hide the companion while keeping your scenery and your running jobs.</span></div>
+<div><b>OwO Hardware <small>Planned</small><a id="watch-hardware" href="#player" aria-label="Play OwO Hardware chapter">▶ Watch 2:56</a></b><span>Publish a device input through Control for Macros to interpret.</span><span>New devices can reuse existing actions.</span></div>
 </div>
 <div class="route" aria-label="Dictation request path"><b>OwO Macros</b><span aria-hidden="true">→</span><b>OwO Control</b><span aria-hidden="true">→</span><b>OwO Speak</b></div>
 <div class="pair"><article><h3>One key starts dictation</h3><p>In the Wooting UwU preset, double-tap the left key. Macros matches the gesture and requests <code>dictation_start</code> through OwO Control. Speak checks whether it can record and reports the result. A single tap requests <code>dictation_toggle</code>, which can also stop a recording.</p></article>
@@ -148,7 +169,7 @@
 <article class="operation"><div><code>03 / Extend</code><h3>Coordinate updates</h3></div><div><p>A dedicated release service can launch an approved CI/CD pipeline through the same contract. Record the build identity. Deploy to one instance first, verify its readiness and progress, then expand the rollout or restore the previous compatible build.</p></div></article>
 </div></section>
 <section id="film" class="wrap chapter">
-<div class="heading"><div class="tag">06 &nbsp; Short film</div><div><h2>See the pattern in motion.</h2><p>See how independent services share one contract, then follow a key press and a display change through OwO.</p></div></div>
+<div class="heading"><div class="tag">06 &nbsp; Short film</div><div><h2>See the pattern in motion.</h2><p>Watch the control service answer a status query and coordinate a reload. Then follow the same pattern through seven OwO roles.</p></div></div>
 <div class="screen">
 <video id="player" controls preload="none" playsinline poster="poster.jpg" src="control_plane_first.mp4" aria-label="Control Plane First narrated explainer">
 <track kind="captions" label="English" srclang="en" src="control_plane_first.vtt">

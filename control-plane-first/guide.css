@@ -88,17 +88,25 @@ details p{max-width:850px}
 .readings{margin:25px 0;border-block:1px solid #45756a;padding:28px 0;grid-template-columns:repeat(4,1fr)}
 .readings div{display:grid;gap:7px}
 .readings strong{font:normal clamp(35px,4vw,58px)/1.15 var(--serif);color:var(--mint);letter-spacing:-.04em}
-#desired{color:#ffc19e}
+#desired,#stored{color:#ffc19e}
 .readings span,.readings small{color:#c8e1d9}
 .readings small,.note{font-size:14px}
 .stage p{min-height:3.2em;max-width:780px;color:#d3e6df}
 .controls{gap:20px;margin-top:16px}
-#reset{margin-left:auto;text-decoration:underline;text-underline-offset:4px;font-size:15px}
-#reset:hover{color:var(--peach)}
+#reset,#restart{margin-left:auto;text-decoration:underline;text-underline-offset:4px;font-size:15px}
+#reset:hover,#restart:hover{color:var(--peach)}
 #meter{width:25%;height:7px;accent-color:var(--mint);border:none;background:#55716b}
 #meter::-webkit-progress-bar{background:#55716b}
 #meter::-webkit-progress-value{background:var(--mint)}
 .note{margin-top:13px}
+#exchange{margin-bottom:40px;scroll-margin-top:20px}
+#exchange h3{font:normal clamp(32px,4vw,48px)/1.15 var(--serif)}
+#exchange h3+p{max-width:760px;color:var(--dim)}
+#exchange .demo{margin-top:26px}
+#condition{font-size:clamp(26px,3.6vw,52px)}
+.messages p{display:grid;grid-template-columns:115px 1fr;gap:12px;align-items:baseline}
+.messages b{color:var(--peach);font:15px/1.5 var(--mono)}
+.messages p+p b{color:var(--mint)}
 .contract{grid-template-columns:42fr 58fr;gap:6%;margin:52px 0 34px}
 .contract pre{margin-top:18px;color:var(--mint);white-space:pre-wrap}
 .contract code{font-size:16px}
@@ -142,7 +150,8 @@ footer{justify-content:space-between;gap:18px;flex-wrap:wrap;padding:32px 0}
  .benefits{padding:24px 0 32px;gap:18px}.chapter{padding:52px 0}.heading{margin-bottom:28px}.heading p{font-size:18px}.callout{padding:20px;margin:24px 0 34px;font-size:17px}
  .ledger>div:first-child{display:none}.ledger>div{grid-template-columns:1fr;gap:6px}.ledger span:last-child:before{content:"Benefit · ";color:var(--accent);font-size:14px}
  .demo{padding:19px}.bar{gap:10px}.bar select{width:100%;font-size:15px}.readings{grid-template-columns:1fr 1fr;gap:25px 10px;padding:20px 0;margin:20px 0}.readings div{gap:3px}.readings small{font-size:13px}.readings span{font-size:10px;letter-spacing:.02em}.readings strong{font-size:34px}
- .controls{gap:13px;flex-wrap:wrap}#meter{width:calc(100% - 72px)}#reset{margin:0 auto 0 0}.contract code{font-size:14px}.contract{margin-top:40px}
+ .messages p{grid-template-columns:1fr;gap:3px}.messages p+p{margin-top:10px}#condition{font-size:26px}#exchange .controls{justify-content:space-between}#exchange #restart{margin:0}
+ .controls{gap:13px;flex-wrap:wrap}#meter{width:calc(100% - 72px)}#reset,#restart{margin:0 auto 0 0}.contract code{font-size:14px}.contract{margin-top:40px}
  .channels{padding:24px 10px}.channels>div{grid-template-columns:67px 1fr 67px;gap:6px}.channels b{font-size:13px;padding:12px 4px}.channels span{font-size:12px;padding:0 1px 7px}
  .route{gap:5px}.route b{padding:9px 4px;font-size:14px;text-align:center;flex:1}.route span{font-size:18px}
  .operation{gap:14px}.operation h3{margin-top:2px}.files{gap:16px}#chapters{grid-template-columns:1fr}.tag{font-size:11px}

@@ -41,6 +41,7 @@ function guide() {
   });
   const nodes = Object.fromEntries([...read("index.html").matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, make()]));
   nodes.scenario.value = "apply";
+  nodes.outcome.value = "apply";
   Object.assign(nodes.player, { currentTime: 0, scrollIntoView() { this.visible = true; }, play() { this.played = true; return Promise.resolve(); } });
   vm.runInNewContext(read("guide.js"), { document: { getElementById: id => nodes[id], createElement: make } });
   return nodes;
@@ -58,6 +59,49 @@ test("the guide explains the pattern first and uses OwO as its only worked examp
     if (name !== "guide.js") {
       for (const service of ["Mux", "Macros", "Speak"]) assert.ok(content.includes(service), name + " missing " + service);
     }
+  }
+});
+
+test("the only operational interface is supervised and coordinates requests in both directions", () => {
+  const intro = read("index.html").split('<section id="owo"')[0];
+  assert.match(intro, /always-on control service/i);
+  assert.match(intro, /Service One needs Service Two/);
+  assert.match(intro, /supervisor/i);
+  assert.match(intro, /never bypass/i);
+  assert.match(intro, /only the delegated data/i);
+  assert.match(intro, /id="exchange"/);
+});
+
+test("Service One reports state through the plane and distinguishes a saved edit from reload", () => {
+  const g = guide();
+  for (const outcome of ["apply", "refuse", "offline"]) {
+    g.outcome.value = outcome;
+    g.outcome.trigger("change");
+    assert.equal(g.stored.textContent, "—");
+    g.advance.trigger("click");
+    if (outcome === "offline") {
+      assert.equal(g.advance.disabled, true);
+      assert.equal(g.stored.textContent, "—");
+      assert.equal(g.running.textContent, "—");
+      assert.match(g.reply.textContent, /unavailable/i);
+      continue;
+    }
+    assert.equal(g.stored.textContent, "r41");
+    assert.equal(g.running.textContent, "r41");
+    assert.match(g.reply.textContent, /running.*2 seconds/i);
+    g.advance.trigger("click");
+    assert.equal(g.stored.textContent, "r42");
+    assert.equal(g.running.textContent, "r41");
+    g.advance.trigger("click");
+    assert.equal(g.running.textContent, "r41");
+    assert.match(g.reply.textContent, /pending/i);
+    g.advance.trigger("click");
+    assert.equal(g.advance.disabled, true);
+    assert.equal(g.running.textContent, outcome === "apply" ? "r42" : "r41");
+    assert.match(g.reply.textContent, outcome === "apply" ? /applied/i : /refused/i);
+    g.restart.trigger("click");
+    assert.equal(g.stored.textContent, "—");
+    assert.equal(g.advance.disabled, false);
   }
 });
 
@@ -101,7 +145,7 @@ test("stored mode and both subscribers advance independently, including retries 
 test("product links jump to the matching chapter after the general introduction", () => {
   const g = guide();
   const headings = [...read("transcript.txt").matchAll(/^([0-9]+):([0-9]+)  (.+)$/gm)];
-  assert.doesNotMatch(headings.slice(0, 2).map(h => h[3]).join(" "), /OwO/);
+  assert.doesNotMatch(headings.slice(0, 4).map(h => h[3]).join(" "), /OwO/);
   for (const product of ["Control", "Mux", "Macros", "Speak", "Harness", "Buddy", "Hardware"]) {
     const link = g["watch-" + product.toLowerCase()];
     link.trigger("click");
@@ -118,7 +162,7 @@ test("the player opens on request and chapter selection follows the transcript",
   assert.ok(player.played);
   const headings = [...read("transcript.txt").matchAll(/^(\d+):(\d\d)  (.+)$/gm)];
   assert.equal(chapters.children.length, headings.length);
-  assert.ok(headings.length >= 6);
+  assert.equal(headings.length, 15);
   for (const [index, [, minute, second, title]] of headings.entries()) {
     const button = chapters.children[index];
     assert.ok(button.children.includes(title));

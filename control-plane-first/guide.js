@@ -2,6 +2,59 @@
   "use strict";
   const byId = id => document.getElementById(id);
 
+  // Each step is a snapshot of a simulated exchange, with no live service connection.
+  const idle = {
+    condition: "—", heartbeat: "—", stored: "—", running: "—",
+    request: "Ask the control plane for the latest status of Service One.",
+    reply: "No request sent yet.", advance: "Check status →"
+  };
+  const status = {
+    condition: "Running", heartbeat: "2 s", stored: "r41", running: "r41",
+    request: "How is Service One?",
+    reply: "Service One is running with normal logging at r41. Its last heartbeat arrived 2 seconds ago.",
+    advance: "Save detailed logging →"
+  };
+  const edit = {
+    ...status, stored: "r42", request: "Change the log level from normal to detailed against r41.",
+    reply: "The plane saved r42. Service One still reports normal logging at r41.",
+    advance: "Reload now →"
+  };
+  const pending = {
+    ...edit, request: "Tell Service One to reload r42 immediately.",
+    reply: "The plane sent the reload request. Confirmation is pending.",
+    advance: "Read reply →"
+  };
+  const exchanges = {
+    apply: [idle, status, edit, pending, {
+      ...pending, running: "r42", reply: "Service One applied r42. Detailed logging is active without a restart.",
+      advance: "Applied"
+    }],
+    refuse: [idle, status, edit, pending, {
+      ...pending, reply: "Service One refused the reload because this build only supports normal logging. It kept r41. The saved r42 still needs attention.",
+      advance: "Refused"
+    }],
+    offline: [idle, {
+      ...idle, request: status.request, condition: "Unknown",
+      reply: "The control service is unavailable. Wait for the supervisor to recover it. No direct request reached Service One.",
+      advance: "Unavailable"
+    }]
+  };
+  const outcome = byId("outcome");
+  const advance = byId("advance");
+  let exchangeIndex = 0;
+  function exchange(position) {
+    const path = exchanges[outcome.value];
+    exchangeIndex = Math.min(position, path.length - 1);
+    for (const [field, value] of Object.entries(path[exchangeIndex])) {
+      byId(field).textContent = value;
+    }
+    advance.disabled = exchangeIndex === path.length - 1;
+  }
+  outcome.addEventListener("change", () => exchange(0));
+  byId("restart").addEventListener("click", () => exchange(0));
+  advance.addEventListener("click", () => exchange(exchangeIndex + 1));
+  exchange(0);
+
   // Saved preference and last confirmed mode can differ for each subscriber.
   const initial = {
     desired: "r41", storedMode: "Boring", mux: "r41", muxMode: "Boring",
@@ -72,18 +125,20 @@
   // Keep the cue times in sync with the narration. The page uses only bundled cue data.
   const cues = [
     [0, "Control Plane First"],
-    [14.262, "A shared contract"],
-    [29.761, "OwO Control discovers actions", "watch-control"],
-    [48.055, "OwO Mux reconnects to a session", "watch-mux"],
-    [65.005, "OwO Macros routes a shortcut", "watch-macros"],
-    [80.803, "OwO Speak owns dictation", "watch-speak"],
-    [96.708, "OwO Harness verifies a change", "watch-harness"],
-    [116.325, "OwO Buddy adds an optional layer", "watch-buddy"],
-    [133.68, "OwO Hardware is planned", "watch-hardware"],
-    [151.185, "One edit, two windows"],
-    [169.351, "What if a window falls behind?"],
-    [186.791, "Prove control parity"],
-    [202.291, "Build the first slice"]
+    [16.545, "One route for every request"],
+    [34.689, "How is Service One?"],
+    [51.234, "Request a live reload"],
+    [73.048, "OwO Control discovers actions", "watch-control"],
+    [91.342, "OwO Mux reconnects to a session", "watch-mux"],
+    [108.292, "OwO Macros routes a shortcut", "watch-macros"],
+    [124.09, "OwO Speak owns dictation", "watch-speak"],
+    [139.995, "OwO Harness verifies a change", "watch-harness"],
+    [159.611, "OwO Buddy adds an optional layer", "watch-buddy"],
+    [176.967, "OwO Hardware is planned", "watch-hardware"],
+    [194.471, "One edit, two windows"],
+    [212.637, "What if a window falls behind?"],
+    [230.078, "Prove control parity"],
+    [245.577, "Build the first slice"]
   ];
   const player = byId("player");
   function play() {
