@@ -1,80 +1,45 @@
 # Control Plane First
 
-**Implementation brief · Pattern version 2**
+**Implementation brief · Pattern version 3**
 
-The control layer is a neutral protocol. It defines discovery, requests, replies and reports. A supervised, always-on broker implements it and provides the sole operational interface for the UI, CLI, agents and services. Even a request from Service One to Service Two goes through the broker.
+The control layer is a protocol. It defines discovery, configuration, requests, replies and reports. Each CLI, UI and agent opens its own connection directly to the service that owns a capability. That service validates the request, performs the work and replies on the same connection. Every setting has one authoritative owner.
 
-A separate brain service can interpret state and choose actions. It uses the protocol just like any authorized client. Each domain service declares the semantics of its own actions and decides whether it can accept them. The broker checks identity, permissions and schema, stores shared configuration and relays messages. Keep business rules with their owner.
+The brain is a separate read-only observer. It subscribes to reports, combines observations and presents a view. It makes no decisions, invokes no actions, writes no settings and routes no traffic. Taking the observer offline must leave direct operations unchanged.
 
-**Failure boundaries.** If the optional brain stops, manual operation remains available. Test this by taking the brain offline and repeating a permitted manual request. If the broker stops, verify that clients mark state stale and refuse to bypass it. Recover the broker independently of the brain.
-
-Give every service one job and a bidirectional connection to the control plane. Commands, probes and configuration flow out. Heartbeats, state and results flow back. The owner does the work and reports what actually happened.
-
-Use this pattern when settings drift across processes, changes require restarts, or operators cannot tell which services applied a change. Start with one owner, one live setting and one command.
-
-**Agent assignment.** Inventory one real workflow in the target project. Map every entry point, the owner that can commit the effect, the authoritative settings and the evidence that proves success. Ship that workflow end to end before adding another. Sections 1–5 describe the reusable design. Section 6 shows how OwO applies it. The names and storage model are suggestions for a new system.
+**Agent assignment.** Choose one real workflow. Map its entry points, owner, endpoint, command, configuration schema, readable state and observable effects. Implement the same action across all three clients. Prove it with the observer both present and absent. Sections 1–5 specify the portable pattern. Section 6 explains how OwO adapts the design.
 
 ## 1. Draw the boundary
 
-Supervise the broker independently. Start it before admitting operations. Monitor readiness, restart it after failure and recover durable intent before accepting new work. If replicas are needed, expose one logical authority and prevent multiple active writers. If the broker is unavailable, fail closed. Display the outage, mark cached observations stale and wait for recovery. Never switch to a direct service call, a configuration file or a database connection as a substitute.
-
-Split by responsibility. The broker routes requests and reports outcomes. The data plane carries the workload. Once the plane authorizes a stream, the participants move the data directly. Keep operational decisions and service requests on the control plane.
-
-| Component | Owns | Publishes |
+| Role | Connection | Responsibility |
 | --- | --- | --- |
-| Interface adapter | Input capture, temporary drafts, rendering | Typed requests and subscriptions |
-| Control protocol | Shared message types, discovery and state conventions | Versioned schemas |
-| Optional brain service | Interpret observations and select actions | Requests through the same broker under its own identity |
-| Broker | Discovery, access policy, configuration, command routing and audit | Authorized catalog, desired revisions, operation receipts and freshness |
-| Domain service | Business rules, work and domain records | Capabilities, observed state, progress and failures |
-| Configuration subscriber | Applying a validated snapshot to its own running component | Active revision, effective values and any fallback reason |
-| Optional release controller | Approved builds and rollout supervision | Build identity, deployment stage and rollback status |
+| UI, CLI or agent | A separate authenticated connection from each client to the owner | Discover capabilities, collect arguments, submit intent and display the reply |
+| Domain service | Listens on its own endpoint | Authorize requests, interpret actions, store its settings, perform work and publish state |
+| Service acting as a client | A direct connection to the other owner | Request a declared operation using its own identity and bounded deadline |
+| Brain | Independent read-only subscriptions to individual services | Display combined observations with provenance, age and gaps |
 
-Each owner controls its domain writes. The control database holds shared operational facts. Keep domain records, bulk streams and credentials in their respective stores. Store references to sensitive material in configuration. Keep bootstrap inputs minimal, such as the service identity and how to reach the plane. Inventory and retire independent configuration writers.
+Only the owner can commit a domain change. Never let a client write an owner’s database or silently choose another writer. A service needing another service’s capability uses the same protocol and permission checks as any other caller. For bulk data, the owner can authorize a dedicated stream. Keep commands on the typed connection.
 
-Only the owning service publishes its read-only view of the domain. The broker retains and serves the latest authorized projection. Other services and clients can subscribe or submit an action. They cannot edit that projection. Keep colors, widgets and layout out of domain messages. Publish a phase and reason code so each interface can choose its own presentation.
+If the brain disconnects, its view may go stale. The UI, CLI and agent continue normally. If a target disconnects, report that target as unavailable. A command may already have taken effect if its reply was lost. Resolve its receipt with the same owner on reconnect. Independent services stay usable.
 
 ## 2. Specify the public interface first
 
-Keep the broker small. Five generic families are sufficient for this design.
+Start from trusted endpoint addresses supplied by the deployment. Connect directly, verify endpoint identity, establish the caller’s scope and negotiate compatible protocol versions. A client can combine the permitted catalogs returned by several connections. Keep entries scoped by verified owner. Each service answers discovery only for itself. The observer is never a discovery dependency.
 
-| Family | Shared responsibility |
+| Operation | Owner’s contract |
 | --- | --- |
-| `service.*` | Register and discover owners, route calls, enforce deadlines and cycle limits, probe services and return operation receipts |
-| `config.*` | Publish schemas, validate, read, revise, restore and watch shared settings |
-| `state.*` and `events.*` | Serve current snapshots and ordered change notifications |
-| `log.*` | Record, query and follow correlated operational evidence |
-| `stream.open` | Negotiate authorized channels for bulk data with explicit limits and backpressure |
+| `service.discover` | Versioned identity, catalog revision, action names, input and result schemas, effects, readable state schema and supported settings |
+| `service.call` | Owner-defined action, typed arguments, preconditions, deadline and a result or operation receipt |
+| `config.get`, `config.patch`, `config.history` | Schema, current revision, atomic edits, reload policy and redacted history |
+| `state.get`, `state.watch` | Freshness, observed state and ordered updates with a cursor |
+| `operation.get` | Status and result of a previously admitted command |
 
-A new domain action belongs in a service manifest. Route it through `service.call` with an owner, action name and typed arguments. The service may add a capability without changing the broker. Keep local bootstrap limited to establishing identity, locating, starting, diagnosing or recovering the plane itself. Audit these exceptions and test that they cannot mutate domain state.
+Names and the JSON envelope below illustrate a binding of this protocol. Define required permissions, approval rules, version ranges, cancellation behavior, deadlines, idempotency, recovery and error codes for each operation. The service evaluates policy on every call using the authenticated identity. A claimed role inside a message grants no rights. Bind required approval to the exact service, action, arguments, revision and expiry.
 
-Define each action once in a versioned catalog. Include owner, input and result schemas, scope, required permission, approval rule, preconditions, effects, deadlines, retry policy, errors and readback. Offer the same discoverable catalog to the UI, CLI and agent adapters. A human-readable message can vary, but the typed outcome must agree.
-
-Register each manifest with a version and content hash. Publish a catalog change when capabilities, schemas or permissions change. Refresh UI controls and settings forms, CLI help and argument validation, and Model Context Protocol (MCP) tool listings from the same authorized schemas. Refresh long-lived clients in place and check the catalog on each new CLI invocation. Revalidate calls on the server. Retire stale actions and return a typed compatibility error if a pending request uses an obsolete schema.
-
-| Intent | Action | Observable result |
-| --- | --- | --- |
-| See current service state | `service.get` | Desired state, per-instance observations, age and failures |
-| Follow changes | `state.watch` | Snapshot and resumable updates for the authorized scope |
-| Request fresh evidence | `service.probe` | Correlated reply or an explicit timeout |
-| Inspect settings | `config.get`, `config.history` | Current values, schema, revisions and redacted diffs |
-| Edit or restore settings | `config.patch`, `config.restore` | New desired revision and operation ID |
-| Force a live reload | `service.call` with the registered `reload_config` action | Applied revision or refusal with retained revision and reason |
-| Submit a domain action | `service.call` | Operation ID, owner result and observable effect |
-| Request an update | `release.request`, `release.rollback` | Rollout ID, target digest and stage |
-| Resolve work | `operation.get` via `service.operation_get` | Latest disposition and per-target receipts |
-
-Require authenticated identity, environment and resource scope on every call. Derive authority from the trusted session. Never accept an asserted role in an action payload. Filter discovery and reads, enforce admission centrally, and recheck sensitive actions and approvals at execution. Bind approval to the exact target, payload digest and expiry. A client can request approval through the plane. Only an authorized approver can grant it.
-
-Keep temporary draft text and presentation choices in a view. Send every operational gesture, preference save, command, configuration edit and update through the plane. The CLI and agent adapters must have no private path to workers or databases. A small application can host the supervised broker and its owners in one process if every operational call still crosses that boundary.
+UI controls, CLI help and agent tools derive from the same returned schemas. When a connection disappears, mark its capabilities unavailable and keep other connections active. On reconnect, rediscover before reusing an old schema. The observer receives only authorized state feeds, with no ability to write, invoke actions or forward client requests.
 
 ### Discover, invoke and read back
 
-An agent starts with the broker address, a trusted session and the common protocol. It can discover and invoke any registered action allowed in that session. The service name, action and typed arguments are data. Adding a service requires no client-specific code.
-
-These examples define a portable JSON contract. Use the same versioned envelope on every transport. Echo the request ID. Return exactly one of `result` or `error` according to `ok`. Keep the protocol version, catalog revision, service schema version and configuration revision independent.
-
-**Discover.** Request the permitted services, actions, parameter schemas, result schemas and readable state schemas. Here the session permits one service. The catalog uses JSON Schema 2020-12 for payloads.
+**Discover.** This client has connected to Service Two. Its `service.discover` request returns that endpoint’s permitted capabilities. Service One would answer independently over a different connection.
 
 ```json
 {"version":1,"id":"q1","method":"service.discover","params":{}}
@@ -85,13 +50,12 @@ These examples define a portable JSON contract. Use the same versioned envelope 
   "version": 1, "id": "q1", "ok": true,
   "result": {
     "catalog_revision": 7,
-    "services": [{
       "service": "service-two", "schema_version": 1,
       "actions": [{
         "action": "preview", "effect": "read",
         "input_schema": {
           "type": "object", "required": ["limit"], "additionalProperties": false,
-          "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 10}}
+          "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": 3}}
         },
         "result_schema": {
           "type": "object", "required": ["items"], "additionalProperties": false,
@@ -105,12 +69,11 @@ These examples define a portable JSON contract. Use the same versioned envelope 
           "available": {"type": "integer", "minimum": 0}
         }
       }
-    }]
   }
 }
 ```
 
-**Invoke.** Select Service Two’s registered `preview` action and pass the integer 3. Validate parameters before dispatch. The broker authenticates the caller, checks current permissions and revision, validates the request again and routes it to the registered owner. The owner returns up to the requested number of items. Validate output against the declared result schema before forwarding it.
+**Invoke.** Ask Service Two directly to preview three items. The service ID must match the verified endpoint. The client validates arguments against the returned schema. The service independently checks identity, permission, revision and arguments before running its handler. The client validates the result against the advertised result schema.
 
 ```json
 {"version":1,"id":"q2","method":"service.call","params":{"catalog_revision":7,"service":"service-two","action":"preview","arguments":{"limit":3}}}
@@ -145,43 +108,45 @@ These examples define a portable JSON contract. Use the same versioned envelope 
 
 On registration, retirement, schema or permission changes, advance the catalog revision and signal `catalog.changed` to affected clients. Invalidate cached forms and tools. Reject an outdated call with `catalog_changed` before dispatch. Rediscover on notification, reconnect or revision mismatch. Recheck permissions and revalidate arguments before resubmitting. Require fresh confirmation when the meaning or effect changed. Ignore unknown optional response metadata within a supported envelope version. Reject unsupported versions and malformed payloads, including extra fields in a closed state schema. Never infer success from an unreadable result.
 
-## 3. Build one source of configuration truth
+## 3. Give each setting one authoritative owner
 
-Use one logical transactional store. The following relational model is a starting point. Include the environment or tenant scope `s` in every key and foreign key. A target identifies a unit of configuration and its subscribers. Choose a single shared target for settings that must change together. Scope revisions to that target and declare the scope in every response.
+Choose one responsible service for each key or coherent document. Editors submit changes only to that owner. Multiple clients may present a unified settings view, but the authoritative records stay with their services. Shared settings have one source and any number of read-only consumers. Never assume two services can atomically commit unrelated changes.
 
-| Relation | Primary key | Essential fields and constraints |
+One possible relational layout follows. Every key includes environment and owner scope. The same structure can be implemented using another transactional store.
+
+| Owner-local table | Key | Contents and invariants |
 | --- | --- | --- |
-| targets | (s, target) | owner, schema_version, desired_revision, desired_mode, desired_generation, membership_version, desired_build_digest |
-| configurations | (s, target, revision) | immutable document, content_hash, schema_version, parent_revision, actor, created_at |
-| members | (s, target, membership_version, recipient) | immutable recipient identity, kind, required flag and rollout cohort |
-| instances | (s, target, instance) | current_epoch, lease_until, last_seen, last_worker_seq, observed_mode, observed_generation, applied_revision, applied_hash, build_digest, failure |
-| operations | (s, operation_id) | actor, request_id, input_hash, action, target, membership_version, expected_revision, desired_revision, desired_generation, artifact_digest, approval_ref, deadline, status, result. Unique (s, actor, request_id) |
-| deliveries | (s, operation_id, recipient) | target, membership_version, command_id, epoch, attempt, stage, status, last_receipt. Unique (s, command_id) |
-| outbox | (s, event_id) | operation_id, destination, typed payload, available_at, dispatch status |
-| events | (s, history_generation, seq) | event_id, operation_id, target, instance, epoch, worker_seq, kind, redacted detail, recorded_at. Unique (s, event_id) |
+| settings | document | Current revision and schema version. Only the owner can advance the pointer |
+| revisions | document, revision | Immutable validated content or secret references, content hash, author, parent, creation time |
+| operations | operation_id | Principal, request ID, input digest, action, deadline, desired revision, status and receipt. Unique principal and request ID within scope |
+| events | history_generation, sequence | Unique event ID, operation ID, origin client ID, redacted payload, commit time. Publish in commit order |
+| deliveries | operation_id, recipient | Frozen set of required consumers for a shared change, attempts, receipt and refusal details |
+| observations | instance_id | Instance epoch, sequence, applied revision and hash, readiness, last state and heartbeat times |
 
-Enforce a foreign key from each desired revision to its immutable configuration. Keep applied revision and observed generation nullable until reported. Use a configuration revision for an immutable document and a desired generation for a lifecycle or deployment decision. A worker reports the generation it actually reached. A new connection changes neither value.
-
-At admission, atomically capture the target's membership version and create one delivery per selected recipient. Reference the operation and matching member row from each delivery. Retain old membership versions for the receipt lifetime. A change in membership triggers separate reconciliation. Never silently shrink the original denominator or authorize new recipients under an old approval. A removed member can be explicitly marked skipped with a reason. Keep domain effect receipts at the service that commits the effect.
-
-Use a commit-ordered pair `(history_generation, seq)` for watches and a stable event ID for duplicate detection. Producer epoch and worker sequence describe the source of an observation. Leave them empty on broker-originated events. The outbox is a durable dispatch queue. A successful send alone cannot advance an operation to applied.
-
-A command has separate milestones. **Accepted** means the plane committed intent. **Delivered** means the target received it. **Applied** means the target confirms the requested effect. For multiple recipients report progress such as 3 of 4, including each failure. A stale observation cannot establish current convergence. Keep historical operation results separate from current fleet health.
+Reference an immutable revision from the current pointer. Commit each edit, receipt and pending notifications together. Deliver durable events after commit. Recover interrupted delivery from the owner’s log. Each required consumer deduplicates events and reports its own application. The brain is a passive listener and must never be a required acknowledgment. It can discard its view and rebuild it from subscriptions.
 
 ## 4. Implement one complete change
 
-**Ask how Service One is doing.** The caller asks the broker for `service.get` on Service One. It reports **running · last heartbeat 2 seconds ago · applied revision 41 · log level normal**. Show the age of the state observation separately if it arrived at a different time. If heartbeats expire, mark the last report stale and current state unknown. Request a fresh snapshot on reconnect.
+**Connect directly.** Run this example with the brain offline. The CLI opens its own authenticated connection to Service One. It calls `service.discover`, `config.get` and `state.get` on that connection. The owner advertises `log_level` as an enum with `normal` and `detailed`, and `reload_config` as an explicit action. Its last heartbeat arrived two seconds ago. It is running with normal logging at saved and applied revision 41.
 
-**Edit the setting.** In this fixture, the log level supports an explicit reload. Saving and applying it are separate operations.
+**Edit the setting.** The CLI sends this illustrative patch to Service One.
 
-1. Read the schema and current configuration through the plane. Submit `config.patch` for Service One with `log_level` set to `detailed`, expected revision 41 and a stable request ID.
-2. Authorize the caller. Look up the request ID within actor and scope. For an accepted request, return its operation if the canonical input hash matches. Reject reuse with a different action, target, patch or expected revision. Check duplicates before treating the revision as stale.
-3. In one transaction, validate the merged document and compare the expected revision. On conflict, return the current revision and let the editor refresh. If the expected revision matches and the normalized configuration is unchanged, return the current revision with no new revision and no dispatch. Otherwise commit revision 42, its parent, operation, intended recipients, audit event and outbox entries atomically. Enforce request uniqueness under concurrent edits.
-4. Return the saved receipt. Show **desired 42 · detailed** and **active 41 · normal**. Notify subscribers of the edit. Clients correlate the origin of events to suppress writeback echoes while still consuming authoritative receipts.
+```json
+{"version":1,"id":"edit-42","method":"config.patch","params":{"expected_revision":41,"patch":{"log_level":"detailed"}}}
+```
 
-**Force a reload through the plane.** Discover Service One’s declared `reload_config` capability. Invoke it via `service.call` with revision 42, its content hash, a new request ID and a deadline. If unsupported, report that limitation and keep the active value. The command requests immediate evaluation under the service’s normal validation and permission rules. It cannot override a restart requirement.
+1. Service One authorizes the caller. For a prior request ID within the caller’s scope, compare the canonical input digest. Return the original operation for a match. Reject reuse for a different target, action or arguments. Resolve duplicate requests before checking revision conflicts.
+2. Validate the complete document and compare the expected revision in one transaction. A stale editor receives a conflict. If the normalized configuration is unchanged, return the current revision with no new revision and no dispatch.
+3. Otherwise append revision 42, update the current pointer and record the operation, audit event and intended notifications atomically. Enforce request uniqueness under concurrent edits. The same connection returns a receipt indicating saved 42 and applied 41.
+4. Deliver change notices. Clients correlate the origin to suppress writeback echoes while still accepting authoritative receipts.
 
-The broker checks that 42 is still desired and routes the command. Service One obtains the snapshot through the plane, validates it and checks for superseding changes before swapping the complete configuration at a safe boundary. If 42 is already active with the matching hash, return confirmation without repeating the swap. Record the owner receipt and query current state through the plane.
+**Reload directly.** The CLI sends a new request on that same connection. Here Service One’s own catalog revision is 8. The configuration revision is distinct.
+
+```json
+{"version":1,"id":"apply-42","method":"service.call","params":{"catalog_revision":8,"service":"service-one","action":"reload_config","arguments":{"revision":42}}}
+```
+
+Service One validates authority, reload policy and the desired revision. It prepares the replacement and checks for superseding changes before swapping at a safe boundary. If revision 42 is already applied with the matching hash, return the receipt without repeating the swap. If the owner refuses, retain the prior working configuration and report why. A restart-only field requires a separate approved restart. The CLI verifies the owner’s reply against fresh state.
 
 | Owner evidence | What to show | Next action |
 | --- | --- | --- |
@@ -192,25 +157,18 @@ The broker checks that 42 is still desired and routes the command. Service One o
 
 To undo 42, submit the contents of 41 with expected revision 42. Record revision 43 and preserve history. For settings with multiple subscribers, show each observation separately. Report convergence only when all required observations are fresh and match.
 
-## 5. Reconcile across process boundaries
+## 5. Reconcile direct connections
 
-For distributed services, one option is a bidirectional gRPC stream initiated by each worker. Keep the action contract independent of transport. Negotiate protocol and schema versions, exchange instance identity and supported actions, and reject incompatible writes with a clear recovery step.
-
-- **Plane to worker.** Send configuration snapshots, commands, deadlines, probes and requests for a fresh state snapshot.
-- **Worker to plane.** Send registration, heartbeats, observed state, progress, execution receipts and structured failures.
-- **Freshness.** As an example, send heartbeats every 5 seconds and mark observations stale after 15 seconds without a heartbeat. Calculate age from the receiver's clock. Display last known state and age. Report readiness and progress separately. A service can answer a probe while work is stalled.
-- **Worker ordering.** Issue a monotonically increasing epoch per instance when replacing its connection. Track `worker_seq` within that epoch. Ignore duplicates and reject reports from previous epochs. On a gap, request a fresh worker snapshot before consuming further deltas. Enforce fencing at the resource that commits effects so an obsolete worker cannot keep writing after replacement.
-- **Broker drain.** Stop admitting new work on the draining broker. Send a drain notice with a reconnect window and finish or durably hand off accepted work by a deadline. Clients and workers reconnect with randomized jitter, then use bounded exponential backoff on failure. Resume by operation ID and cursor. An abrupt disconnect follows the same recovery path.
-- **Recovery.** On reconnect, compare the reported active revision and hash with current intent. Send the latest compatible snapshot. Supersede obsolete pending configuration deliveries explicitly. Never skip independent commands just because a newer setting arrived. Bound queues and retry with backoff and jitter.
-- **Reader ordering.** Return a snapshot and its cursor from one consistent read. Resume after the last consumed cursor in that authorized feed. Keep the history generation across broker restarts when the log survives. Change it if the history is rebuilt. On a generation change, expired cursor, permission change or reported loss, discard the partial view, fetch a fresh snapshot and resume from its cursor. A worker reconnect never resets the broker history.
-
-Assume delivery can repeat. Persist the same command ID across attempts. Where possible, atomically record the worker receipt alongside the domain change. Use a downstream idempotency key for external effects when available. If an effect might have occurred and no reliable receipt exists, mark the outcome unknown and reconcile before retrying. A timeout alone cannot prove failure. Keep deduplication records longer than the allowed retry window.
-
-During an outage, let safe work continue on the last validated configuration within a documented policy. Reject new mutations when durable admission is unavailable. Require fresh authorization and a valid execution lease for sensitive work. Do not infer that an unreachable process has stopped.
+- **Transport.** Bind the protocol to a local socket, an authenticated network stream such as bidirectional gRPC, or a typed in-process interface. Each client connects independently. A service that calls a peer is also a client.
+- **Freshness.** For example, emit heartbeats every five seconds. After fifteen seconds of silence, show the observation as stale and current status as unknown. Track service readiness, heartbeat age and progress separately.
+- **Ordering.** Each owner supplies a snapshot and matching cursor in one consistent read. Use a history generation and sequence per authorized feed. Each subscriber maintains its own cursor. Resume on a valid cursor or replace the snapshot if the sequence has a gap or the generation changed.
+- **Recovery.** A restarting service drains pending work or persists it for recovery. Its clients reconnect with bounded backoff and jitter, verify the endpoint and recheck its schema. Use instance epochs and sequence numbers to reject late reports from a replaced process. Fence obsolete writers where the side effect occurs.
+- **Effects.** Store a durable receipt alongside the domain change whenever possible. Reuse the original request ID across retries. Protect external effects with a downstream idempotency key. If completion remains unknown, reconcile before retrying. Keep deduplication records past the retry window.
+- **Observation.** The read-only brain subscribes separately to each owner. Its view includes source identity, reported revision and observation age. A slow reader must never delay an operation. Bound subscription buffers and require a new snapshot if updates are lost.
 
 ## 6. Case study · OwO
 
-The optional brain service above illustrates the portable pattern. This case study makes no assumption that OwO ships one. In OwO, the UI, the `owo` CLI and the `owo mcp` agent interface share one broker, `owod`. The film follows seven roles across that boundary.
+OwO requires a local broker, `owod`, for its operational calls. Its UI, `owo` CLI and `owo mcp` adapter use that project-specific route. Do not bypass it in OwO. The general protocol above uses direct connections. OwO’s broker is distinct from the illustrative read-only brain, whose presence this case study does not assume.
 
 | Role | Action | Route | Benefit |
 | --- | --- | --- | --- |
@@ -261,9 +219,9 @@ Retain unit, integration, simulation and fuzz testing. Add a fifth tier for cont
 | Owner commits an action but loses its reply | Retry with the original ID | One effect and the same receipt, or unknown pending reconciliation |
 | Canary fails readiness | Request promotion | No wider rollout. Reconcile the previous compatible version |
 | Membership changes during rollout | Add one worker and retire another | Original recipients remain in evidence. New worker requires a separately authorized operation |
-| Broker drains during a command | Attempt another edit during the outage, then reconnect with a valid cursor | Fail closed without bypass. Resume after the cursor, resolve the original operation, no duplicate effect |
+| Brain offline, then target offline | Repeat the direct edit and reload. Disconnect the target and try again | Identical operation without the brain. Unavailable target produces no new write. Other services stay usable |
 | History generation changes | Resume with the previous cursor | Fetch a new snapshot. Never combine deltas across generations |
-| Manifest changes during a session | Discover Service Two, preview three items, read state, send an extra field, then retire the action and retry with the old catalog | UI, CLI and MCP refresh permitted schemas. Three items returned, eight still available. Invalid and stale calls never reach the owner |
+| Manifest changes during a session | Discover Service Two, preview three items, read state, send an extra field, then retire the action and retry with the old catalog | UI, CLI and MCP refresh permitted schemas. Three items returned, eight still available. Invalid and stale calls never reach the effect handler |
 
 Inject one duplicate effect intentionally and require the comparator to fail. Require receipts for asynchronous success. A rejected command can produce an audit event without changing domain state. Treat each missing route, untested approval and blocked fixture as an explicit gap.
 
@@ -271,10 +229,10 @@ Inject one duplicate effect intentionally and require the comparator to fail. Re
 
 1. Publish an action inventory, ownership map, permission matrix, schema and failure model. Identify every configuration writer and bypass.
 2. Build the revisioned store and first live setting end to end. Ship all three adapters and the parity tests together. Retire the old writer.
-3. Add worker registration, heartbeats, reconnect, fencing and observability. Demonstrate stale reads, crash recovery and rollback before adding more workers.
-4. Move other workflows onto the plane one owner at a time. Repeat the admission, execution, recovery and parity checks for each.
+3. Add per-owner discovery, heartbeats, reconnect, fencing and observability. Demonstrate stale reads, crash recovery and rollback before adding more workers.
+4. Adopt the protocol one owner at a time. Repeat the admission, execution, recovery and parity checks for each.
 
-**Optional updates.** Register the release controller as a service. Submit reviewed source to an approved build workflow. Pin the artifact digest, generation and recipients. Test a small group first. Promote only after fresh evidence confirms the intended build, configuration and readiness. Halt on failure or unknown state. Make rollback a new operation against a compatible artifact. Plan database recovery separately for irreversible migrations.
+**Optional updates.** Give the release controller its own endpoint. Submit reviewed source to an approved build workflow. Pin the artifact digest, generation and recipients. Test a small group first. Promote only after fresh evidence confirms the intended build, configuration and readiness. Halt on failure or unknown state. Make rollback a new operation against a compatible artifact. Plan database recovery separately for irreversible migrations.
 
 **Dependency discipline.** Write domain decisions by hand. Prefer the standard library where practical. For each dependency, record its purpose, origin, exact version or immutable revision, integrity evidence and update owner. Lock transitive dependencies and the toolchain. Reject drift in CI and rerun behavioral tests on updates.
 

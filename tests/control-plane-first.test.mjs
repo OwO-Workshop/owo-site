@@ -63,29 +63,39 @@ test("the guide explains the pattern first and uses OwO as its only worked examp
   }
 });
 
-test("the protocol, broker and optional brain have distinct responsibilities", () => {
-  for (const name of ["index.html", "implementation.md", "transcript.txt"]) {
-    const text = read(name);
+test("the protocol is direct and only the OwO example requires a broker", () => {
+  const html = read("index.html");
+  const brief = read("implementation.md");
+  const pattern = [html.split('<section id="owo"')[0], html.split('04 &nbsp; State')[1],
+    brief.split("## 6.")[0], brief.split("## 7.")[1], read("guide.js")].join(" ");
+  assert.doesNotMatch(pattern, /broker|owod/i);
+  assert.match(brief, /OwO requires.*owod/i);
+  for (const text of [html, brief, read("transcript.txt")]) {
     assert.match(text, /protocol/i);
-    assert.match(text, /broker/i);
-    assert.match(text, /brain/i);
+    assert.match(text, /directly/i);
+    assert.match(text, /read-only observer/i);
   }
-  for (const name of ["index.html", "implementation.md"]) {
-    const text = read(name);
-    assert.match(text, /control layer is a neutral protocol/i);
-    assert.match(text, /manual operation.*available/i);
-    assert.match(text, /separate brain service/i);
-  }
+  assert.match(html, /<title id="title">.*CLI.*directly/);
+  assert.match(html, /#report-arrow/);
 });
 
-test("the broker is supervised and coordinates protocol messages in both directions", () => {
-  const intro = read("index.html").split('<section id="owo"')[0];
-  assert.match(intro, /always-on broker/i);
-  assert.match(intro, /Service One needs Service Two/);
-  assert.match(intro, /supervisor/i);
-  assert.match(intro, /never bypass/i);
-  assert.match(intro, /only the delegated data/i);
-  assert.match(intro, /id="exchange"/);
+test("the read-only observer is outside the command path", () => {
+  const g = guide();
+  const run = name => {
+    g.outcome.value = name;
+    g.outcome.trigger("change");
+    const steps = [];
+    for (let i = 0; i < 5; i++) {
+      if (name === "brain-offline") assert.match(g.observer.textContent, /offline/i);
+      steps.push([g.request, g.reply, g.stored, g.running].map(el => el.textContent));
+      if (!g.advance.disabled) g.advance.trigger("click");
+    }
+    return steps;
+  };
+  const healthy = run("apply");
+  assert.equal(healthy.at(-1)[3], "r42");
+  assert.deepEqual(run("brain-offline"), healthy);
+  assert.match(run("offline").at(-1)[1], /Service One is unavailable/);
 });
 
 test("a client discovers typed actions, validates calls and refreshes state and membership", () => {
@@ -97,6 +107,9 @@ test("a client discovers typed actions, validates calls and refreshes state and 
   g.discover.trigger("click");
   assert.equal(request().method, "service.discover");
   assert.equal(g.service.children.length, 2);
+  assert.equal(response().result.service, "service-two");
+  assert.equal(response().result.actions[0].action, "preview");
+  assert.equal(response().result.services, undefined);
   assert.equal(g.service.value, "service-two");
   assert.equal(g.action.value, "preview");
   assert.equal(input().type, "number");
@@ -121,7 +134,8 @@ test("a client discovers typed actions, validates calls and refreshes state and 
   assert.equal(request().method, "service.discover");
   assert.equal(g.service.children.length, 1);
   assert.equal(g.service.value, "service-one");
-  assert.match(g.registry.textContent, /registry.changed/);
+  assert.equal(response().result.service, "service-one");
+  assert.match(g.registry.textContent, /service-one/);
   choose(g.action, "reload_config");
   input().value = "42";
   g.invoke.trigger("click");
@@ -137,7 +151,7 @@ test("a client discovers typed actions, validates calls and refreshes state and 
   assert.equal(input().value, "3");
 });
 
-test("Service One reports state through the plane and distinguishes a saved edit from reload", () => {
+test("Service One replies directly to the CLI and distinguishes a saved edit from reload", () => {
   const g = guide();
   for (const outcome of ["apply", "refuse", "offline"]) {
     g.outcome.value = outcome;
@@ -154,6 +168,7 @@ test("Service One reports state through the plane and distinguishes a saved edit
     assert.equal(g.stored.textContent, "r41");
     assert.equal(g.running.textContent, "r41");
     assert.match(g.reply.textContent, /running.*2 seconds/i);
+    assert.match(g.reply.textContent, /log_level/);
     g.advance.trigger("click");
     assert.equal(g.stored.textContent, "r42");
     assert.equal(g.running.textContent, "r41");
