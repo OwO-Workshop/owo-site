@@ -63,39 +63,46 @@ test("the guide explains the pattern first and uses OwO as its only worked examp
   }
 });
 
-test("the protocol is direct and only the OwO example requires a broker", () => {
+test("Control is the protocol, the Brain is the endpoint and services own actions", () => {
   const html = read("index.html");
-  const brief = read("implementation.md");
-  const pattern = [html.split('<section id="owo"')[0], html.split('04 &nbsp; State')[1],
-    brief.split("## 6.")[0], brief.split("## 7.")[1], read("guide.js")].join(" ");
-  assert.doesNotMatch(pattern, /broker|owod/i);
-  assert.match(brief, /OwO requires.*owod/i);
-  for (const text of [html, brief, read("transcript.txt")]) {
-    assert.match(text, /protocol/i);
-    assert.match(text, /directly/i);
-    assert.match(text, /read-only observer/i);
+  for (const name of ["index.html", "implementation.md", "transcript.txt", "control_plane_first.vtt", "guide.js"]) {
+    const text = read(name);
+    assert.doesNotMatch(text, /sentinel|observer|automatic(?:ally)? (?:restart|recover)|client.+directly to (?:the |each )?service/i, name);
+    assert.match(text, /Brain/i);
   }
-  assert.match(html, /<title id="title">.*CLI.*directly/);
-  assert.match(html, /#report-arrow/);
+  assert.match(html, /single endpoint/);
+  assert.match(html, /Service One needs Service Two.*Brain/);
+  for (const term of ["owo-ctl", "owod", "owo --discover mux", "owo --state mux", "owo_discover", "owo_state"]) {
+    assert.ok(html.includes(term), term);
+  }
 });
 
-test("the read-only observer is outside the command path", () => {
+test("the diagram shows both directions and replays without a perpetual motion loop", () => {
   const g = guide();
-  const run = name => {
-    g.outcome.value = name;
+  const html = read("index.html");
+  assert.match(html, /<title id="title">.*CLI.*Brain.*Service One/);
+  assert.equal([...html.matchAll(/class="signal /g)].length, 4);
+  assert.match(read("guide.css"), /prefers-reduced-motion:reduce.*signal/);
+  let plays = 0;
+  g.journey.getAnimations = () => [{ cancel() {}, play() { plays++; } }];
+  g.replay.trigger("click");
+  g.replay.trigger("click");
+  assert.equal(plays, 2);
+});
+
+test("an unreachable Brain blocks all new requests while a service outage is scoped", () => {
+  const g = guide();
+  for (const mode of ["brain-offline", "offline"]) {
+    g.outcome.value = mode;
     g.outcome.trigger("change");
-    const steps = [];
-    for (let i = 0; i < 5; i++) {
-      if (name === "brain-offline") assert.match(g.observer.textContent, /offline/i);
-      steps.push([g.request, g.reply, g.stored, g.running].map(el => el.textContent));
-      if (!g.advance.disabled) g.advance.trigger("click");
-    }
-    return steps;
-  };
-  const healthy = run("apply");
-  assert.equal(healthy.at(-1)[3], "r42");
-  assert.deepEqual(run("brain-offline"), healthy);
-  assert.match(run("offline").at(-1)[1], /Service One is unavailable/);
+    g.advance.trigger("click");
+    assert.equal(g.advance.disabled, true);
+    assert.equal(g.stored.textContent, "—");
+    assert.equal(g.running.textContent, "—");
+    assert.equal(g.condition.textContent, "Unknown");
+    if (mode === "brain-offline") assert.match(g.reply.textContent, /Brain is unreachable.*No new calls/);
+    else assert.match(g.reply.textContent, /Service One is unavailable.*Service Two/);
+  }
 });
 
 test("a client discovers typed actions, validates calls and refreshes state and membership", () => {
@@ -107,9 +114,8 @@ test("a client discovers typed actions, validates calls and refreshes state and 
   g.discover.trigger("click");
   assert.equal(request().method, "service.discover");
   assert.equal(g.service.children.length, 2);
-  assert.equal(response().result.service, "service-two");
-  assert.equal(response().result.actions[0].action, "preview");
-  assert.equal(response().result.services, undefined);
+  assert.deepEqual(response().result.services.map(entry => entry.service), ["service-two", "service-one"]);
+  assert.equal(response().result.services[0].actions[0].action, "preview");
   assert.equal(g.service.value, "service-two");
   assert.equal(g.action.value, "preview");
   assert.equal(input().type, "number");
@@ -134,8 +140,8 @@ test("a client discovers typed actions, validates calls and refreshes state and 
   assert.equal(request().method, "service.discover");
   assert.equal(g.service.children.length, 1);
   assert.equal(g.service.value, "service-one");
-  assert.equal(response().result.service, "service-one");
-  assert.match(g.registry.textContent, /service-one/);
+  assert.deepEqual(response().result.services.map(entry => entry.service), ["service-one"]);
+  assert.match(g.registry.textContent, /registry.changed/);
   choose(g.action, "reload_config");
   input().value = "42";
   g.invoke.trigger("click");
@@ -151,7 +157,7 @@ test("a client discovers typed actions, validates calls and refreshes state and 
   assert.equal(input().value, "3");
 });
 
-test("Service One replies directly to the CLI and distinguishes a saved edit from reload", () => {
+test("Service One replies through the Brain and distinguishes a saved edit from reload", () => {
   const g = guide();
   for (const outcome of ["apply", "refuse", "offline"]) {
     g.outcome.value = outcome;

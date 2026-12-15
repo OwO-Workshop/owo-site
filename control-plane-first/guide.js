@@ -2,6 +2,13 @@
   "use strict";
   const byId = id => document.getElementById(id);
 
+  byId("replay").addEventListener("click", () => {
+    for (const animation of byId("journey").getAnimations({ subtree: true })) {
+      animation.cancel();
+      animation.play();
+    }
+  });
+
   // The two simulated owners register their schemas and handlers together.
   const record = properties => ({
     type: "object", required: Object.keys(properties), additionalProperties: false, properties
@@ -9,7 +16,7 @@
   const mode = { type: "string", enum: ["running", "paused"] };
   const revision = { type: "integer", minimum: 1 };
   const serviceOne = {
-    service: "service-one", schema_version: 1, catalog_revision: 8,
+    service: "service-one", schema_version: 1,
     state: { status: "running", applied_revision: 41, log_level: "normal" },
     state_schema: record({ status: mode, applied_revision: revision, log_level: { type: "string" } }),
     actions: [
@@ -30,7 +37,7 @@
   };
   const items = ["A", "B", "C", "D", "E", "F", "G", "H"];
   const serviceTwo = {
-    service: "service-two", schema_version: 1, catalog_revision: 7,
+    service: "service-two", schema_version: 1,
     state: { status: "running", available: items.length },
     state_schema: record({ status: mode, available: { type: "integer", minimum: 0 } }),
     actions: [{
@@ -41,13 +48,18 @@
     }]
   };
 
-  // Each simulated connection is bound to one owner for its lifetime.
-  const connect = owner => (method, params) => {
+  let members = [serviceTwo, serviceOne];
+  let catalogRevision = 7;
+  let sequence = 0;
+  function brain(method, params) {
     if (method === "service.discover") {
-      const { state, actions, ...schema } = owner;
-      return { result: { ...schema, actions: actions.map(({ run, ...definition }) => definition) } };
+      const services = members.map(({ state, actions, ...schema }) => ({
+        ...schema, actions: actions.map(({ run, ...definition }) => definition)
+      }));
+      return { result: { catalog_revision: catalogRevision, services } };
     }
-    if (params.service !== owner.service || params.catalog_revision !== owner.catalog_revision) {
+    const owner = members.find(entry => entry.service === params.service);
+    if (!owner || params.catalog_revision !== catalogRevision) {
       return { error: { code: "catalog_changed", message: "Refresh the catalog." } };
     }
     if (method === "state.get") {
@@ -65,17 +77,14 @@
       const value = params.arguments[key];
       if (!Number.isInteger(value) || value < field.minimum || value > field.maximum) {
         const range = field.minimum === field.maximum ? field.minimum : field.minimum + "–" + field.maximum;
-        return { error: { code: "invalid_input", message: key + " must be an integer in the allowed range " + range + "." } };
+        return { error: { code: "invalid_input", message: key + " must be an integer within " + range + "." } };
       }
     }
     return { result: action.run(params.arguments) };
-  };
-  const endpoints = [serviceTwo, serviceOne];
-  const connections = new Map(endpoints.map(owner => [owner.service, connect(owner)]));
-  let sequence = 0;
+  }
   function send(method, params) {
     const envelope = { version: 1, id: "q" + ++sequence };
-    const response = connections.get(service.value)(method, params);
+    const response = brain(method, params);
     byId("request-json").textContent = JSON.stringify({ ...envelope, method, params }, null, 2);
     byId("response-json").textContent = JSON.stringify({ ...envelope, ok: !response.error, ...response }, null, 2);
     byId("notice").textContent = response.error?.message || method + " completed";
@@ -96,8 +105,9 @@
     }));
     select.value = values[0];
   }
+  const selected = () => catalog.services.find(entry => entry.service === service.value);
   function parameters() {
-    const entry = catalog.actions.find(entry => entry.action === action.value);
+    const entry = selected().actions.find(entry => entry.action === action.value);
     inputs = new Map();
     const fields = Object.entries(entry.input_schema.properties).map(([key, field]) => {
       const label = document.createElement("label");
@@ -111,41 +121,41 @@
       return label;
     });
     byId("parameters").replaceChildren(...fields);
-    byId("fields").textContent = Object.entries(catalog.state_schema.properties)
+    byId("fields").textContent = Object.entries(selected().state_schema.properties)
       .map(([key, field]) => key + " (" + field.type + ")").join(", ");
   }
-  function discover() {
-    catalog = send("service.discover", {});
-    populate(action, catalog.actions.map(entry => entry.action));
+  function chooseService() {
+    populate(action, selected().actions.map(entry => entry.action));
     parameters();
-    byId("registry").textContent = "Direct · " + catalog.service + " · schema " + catalog.schema_version;
   }
-  function refreshConnections() {
-    populate(service, endpoints.map(owner => owner.service).filter(name => connections.has(name)));
-    discover();
+  function discover(eventName) {
+    catalog = send("service.discover", {});
+    populate(service, catalog.services.map(entry => entry.service));
+    chooseService();
+    byId("registry").textContent = "Brain · " + eventName + " · catalog " + catalog.catalog_revision;
   }
   const target = () => ({ catalog_revision: catalog.catalog_revision, service: service.value });
-  service.addEventListener("change", discover);
+  service.addEventListener("change", chooseService);
   action.addEventListener("change", parameters);
-  byId("discover").addEventListener("click", discover);
+  byId("discover").addEventListener("click", () => discover("service.discover"));
   byId("membership").addEventListener("click", () => {
-    const leaving = connections.has(serviceTwo.service);
-    if (leaving) connections.delete(serviceTwo.service);
-    else connections.set(serviceTwo.service, connect(serviceTwo));
-    byId("membership").textContent = leaving ? "Connect Service Two" : "Disconnect Service Two";
-    refreshConnections();
+    const leaving = members.includes(serviceTwo);
+    members = leaving ? [serviceOne] : [serviceTwo, serviceOne];
+    catalogRevision++;
+    byId("membership").textContent = leaving ? "Join Service Two" : "Remove Service Two";
+    discover("registry.changed");
   });
   byId("read-state").addEventListener("click", () => send("state.get", target()));
   byId("invoke").addEventListener("click", () => {
     const args = Object.fromEntries([...inputs].map(([key, input]) => [key, input.value === "" ? null : Number(input.value)]));
     send("service.call", { ...target(), action: action.value, arguments: args });
   });
-  refreshConnections();
+  discover("service.discover");
 
   // Each step is a snapshot of a simulated exchange, with no live service connection.
   const idle = {
     condition: "—", heartbeat: "—", stored: "—", running: "—",
-    request: "Connect directly to Service One and ask for its state and settings schema.",
+    request: "Ask the Brain for Service One’s state and settings schema.",
     reply: "No request sent yet.", advance: "Check status →"
   };
   const status = {
@@ -156,28 +166,32 @@
   };
   const edit = {
     ...status, stored: "r42", request: "config.patch · Set log_level to detailed if r41 is current.",
-    reply: "Service One validated and saved r42. It still uses normal logging at r41.",
+    reply: "The Brain saved r42. Service One still reports normal logging at r41.",
     advance: "Reload now →"
   };
   const pending = {
-    ...edit, request: "service.call · Ask Service One to reload_config at r42 on this connection.",
-    reply: "Service One received the request. Confirmation is pending.",
+    ...edit, request: "service.call · Ask the Brain to send reload_config for r42 to Service One.",
+    reply: "The Brain routed the request to Service One. Confirmation is pending.",
     advance: "Read reply →"
   };
   const success = [idle, status, edit, pending, {
-    ...pending, running: "r42", reply: "Service One applied r42. Detailed logging is active without a restart.",
+    ...pending, running: "r42", reply: "Service One confirmed through the Brain that it applied r42. Detailed logging is active.",
     advance: "Applied"
   }];
   const exchanges = {
     apply: success,
-    "brain-offline": success,
+    "brain-offline": [idle, {
+      ...idle, request: status.request, condition: "Unknown",
+      reply: "The Brain is unreachable. No new calls can proceed. The CLI has no other endpoint.",
+      advance: "Unreachable"
+    }],
     refuse: [idle, status, edit, pending, {
       ...pending, reply: "Service One refused the reload because this build only supports normal logging. It kept r41. The saved r42 still needs attention.",
       advance: "Refused"
     }],
     offline: [idle, {
       ...idle, request: status.request, condition: "Unknown",
-      reply: "Service One is unavailable. No edit was sent. Other connections still work. Reconnect to Service One and request fresh state.",
+      reply: "Service One is unavailable. The Brain can still route requests to Service Two. No edit was sent.",
       advance: "Unavailable"
     }]
   };
@@ -190,11 +204,13 @@
     for (const [field, value] of Object.entries(path[exchangeIndex])) {
       byId(field).textContent = value;
     }
-    byId("observer").textContent = outcome.value === "brain-offline"
-      ? "Brain offline · The CLI still has its own connection."
-      : outcome.value === "offline" && exchangeIndex > 0
-        ? "Brain listening · No current report from Service One."
-        : "Brain listening · Reports only.";
+    byId("route-status").textContent = exchangeIndex === 0
+      ? "CLI → Brain → Service One"
+      : outcome.value === "brain-offline"
+        ? "CLI → Brain unreachable"
+        : outcome.value === "offline"
+          ? "CLI → Brain · Service One offline"
+          : "CLI ↔ Brain ↔ Service One";
     advance.disabled = exchangeIndex === path.length - 1;
   }
   outcome.addEventListener("change", () => exchange(0));
@@ -272,21 +288,21 @@
   // Keep the cue times in sync with the narration. The page uses only bundled cue data.
   const cues = [
     [0, "Control Plane First"],
-    [26.806, "The brain is a read-only observer"],
-    [48.3, "Discover actions and state"],
-    [69.453, "How is Service One?"],
-    [86.061, "Request a live reload"],
-    [110.265, "OwO Control discovers actions", "watch-control"],
-    [130.372, "OwO Mux reconnects to a session", "watch-mux"],
-    [147.322, "OwO Macros routes a shortcut", "watch-macros"],
-    [163.12, "OwO Speak owns dictation", "watch-speak"],
-    [179.025, "OwO Harness verifies a change", "watch-harness"],
-    [198.641, "OwO Buddy adds an optional layer", "watch-buddy"],
-    [215.997, "OwO Hardware is planned", "watch-hardware"],
-    [233.501, "One edit, two windows"],
-    [251.667, "What if a window falls behind?"],
-    [269.108, "Prove control parity"],
-    [284.607, "Build the first slice"]
+    [21.878, "The brain routes both ways"],
+    [44.353, "Discover actions and state"],
+    [66.679, "How is Service One?"],
+    [82.883, "Request a live reload"],
+    [106.766, "OwO Control discovers actions", "watch-control"],
+    [127.172, "OwO Mux reconnects to a session", "watch-mux"],
+    [144.122, "OwO Macros routes a shortcut", "watch-macros"],
+    [159.92, "OwO Speak owns dictation", "watch-speak"],
+    [175.825, "OwO Harness verifies a change", "watch-harness"],
+    [195.441, "OwO Buddy adds an optional layer", "watch-buddy"],
+    [212.797, "OwO Hardware is planned", "watch-hardware"],
+    [230.301, "One edit, two windows"],
+    [248.467, "What if a window falls behind?"],
+    [265.908, "Prove control parity"],
+    [281.407, "Build the first slice"]
   ];
   const player = byId("player");
   function play() {
