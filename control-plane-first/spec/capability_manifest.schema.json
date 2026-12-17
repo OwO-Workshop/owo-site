@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://controlplane.example/schemas/v1/capability_manifest.schema.json",
+  "title": "Control Plane Service Capability Manifest",
+  "description": "Vendor-neutral JSON Schema Draft 2020-12 contract describing a registered Service's identity, protocol compatibility, typed commands, governance floor, surface projection hints, read-only state projections, observation events, out-of-band binary streams, live configuration schema, and isolated storage profile.",
+  "type": "object",
+  "required": [
+    "manifest_schema_version",
+    "service_id",
+    "service_version",
+    "protocol_min_version",
+    "commands",
+    "state_schemas",
+    "events",
+    "streams",
+    "settings_schema",
+    "storage"
+  ],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x-": {
+      "description": "Forward-compatible vendor or team extension properties preserved by decoders."
+    }
+  },
+  "properties": {
+    "manifest_schema_version": {
+      "$ref": "#/$defs/semver",
+      "description": "SemVer 2.0.0 version of this capability manifest schema (e.g., '1.0.0')."
+    },
+    "service_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 30,
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+      "description": "Immutable dot-namespaced logical service identifier (e.g., 'acme.billing', 'core.scheduler'). Underscores ('_') are strictly forbidden and maxLength is 30 so len(service_id) + 2 + len(method) <= 64 (with method maxLength 32), guaranteeing collision-free LLM-API-safe MCP tool names <service_id '.' -> '_'>__<method> matching ^[a-zA-Z0-9_-]{1,64}$."
+    },
+    "service_version": {
+      "$ref": "#/$defs/semver",
+      "description": "SemVer 2.0.0 version of the Service binary/container."
+    },
+    "protocol_min_version": {
+      "$ref": "#/$defs/semver",
+      "description": "Minimum Nerves control-plane protocol SemVer required by this Service."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "Concise human- and agent-readable summary of what this Service owns."
+    },
+    "commands": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Canonical executable commands exposed identically across UI, CLI, MCP, and Automation via the Brain.",
+      "items": {
+        "$ref": "#/$defs/command"
+      }
+    },
+    "state_schemas": {
+      "type": "object",
+      "description": "Map of state_key -> JSON Schema describing immutable read-only projections published exclusively by this Service via PublishState.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/jsonSchemaObject"
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "Passive observation events emitted by this Service (never direct write side-effects).",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "streams": {
+      "type": "array",
+      "description": "Out-of-band binary data-plane streams brokered via OpenStream (0% Brain CPU on bulk bytes).",
+      "items": {
+        "$ref": "#/$defs/stream"
+      }
+    },
+    "settings_schema": {
+      "$ref": "#/$defs/jsonSchemaObject",
+      "description": "JSON Schema describing this Service's live configuration document managed in brain_control. Secret fields MUST declare format: 'secret-ref' and never hold plaintext secrets."
+    },
+    "storage": {
+      "$ref": "#/$defs/storageProfile"
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "jsonSchemaObject": {
+      "type": "object",
+      "description": "Embedded JSON Schema Draft 2020-12 object defining payload, output, state, or settings shape.",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": ["object", "array", "string", "integer", "number", "boolean", "null"]
+        }
+      },
+      "additionalProperties": true
+    },
+    "deprecationNotice": {
+      "type": "object",
+      "required": ["since_version", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "since_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "replacement_method": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+          "description": "Replacement command method within the same service_id. Capped at 32 characters so len(service_id) + 2 + len(method) <= 64 guarantees collision-free LLM-API-safe MCP names <service_id '.' -> '_'>__<method>."
+        },
+        "sunset_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "description": "Baseline per-command risk and policy floor ingested into brain_control.command_policies. Admins may ratchet overrides stricter centrally; manifests can never downgrade an override.",
+      "required": [
+        "risk_tier",
+        "reversibility",
+        "required_scopes",
+        "default_approval",
+        "data_classification"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "risk_tier": {
+          "enum": ["READ_ONLY", "LOW_MUTATION", "HIGH_MUTATION", "DESTRUCTIVE_ADMIN"]
+        },
+        "reversibility": {
+          "enum": ["REVERSIBLE", "COMPENSATABLE", "IRREVERSIBLE"]
+        },
+        "required_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._:-]*$"
+          }
+        },
+        "default_approval": {
+          "enum": ["NONE", "STEP_UP_HUMAN", "DUAL_APPROVAL"]
+        },
+        "data_classification": {
+          "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
+        }
+      }
+    },
+    "surfaceHints": {
+      "type": "object",
+      "description": "Optional per-surface ergonomic presentation hints. Presentation adapts per Surface; execution semantics, validation, policy, and audit remain strictly canonical in the Brain.",
+      "additionalProperties": false,
+      "properties": {
+        "ui": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "section": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "widget": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "advanced": { "type": "boolean" },
+            "confirm_copy": { "type": "string", "minLength": 1, "maxLength": 256 }
+          }
+        },
+        "cli": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "subcommand": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+            "aliases": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+            },
+            "stdin_field": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "examples": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+            }
+          }
+        },
+        "mcp": {
+          "type": "object",
+          "description": "MCP UX hints only. Per the MCP specification, annotations are untrusted hints and NEVER substitute for deterministic Brain authorization.",
+          "additionalProperties": false,
+          "properties": {
+            "tool_summary": { "type": "string", "minLength": 1, "maxLength": 160 },
+            "category": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+            "read_only_hint": { "type": "boolean" },
+            "destructive_hint": { "type": "boolean" },
+            "idempotent_hint": { "type": "boolean" },
+            "open_world_hint": { "type": "boolean" },
+            "elicitation_mode": {
+              "enum": ["NONE", "INTERACTIVE_CONFIRM", "URL_OUT_OF_BAND"]
+            }
+          }
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": [
+        "method",
+        "description",
+        "input_schema",
+        "output_schema",
+        "idempotent",
+        "since_version",
+        "governance"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "method": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+          "description": "Command verb unique within this service_id (canonical command_id = <service_id>.<method>). Single underscores only (no '__') and maxLength 32 so len(service_id) + 2 + len(method) <= 64 guarantees collision-free LLM-API-safe MCP names <service_id '.' -> '_'>__<method>."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Concise command description capped at 256 characters to protect agent context budgets."
+        },
+        "input_schema": {
+          "$ref": "#/$defs/jsonSchemaObject"
+        },
+        "output_schema": {
+          "$ref": "#/$defs/jsonSchemaObject"
+        },
+        "idempotent": {
+          "type": "boolean",
+          "description": "Whether repeating the call with the same idempotency_key and canonical input digest safely yields one effect."
+        },
+        "since_version": {
+          "$ref": "#/$defs/semver",
+          "description": "Service SemVer version that introduced this command."
+        },
+        "deprecated": {
+          "description": "False/omitted when active; true or structured deprecationNotice when scheduled for removal.",
+          "oneOf": [
+            { "type": "boolean" },
+            { "$ref": "#/$defs/deprecationNotice" }
+          ]
+        },
+        "governance": {
+          "$ref": "#/$defs/governance"
+        },
+        "surface_hints": {
+          "$ref": "#/$defs/surfaceHints"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["event_name", "description", "payload_schema", "since_version"],
+      "additionalProperties": false,
+      "properties": {
+        "event_name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]*$",
+          "maxLength": 64
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "payload_schema": {
+          "$ref": "#/$defs/jsonSchemaObject"
+        },
+        "since_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "observation_only": {
+          "type": "boolean",
+          "const": true,
+          "description": "Events are strictly read-only observations; mutations occur only through audited Invoke/ConfigSet."
+        }
+      }
+    },
+    "stream": {
+      "type": "object",
+      "required": [
+        "stream_kind",
+        "description",
+        "direction",
+        "allowed_transports",
+        "params_schema",
+        "governance"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stream_kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9._-]*$",
+          "maxLength": 64
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "direction": {
+          "enum": ["client_to_service", "service_to_client", "bidi"]
+        },
+        "allowed_transports": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "uds_fd_socket",
+              "uds_fd_shm",
+              "uds_fd_blob",
+              "mtls_quic",
+              "mtls_grpc_data"
+            ]
+          }
+        },
+        "params_schema": {
+          "$ref": "#/$defs/jsonSchemaObject"
+        },
+        "governance": {
+          "$ref": "#/$defs/governance"
+        }
+      }
+    },
+    "storageProfile": {
+      "type": "object",
+      "description": "Declares this Service's isolated per-service persistence profile and offline Last-Known-Good (LKG) support.",
+      "required": [
+        "isolation_mode",
+        "engine_family",
+        "schema_version",
+        "supports_offline_lkg_cache"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "isolation_mode": {
+          "enum": [
+            "DEDICATED_DATABASE",
+            "DEDICATED_SCHEMA",
+            "DEDICATED_SQLITE_WAL",
+            "STATELESS"
+          ]
+        },
+        "engine_family": {
+          "enum": ["POSTGRESQL", "SQLITE_WAL", "CLICKHOUSE", "NONE"],
+          "description": "Use POSTGRESQL or SQLITE_WAL for OLTP/CAS workloads; CLICKHOUSE strictly for append-only analytical/telemetry stores (or single-writer versioned discipline)."
+        },
+        "schema_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "supports_offline_lkg_cache": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

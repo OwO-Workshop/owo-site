@@ -1,0 +1,309 @@
+{
+  "manifest_schema_version": "1.0.0",
+  "service_id": "acme.billing",
+  "service_version": "2.4.0",
+  "protocol_min_version": "1.1.0",
+  "description": "Tenant invoicing, idempotent credit-note issuance, ledger state projections, and audited tenant purge operations.",
+  "commands": [
+    {
+      "method": "get_invoice",
+      "description": "Fetch a single invoice record and line-item summary by tenant and invoice ID.",
+      "idempotent": true,
+      "since_version": "1.0.0",
+      "deprecated": false,
+      "input_schema": {
+        "type": "object",
+        "required": ["tenant_id", "invoice_id"],
+        "additionalProperties": false,
+        "properties": {
+          "tenant_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "invoice_id": { "type": "string", "pattern": "^inv_[a-zA-Z0-9]+$" }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["invoice_id", "tenant_id", "status", "total_cents", "currency"],
+        "additionalProperties": false,
+        "properties": {
+          "invoice_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "status": { "enum": ["DRAFT", "OPEN", "PAID", "VOID"] },
+          "total_cents": { "type": "integer", "minimum": 0 },
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+        }
+      },
+      "governance": {
+        "risk_tier": "READ_ONLY",
+        "reversibility": "REVERSIBLE",
+        "required_scopes": ["billing:invoices:read"],
+        "default_approval": "NONE",
+        "data_classification": "CONFIDENTIAL"
+      },
+      "surface_hints": {
+        "ui": {
+          "section": "Invoices",
+          "label": "Inspect Invoice",
+          "widget": "detail-drawer",
+          "advanced": false
+        },
+        "cli": {
+          "subcommand": "get-invoice",
+          "aliases": ["show-invoice"],
+          "examples": [
+            "ctl acme.billing get-invoice --tenant-id tnt_42 --invoice-id inv_991 --json"
+          ]
+        },
+        "mcp": {
+          "tool_summary": "Read an invoice and total amount in integer minor currency units.",
+          "category": "billing-read",
+          "read_only_hint": true,
+          "destructive_hint": false,
+          "idempotent_hint": true,
+          "open_world_hint": false,
+          "elicitation_mode": "NONE"
+        }
+      }
+    },
+    {
+      "method": "create_credit_note",
+      "description": "Issue an idempotent credit note against an open or paid invoice using integer minor units.",
+      "idempotent": true,
+      "since_version": "2.1.0",
+      "deprecated": false,
+      "input_schema": {
+        "type": "object",
+        "required": ["tenant_id", "invoice_id", "amount_cents", "currency", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "tenant_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "invoice_id": { "type": "string", "pattern": "^inv_[a-zA-Z0-9]+$" },
+          "amount_cents": { "type": "integer", "minimum": 1, "maximum": 100000000 },
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+          "reason": { "type": "string", "minLength": 3, "maxLength": 240 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["credit_note_id", "invoice_id", "applied_cents", "ledger_revision"],
+        "additionalProperties": false,
+        "properties": {
+          "credit_note_id": { "type": "string" },
+          "invoice_id": { "type": "string" },
+          "applied_cents": { "type": "integer", "minimum": 1 },
+          "ledger_revision": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "governance": {
+        "risk_tier": "LOW_MUTATION",
+        "reversibility": "COMPENSATABLE",
+        "required_scopes": ["billing:credits:write"],
+        "default_approval": "NONE",
+        "data_classification": "CONFIDENTIAL"
+      },
+      "surface_hints": {
+        "ui": {
+          "section": "Credits",
+          "label": "Issue Credit Note",
+          "widget": "credit-form",
+          "advanced": false
+        },
+        "cli": {
+          "subcommand": "create-credit",
+          "aliases": ["credit"],
+          "examples": [
+            "ctl acme.billing create-credit --tenant-id tnt_42 --invoice-id inv_991 --amount-cents 2500 --currency USD --reason 'SLA credit' --json"
+          ]
+        },
+        "mcp": {
+          "tool_summary": "Issue an idempotent credit note (integer cents) against an invoice.",
+          "category": "billing-write",
+          "read_only_hint": false,
+          "destructive_hint": false,
+          "idempotent_hint": true,
+          "open_world_hint": false,
+          "elicitation_mode": "NONE"
+        }
+      }
+    },
+    {
+      "method": "purge_tenant_ledger",
+      "description": "Irreversibly erase a closed tenant's billing ledger and archive tombstones after compliance hold expiry.",
+      "idempotent": true,
+      "since_version": "2.4.0",
+      "deprecated": false,
+      "input_schema": {
+        "type": "object",
+        "required": ["tenant_id", "compliance_ticket_ref", "confirm_tenant_id"],
+        "additionalProperties": false,
+        "properties": {
+          "tenant_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "compliance_ticket_ref": { "type": "string", "pattern": "^COMP-[0-9]+$" },
+          "confirm_tenant_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["tenant_id", "purged_records", "tombstone_sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "purged_records": { "type": "integer", "minimum": 0 },
+          "tombstone_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      },
+      "governance": {
+        "risk_tier": "DESTRUCTIVE_ADMIN",
+        "reversibility": "IRREVERSIBLE",
+        "required_scopes": ["billing:tenants:purge"],
+        "default_approval": "STEP_UP_HUMAN",
+        "data_classification": "RESTRICTED"
+      },
+      "surface_hints": {
+        "ui": {
+          "section": "Compliance",
+          "label": "Purge Tenant Ledger",
+          "widget": "danger-confirm-modal",
+          "advanced": true,
+          "confirm_copy": "This permanently erases the tenant's billing ledger and cannot be undone."
+        },
+        "cli": {
+          "subcommand": "purge-tenant",
+          "examples": [
+            "ctl acme.billing purge-tenant --tenant-id tnt_42 --compliance-ticket-ref COMP-812 --confirm-tenant-id tnt_42 --approval-token-stdin"
+          ]
+        },
+        "mcp": {
+          "tool_summary": "Irreversibly purge a closed tenant ledger (requires out-of-band human step-up approval).",
+          "category": "billing-admin",
+          "read_only_hint": false,
+          "destructive_hint": true,
+          "idempotent_hint": true,
+          "open_world_hint": false,
+          "elicitation_mode": "URL_OUT_OF_BAND"
+        }
+      }
+    },
+    {
+      "method": "list_invoices_v1",
+      "description": "Legacy offset-paginated invoice listing kept online for non-halting client compatibility.",
+      "idempotent": true,
+      "since_version": "1.0.0",
+      "deprecated": {
+        "since_version": "2.0.0",
+        "replacement_method": "get_invoice",
+        "sunset_version": "3.0.0",
+        "reason": "Replaced by cursor-paginated queries and direct get_invoice lookups."
+      },
+      "input_schema": {
+        "type": "object",
+        "required": ["tenant_id"],
+        "additionalProperties": false,
+        "properties": {
+          "tenant_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["invoice_ids"],
+        "additionalProperties": false,
+        "properties": {
+          "invoice_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "governance": {
+        "risk_tier": "READ_ONLY",
+        "reversibility": "REVERSIBLE",
+        "required_scopes": ["billing:invoices:read"],
+        "default_approval": "NONE",
+        "data_classification": "CONFIDENTIAL"
+      }
+    }
+  ],
+  "state_schemas": {
+    "ledger_summary": {
+      "type": "object",
+      "required": ["open_invoice_count", "pending_credit_cents", "last_settled_at"],
+      "additionalProperties": false,
+      "properties": {
+        "open_invoice_count": { "type": "integer", "minimum": 0 },
+        "pending_credit_cents": { "type": "integer", "minimum": 0 },
+        "last_settled_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "events": [
+    {
+      "event_name": "invoice.settled",
+      "description": "Read-only observation emitted after an invoice reaches PAID status.",
+      "since_version": "1.2.0",
+      "observation_only": true,
+      "payload_schema": {
+        "type": "object",
+        "required": ["tenant_id", "invoice_id", "settled_cents", "currency"],
+        "additionalProperties": false,
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "invoice_id": { "type": "string" },
+          "settled_cents": { "type": "integer", "minimum": 0 },
+          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+        }
+      }
+    }
+  ],
+  "streams": [
+    {
+      "stream_kind": "ledger.export",
+      "description": "Out-of-band bulk NDJSON ledger export bypassing the Brain control frame ceiling.",
+      "direction": "service_to_client",
+      "allowed_transports": ["uds_fd_blob", "mtls_grpc_data"],
+      "params_schema": {
+        "type": "object",
+        "required": ["tenant_id", "fiscal_year"],
+        "additionalProperties": false,
+        "properties": {
+          "tenant_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "fiscal_year": { "type": "integer", "minimum": 2020, "maximum": 2100 }
+        }
+      },
+      "governance": {
+        "risk_tier": "READ_ONLY",
+        "reversibility": "REVERSIBLE",
+        "required_scopes": ["billing:exports:read"],
+        "default_approval": "NONE",
+        "data_classification": "CONFIDENTIAL"
+      }
+    }
+  ],
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "auto_settle_enabled": {
+        "type": "boolean",
+        "default": true
+      },
+      "settlement_grace_hours": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 720,
+        "default": 48
+      },
+      "gateway_api_key_ref": {
+        "type": "string",
+        "format": "secret-ref",
+        "pattern": "^(vault|kms|keychain|k8s-secret)://.+",
+        "description": "External secret reference resolved only inside acme.billing memory; raw secrets are rejected fail-closed."
+      }
+    }
+  },
+  "storage": {
+    "isolation_mode": "DEDICATED_DATABASE",
+    "engine_family": "POSTGRESQL",
+    "schema_version": 14,
+    "supports_offline_lkg_cache": true
+  }
+}

@@ -6,312 +6,420 @@ import vm from "node:vm";
 const page = new URL("../control-plane-first/", import.meta.url);
 const file = name => fs.readFileSync(new URL(name, page));
 const read = name => file(name).toString("utf8");
+const exists = name => fs.existsSync(new URL(name, page));
 
-test("field guide respects same-origin CSP and ships its accessible supporting files", () => {
+const REQUIRED_ASSETS = [
+  "guide.css",
+  "guide.js",
+  "WHITEPAPER.md",
+  "spec/control_plane.proto",
+  "spec/capability_manifest.schema.json",
+  "spec/example_service_manifest.json",
+  "spec/adoption-templates.md",
+  "video/multimodal_agentic_software_walkthrough.mp4",
+  "video/multimodal_agentic_software_walkthrough.vtt",
+  "video/poster.jpg",
+  "video/multimodal_agentic_software_video.py",
+];
+
+const LEGACY_ASSETS = [
+  "control_plane_first.mp4",
+  "control_plane_first.vtt",
+  "poster.jpg",
+  "transcript.txt",
+  "implementation.md",
+];
+
+test("white paper respects strict same-origin CSP and ships all supporting files", () => {
   const html = read("index.html");
-  assert.match(html, /Control Plane First/i);
-  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
-  for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) {
-    assert.ok(ids.has(anchor), "Missing guide target #" + anchor);
-  }
-  assert.match(html, /<script\b[^>]*src="\/control-plane-first\/guide.js"/);
-  assert.match(html, /href="\/control-plane-first\/guide.css"/);
+  const css = read("guide.css");
+  const js = read("guide.js");
+
+  assert.match(html, /<title>How to Design Multimodal Software with and for Agents<\/title>/);
+  assert.match(html, /<link\b[^>]*rel="stylesheet"[^>]*href="\/control-plane-first\/guide\.css"/);
+  assert.match(html, /<script\b[^>]*defer[^>]*src="\/control-plane-first\/guide\.js"/);
+
+  // Strict same-origin CSP: no inline <style>, no inline <script>, no style=/on*=, no remote src=
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|<style\b|\s(?:style|on\w+)\s*=|\ssrc="(?:https?:)?\/\//i);
-  assert.doesNotMatch(read("guide.css"), /@import|url\(\s*['"]?(?:https?:)?\/\//i);
-  assert.doesNotMatch(read("guide.js"), /\b(fetch|WebSocket|XMLHttpRequest|sendBeacon|localStorage)\b/);
-  for (const name of ["implementation.md", "transcript.txt", "control_plane_first.vtt", "control_plane_first.mp4", "poster.jpg"]) {
-    assert.ok(html.includes('"/control-plane-first/' + name + '"'), name);
-    assert.ok(file(name).length > 500, name);
+  assert.doesNotMatch(css, /@import|url\(\s*['"]?(?:https?:)?\/\//i);
+  assert.doesNotMatch(js, /\b(fetch|WebSocket|XMLHttpRequest|sendBeacon|localStorage)\b/);
+  assert.doesNotMatch(js, /https?:\/\//i);
+
+  // Required root-relative assets exist, are non-empty, and are referenced in index.html
+  for (const name of REQUIRED_ASSETS) {
+    assert.ok(html.includes(`"/control-plane-first/${name}"`), `Missing asset link: ${name}`);
+    assert.ok(file(name).length > 500, `Asset unexpectedly small: ${name}`);
   }
-  assert.match(read("control_plane_first.vtt"), /^WEBVTT/);
-  assert.equal(file("control_plane_first.mp4").subarray(4, 8).toString(), "ftyp");
-  assert.match(html, /<video\b[^>]*controls/);
-  assert.match(html, /<track\b[^>]*kind="captions"/);
-  assert.match(read("implementation.md"), /config\.patch/);
+
+  // Legacy field-guide media/brief assets are removed so dead files are not deployed
+  for (const oldName of LEGACY_ASSETS) {
+    assert.equal(exists(oldName), false, `Obsolete legacy file still present: ${oldName}`);
+  }
+
+  // Video, captions, and poster integrity
+  const mp4 = file("video/multimodal_agentic_software_walkthrough.mp4");
+  assert.equal(mp4.subarray(4, 8).toString(), "ftyp", "MP4 must begin with ftyp box");
+
+  const vtt = read("video/multimodal_agentic_software_walkthrough.vtt");
+  assert.match(vtt, /^WEBVTT/);
+  assert.equal([...vtt.matchAll(/-->/g)].length, 40, "WebVTT captions must contain 40 cues");
+
+  const poster = file("video/poster.jpg");
+  assert.equal(poster[0], 0xff, "poster.jpg must start with JPEG SOI byte 0xFF");
+  assert.equal(poster[1], 0xd8, "poster.jpg must start with JPEG SOI byte 0xD8");
+
+  assert.match(html, /<video\b[^>]*id="explainer-player"[^>]*controls/);
+  assert.match(html, /<track\b[^>]*kind="captions"[^>]*src="\/control-plane-first\/video\/multimodal_agentic_software_walkthrough\.vtt"/);
 });
 
-test("both control-design paths serve the existing guide and preserve local fragment links", () => {
+test("both control-design paths serve the white paper, resolve all assets, and preserve fragment links", () => {
   const { hosting } = JSON.parse(read("../firebase.json"));
   const html = read("index.html");
   const canonical = "https://owoworkshop.dev/control-design";
-  assert.ok(html.includes('<link rel="canonical" href="' + canonical + '">'));
-  assert.doesNotMatch(html, /<base\b/);
+
+  assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`));
+  assert.doesNotMatch(html, /<base\b/i);
+
   for (const source of ["/control-design", "/control-design/"]) {
-    assert.ok(hosting.rewrites.some(rule =>
-      rule.source === source && rule.destination === "/control-plane-first/index.html"));
+    assert.ok(
+      hosting.rewrites.some(
+        rule => rule.source === source && rule.destination === "/control-plane-first/index.html"
+      ),
+      `Missing firebase rewrite for ${source}`
+    );
   }
-  for (const url of [canonical, canonical + "/", "https://owoworkshop.dev/control-plane-first/"]) {
+
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
+  for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(ids.has(anchor), `Missing white paper anchor target #${anchor}`);
+  }
+
+  for (const url of [canonical, `${canonical}/`, "https://owoworkshop.dev/control-plane-first/"]) {
     for (const [, path] of html.matchAll(/(?:src|href|poster)="([^"]+)"/g)) {
-      if (path.startsWith("#")) assert.equal(new URL(path, url).href, url + path);
-      else if (!/^(?:https:|data:)/.test(path)) {
-        assert.ok(path.startsWith("/control-plane-first/"), path);
-        assert.ok(file(path.slice("/control-plane-first/".length)).length > 0);
+      if (path.startsWith("#")) {
+        assert.equal(new URL(path, url).href, url + path);
+      } else if (!/^(?:https:|data:)/.test(path)) {
+        assert.ok(path.startsWith("/control-plane-first/"), `Non root-relative local path: ${path}`);
+        assert.ok(file(path.slice("/control-plane-first/".length)).length > 0, `Missing file for ${path}`);
       }
     }
   }
 });
 
-function guide() {
-  const make = () => ({
-    children: [], attrs: {}, listeners: {},
-    addEventListener(name, handler) { this.listeners[name] = handler; },
-    replaceChildren(...children) { this.children = children; },
-    append(...children) { this.children.push(...children); },
-    setAttribute(name, value) { this.attrs[name] = value; },
-    removeAttribute(name) { delete this.attrs[name]; },
-    trigger(name) { return this.listeners[name](); }
-  });
-  const nodes = Object.fromEntries([...read("index.html").matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, make()]));
-  nodes.scenario.value = "apply";
-  nodes.outcome.value = "apply";
-  Object.assign(nodes.player, { currentTime: 0, scrollIntoView() { this.visible = true; }, play() { this.played = true; return Promise.resolve(); } });
-  vm.runInNewContext(read("guide.js"), { document: { getElementById: id => nodes[id], createElement: make } });
-  return nodes;
+test("generic-first discipline, 12 sections + References, 10 FigJam SVGs, zero em/en-dashes, zero local paths", () => {
+  const html = read("index.html");
+  const css = read("guide.css");
+  const js = read("guide.js");
+  const vtt = read("video/multimodal_agentic_software_walkthrough.vtt");
+
+  // Generic-first: zero OwO product names before #sec-12, zero OwO brand inside <main> before #sec-12
+  const sec12Idx = html.search(/<section\b[^>]*\bid="sec-12"/);
+  assert.ok(sec12Idx > 0, "Missing #sec-12 worked case study section");
+  const beforeSec12 = html.slice(0, sec12Idx);
+  const sec12AndAfter = html.slice(sec12Idx);
+
+  assert.doesNotMatch(beforeSec12, /\b(?:OwO\s+(?:Mux|Speak|Macros|Harness|Core|Buddy)|owo-mux|owo-speak|owo-macros|owod)\b/i);
+  const mainIdx = beforeSec12.search(/<main\b/);
+  assert.ok(mainIdx > 0, "Missing <main> element");
+  assert.doesNotMatch(beforeSec12.slice(mainIdx), /\bOwO\b/i, "Body text before #sec-12 must stay vendor-neutral");
+
+  // Worked OwO v2 case study present in #sec-12
+  for (const term of ["OwO Mux", "owo-speak", "Speak", "owo-macros", "owod", "OwO Harness"]) {
+    assert.ok(sec12AndAfter.includes(term), `Missing OwO v2 case study term in #sec-12: ${term}`);
+  }
+
+  // All 12 numbered paper sections plus References carry an <h2>
+  for (let n = 1; n <= 12; n++) {
+    const secRe = new RegExp(`<section\\b[^>]*\\bid="sec-${n}"[^>]*>[\\s\\S]*?<h2>[^<]+<\\/h2>`);
+    assert.match(html, secRe, `Missing section #sec-${n} with <h2>`);
+  }
+  assert.match(html, /<section\b[^>]*\bid="references"[^>]*>[\s\S]*?<h2>References and Primary Sources<\/h2>/);
+
+  // Exactly 10 bespoke FigJam inline <svg> architectural diagrams (role="img") with valid titles & descriptions
+  const figjamSvgs = [...html.matchAll(/<svg\b[^>]*role="img"[^>]*>[\s\S]*?<\/svg>/g)].map(m => m[0]);
+  assert.equal(figjamSvgs.length, 10, `Expected 10 FigJam SVGs, got ${figjamSvgs.length}`);
+  for (const [i, svg] of figjamSvgs.entries()) {
+    assert.match(svg, /\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"/, `Diagram ${i + 1} missing xmlns`);
+    assert.match(svg, /\bviewBox="0 0 \d+ \d+"/, `Diagram ${i + 1} missing viewBox`);
+    const labelMatch = svg.match(/\baria-labelledby="(d\d+-title) (d\d+-desc)"/);
+    assert.ok(labelMatch, `Diagram ${i + 1} missing aria-labelledby`);
+    assert.ok(svg.includes(`<title id="${labelMatch[1]}">`), `Diagram ${i + 1} missing <title id="${labelMatch[1]}">`);
+    assert.ok(svg.includes(`<desc id="${labelMatch[2]}">`), `Diagram ${i + 1} missing <desc id="${labelMatch[2]}">`);
+    assert.doesNotMatch(svg, /\sstyle=/i, `Diagram ${i + 1} must not contain inline style=`);
+  }
+
+  // Zero em-dashes or en-dashes in HTML, CSS, JS, or VTT
+  for (const [label, content] of [["index.html", html], ["guide.css", css], ["guide.js", js], ["vtt", vtt]]) {
+    assert.doesNotMatch(content, /[\u2013\u2014]/, `Found em/en-dash in ${label}`);
+  }
+  assert.doesNotMatch(html, /&[mn]dash;/i, "Found HTML em/en-dash entity in index.html");
+
+  // Zero leaked local /Users/ paths across published text artifacts
+  for (const name of ["index.html", "guide.css", "guide.js", "WHITEPAPER.md", ...REQUIRED_ASSETS.filter(a => !a.endsWith(".mp4") && !a.endsWith(".jpg"))]) {
+    assert.doesNotMatch(read(name), /\/Users\//, `Found leaked local path in ${name}`);
+  }
+});
+
+function createClassList(initial = []) {
+  const set = new Set(initial);
+  return {
+    add(...names) { for (const n of names) set.add(n); },
+    remove(...names) { for (const n of names) set.delete(n); },
+    contains(name) { return set.has(name); },
+    toggle(name, force) {
+      if (force === undefined) {
+        if (set.has(name)) { set.delete(name); return false; }
+        set.add(name); return true;
+      }
+      if (force) { set.add(name); return true; }
+      set.delete(name); return false;
+    },
+  };
 }
 
-test("the guide explains the pattern first and uses OwO as its only worked example", () => {
-  const html = read("index.html");
-  const [architecture, example] = html.split('<section id="owo"');
-  assert.match(architecture, /Separate services by responsibility/);
-  assert.doesNotMatch(architecture, /OwO (Speak|Mux|Macros)/);
-  assert.match(example, /dictation_toggle/);
-  for (const name of ["index.html", "guide.js", "implementation.md", "transcript.txt", "control_plane_first.vtt"]) {
-    const content = read(name);
-    assert.doesNotMatch(content, /\b(blockchain|solana|svm|evm|indexers?|rpc|bot|batch_size)\b/i, name);
-    if (name !== "guide.js") {
-      for (const service of ["Mux", "Macros", "Speak"]) assert.ok(content.includes(service), name + " missing " + service);
-    }
-  }
-});
-
-test("Control is the protocol, the Brain is the endpoint and services own actions", () => {
-  const html = read("index.html");
-  for (const name of ["index.html", "implementation.md", "transcript.txt", "control_plane_first.vtt", "guide.js"]) {
-    const text = read(name);
-    assert.doesNotMatch(text, /sentinel|observer|automatic(?:ally)? (?:restart|recover)|client.+directly to (?:the |each )?service/i, name);
-    assert.match(text, /Brain/i);
-  }
-  assert.match(html, /single endpoint/);
-  assert.match(html, /Service One needs Service Two.*Brain/);
-  for (const term of ["owo-ctl", "owod", "owo --discover mux", "owo --state mux", "owo_discover", "owo_state"]) {
-    assert.ok(html.includes(term), term);
-  }
-});
-
-test("the diagram shows both directions and replays without a perpetual motion loop", () => {
-  const g = guide();
-  const html = read("index.html");
-  assert.match(html, /<title id="title">.*CLI.*Brain.*Service One/);
-  assert.equal([...html.matchAll(/class="signal /g)].length, 4);
-  assert.match(read("guide.css"), /prefers-reduced-motion:reduce.*signal/);
-  let plays = 0;
-  g.journey.getAnimations = () => [{ cancel() {}, play() { plays++; } }];
-  g.replay.trigger("click");
-  g.replay.trigger("click");
-  assert.equal(plays, 2);
-});
-
-test("an unreachable Brain blocks all new requests while a service outage is scoped", () => {
-  const g = guide();
-  for (const mode of ["brain-offline", "offline"]) {
-    g.outcome.value = mode;
-    g.outcome.trigger("change");
-    g.advance.trigger("click");
-    assert.equal(g.advance.disabled, true);
-    assert.equal(g.stored.textContent, "—");
-    assert.equal(g.running.textContent, "—");
-    assert.equal(g.condition.textContent, "Unknown");
-    if (mode === "brain-offline") assert.match(g.reply.textContent, /Brain is unreachable.*No new calls/);
-    else assert.match(g.reply.textContent, /Service One is unavailable.*Service Two/);
-  }
-});
-
-test("a client discovers typed actions, validates calls and refreshes state and membership", () => {
-  const g = guide();
-  const request = () => JSON.parse(g["request-json"].textContent);
-  const response = () => JSON.parse(g["response-json"].textContent);
-  const input = () => g.parameters.children[0].children.at(-1);
-  const choose = (node, value) => { node.value = value; node.trigger("change"); };
-  g.discover.trigger("click");
-  assert.equal(request().method, "service.discover");
-  assert.equal(g.service.children.length, 2);
-  assert.deepEqual(response().result.services.map(entry => entry.service), ["service-two", "service-one"]);
-  assert.equal(response().result.services[0].actions[0].action, "preview");
-  assert.equal(g.service.value, "service-two");
-  assert.equal(g.action.value, "preview");
-  assert.equal(input().type, "number");
-  g.invoke.trigger("click");
-  assert.equal(request().version, 1);
-  assert.equal(request().method, "service.call");
-  assert.equal(request().params.arguments.limit, 3);
-  assert.equal(response().id, request().id);
-  assert.deepEqual(response().result.items, ["A", "B", "C"]);
-  for (const invalid of ["", "2.5", "abc", "0", "11"]) {
-    input().value = invalid;
-    g.invoke.trigger("click");
-    assert.equal(response().ok, false);
-    assert.match(response().error.message, /integer/);
-  }
-  g["read-state"].trigger("click");
-  assert.equal(request().method, "state.get");
-  assert.equal(response().result.state.available, 8);
-  assert.equal(response().result.heartbeat_age_ms, 2000);
-  assert.equal(response().result.stale, false);
-  g.membership.trigger("click");
-  assert.equal(request().method, "service.discover");
-  assert.equal(g.service.children.length, 1);
-  assert.equal(g.service.value, "service-one");
-  assert.deepEqual(response().result.services.map(entry => entry.service), ["service-one"]);
-  assert.match(g.registry.textContent, /registry.changed/);
-  choose(g.action, "reload_config");
-  input().value = "42";
-  g.invoke.trigger("click");
-  assert.equal(request().params.catalog_revision, 8);
-  assert.equal(response().result.applied_revision, 42);
-  g["read-state"].trigger("click");
-  assert.equal(response().result.state.applied_revision, 42);
-  assert.equal(response().result.state.log_level, "detailed");
-  g.membership.trigger("click");
-  assert.equal(g.service.children.length, 2);
-  choose(g.service, "service-two");
-  assert.equal(g.action.value, "preview");
-  assert.equal(input().value, "3");
-});
-
-test("Service One replies through the Brain and distinguishes a saved edit from reload", () => {
-  const g = guide();
-  for (const outcome of ["apply", "refuse", "offline"]) {
-    g.outcome.value = outcome;
-    g.outcome.trigger("change");
-    assert.equal(g.stored.textContent, "—");
-    g.advance.trigger("click");
-    if (outcome === "offline") {
-      assert.equal(g.advance.disabled, true);
-      assert.equal(g.stored.textContent, "—");
-      assert.equal(g.running.textContent, "—");
-      assert.match(g.reply.textContent, /unavailable/i);
-      continue;
-    }
-    assert.equal(g.stored.textContent, "r41");
-    assert.equal(g.running.textContent, "r41");
-    assert.match(g.reply.textContent, /running.*2 seconds/i);
-    assert.match(g.reply.textContent, /log_level/);
-    g.advance.trigger("click");
-    assert.equal(g.stored.textContent, "r42");
-    assert.equal(g.running.textContent, "r41");
-    g.advance.trigger("click");
-    assert.equal(g.running.textContent, "r41");
-    assert.match(g.reply.textContent, /pending/i);
-    g.advance.trigger("click");
-    assert.equal(g.advance.disabled, true);
-    assert.equal(g.running.textContent, outcome === "apply" ? "r42" : "r41");
-    assert.match(g.reply.textContent, outcome === "apply" ? /applied/i : /refused/i);
-    g.restart.trigger("click");
-    assert.equal(g.stored.textContent, "—");
-    assert.equal(g.advance.disabled, false);
-  }
-});
-
-test("stored mode and both subscribers advance independently, including retries and disconnects", () => {
-  const g = guide();
-  const snapshot = () => [g.desired, g.mux, g.speak].map(el => el.textContent).join("/");
-  const before = "r41/r41/r41";
-  const saved = "r42/r41/r41";
-  const partial = "r42/r42/r41";
-  const done = "r42/r42/r42";
-  const paths = {
-    apply: [saved, partial, done],
-    delay: [saved, partial, partial, done],
-    reject: [saved, partial, partial],
-    disconnect: [saved, partial, partial, done],
-    conflict: [before],
-    noop: [saved, partial, done, done]
+function makeEl(attrs = {}, textContent = "", classes = []) {
+  const listeners = new Map();
+  const attrMap = { ...attrs };
+  return {
+    id: attrs.id ?? "",
+    attrs: attrMap,
+    textContent,
+    innerHTML: "",
+    checked: false,
+    style: {},
+    classList: createClassList(classes),
+    getAttribute(k) { return k in attrMap ? String(attrMap[k]) : null; },
+    setAttribute(k, v) { attrMap[k] = String(v); },
+    addEventListener(evt, fn) {
+      if (!listeners.has(evt)) listeners.set(evt, []);
+      listeners.get(evt).push(fn);
+    },
+    trigger(evt) {
+      for (const fn of listeners.get(evt) ?? []) fn();
+    },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    closest() { return null; },
   };
-  for (const [name, expected] of Object.entries(paths)) {
-    g.scenario.value = name;
-    g.scenario.trigger("change");
-    assert.equal(snapshot(), before);
-    for (const [index, state] of expected.entries()) {
-      assert.equal(g.next.disabled, false);
-      g.next.trigger("click");
-      assert.equal(snapshot(), state, name);
-      assert.equal(g.health.textContent, name === "disconnect" && index === 1 ? "Stale" : "Fresh");
-      assert.equal(g.muxMode.textContent, [partial, done].includes(state) ? "Fun" : "Boring");
-      assert.equal(g.speakMode.textContent, state === done ? "Fun" : "Boring");
-    }
-    if (name === "reject") assert.match(g.phase.textContent, /reject/i);
-    if (name === "noop") assert.match(g.detail.textContent, /no .*broadcast/i);
-    assert.equal(g.next.disabled, true);
-    assert.equal(g.meter.value, g.meter.max);
-    g.reset.trigger("click");
-    assert.equal(snapshot(), before);
-    assert.equal(g.next.disabled, false);
-  }
+}
+
+function bootGuide() {
+  const html = read("index.html");
+
+  const speedBtns = [...html.matchAll(/<button[^>]*class="speed-btn"[^>]*data-speed="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
+    .map(([, speed, label]) => makeEl({ "data-speed": speed, "aria-pressed": speed === "1.5" ? "true" : "false" }, label, ["speed-btn"]));
+
+  const chapBtns = [...html.matchAll(/<button[^>]*class="chap-btn[^"]*"[^>]*data-time="([^"]+)"[^>]*><span class="chap-time">[^<]+<\/span><span class="chap-title">([^<]+)<\/span><\/button>/g)]
+    .map(([, time, rawTitle], idx) => {
+      const title = rawTitle.replaceAll("&amp;", "&");
+      const titleEl = makeEl({}, title, ["chap-title"]);
+      const btn = makeEl({ "data-time": time, "aria-current": idx === 0 ? "true" : "false" }, title, idx === 0 ? ["chap-btn", "is-active"] : ["chap-btn"]);
+      btn.querySelector = sel => (sel === ".chap-title" ? titleEl : null);
+      return btn;
+    });
+
+  const profileBtns = [...html.matchAll(/<button[^>]*class="p-btn"[^>]*data-profile="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
+    .map(([, profile, label]) => makeEl({ "data-profile": profile, "aria-pressed": profile === "all" ? "true" : "false" }, label, ["p-btn"]));
+
+  const paperSecs = [...html.matchAll(/<section class="paper-sec" id="([^"]+)" data-p1="([^"]+)" data-p2="([^"]+)" data-p3="([^"]+)"/g)]
+    .map(([, id, p1, p2, p3]) => {
+      const pill = makeEl({ "data-scope-pill": "" }, `Default scope for ${id}`, ["scope-pill"]);
+      const sec = makeEl({ id, "data-p1": p1, "data-p2": p2, "data-p3": p3 }, "", ["paper-sec"]);
+      sec.querySelector = sel => (sel === "[data-scope-pill]" ? pill : null);
+      sec._pill = pill;
+      return sec;
+    });
+
+  const tocBadges = paperSecs.map(sec =>
+    makeEl({ "data-p1": sec.getAttribute("data-p1"), "data-p2": sec.getAttribute("data-p2"), "data-p3": sec.getAttribute("data-p3") }, "", ["toc-badge"])
+  );
+
+  const pcolCells = ["1", "2", "3"].map(p => makeEl({ "data-pcol": p }, `P${p}`));
+
+  // Checklist drawer fixture (4 checkboxes)
+  const checkboxes = Array.from({ length: 4 }, () => makeEl({ type: "checkbox" }));
+  const checkBadge = makeEl({ "data-check-count": "" }, "0 / 4");
+  const drawer = makeEl({}, "", ["drawer"]);
+  drawer.querySelectorAll = sel => (sel === '.checklist input[type="checkbox"]' ? checkboxes : []);
+  drawer.querySelector = sel => (sel === "[data-check-count]" ? checkBadge : null);
+
+  // Copy button fixture
+  const preEl = makeEl({}, "service ControlPlane {}");
+  const wirePanel = makeEl({}, "", ["wire-panel"]);
+  wirePanel.querySelector = sel => (sel === "pre" ? preEl : null);
+  const copyBtn = makeEl({}, "Copy", ["copy-btn"]);
+  copyBtn.closest = sel => (sel === ".wire-panel" ? wirePanel : null);
+
+  const progress = makeEl({ id: "progress" });
+  const profileGuide = makeEl({ id: "profileGuide" });
+  const videoNowPlaying = makeEl({ id: "videoNowPlaying" }, "01 Thesis · 8:38 · 1080p");
+  const player = makeEl({ id: "explainer-player" });
+  Object.assign(player, {
+    readyState: 1,
+    currentTime: 0,
+    playbackRate: 1,
+    defaultPlaybackRate: 1,
+    playCalls: 0,
+    loadCalls: 0,
+    play() { this.playCalls += 1; return Promise.resolve(); },
+    load() { this.loadCalls += 1; },
+  });
+
+  const body = makeEl({ "data-active-profile": "all" });
+  const byId = new Map([
+    ["progress", progress],
+    ["profileGuide", profileGuide],
+    ["videoNowPlaying", videoNowPlaying],
+    ["explainer-player", player],
+  ]);
+
+  let copiedText = "";
+  const tocLinks = ["exec-summary", "sec-1", "sec-6", "sec-12"].map(id =>
+    makeEl({ "data-toc": id, "aria-current": "false" }, id)
+  );
+  let ioCallback = null;
+  const windowObj = {
+    addEventListener() {},
+    print() {},
+    IntersectionObserver: function IntersectionObserver(cb) {
+      ioCallback = cb;
+      this.observe = () => {};
+    },
+  };
+
+  const context = {
+    window: windowObj,
+    IntersectionObserver: windowObj.IntersectionObserver,
+    document: {
+      body,
+      documentElement: { scrollHeight: 2000, clientHeight: 1000, scrollTop: 250 },
+      getElementById: id => byId.get(id) ?? null,
+      querySelectorAll: sel => {
+        if (sel === "#explainer-video .chap-btn") return chapBtns;
+        if (sel === "#explainer-video .speed-btn") return speedBtns;
+        if (sel === ".p-btn") return profileBtns;
+        if (sel === ".paper-sec[data-p1]") return paperSecs;
+        if (sel === "main section[id]") return paperSecs;
+        if (sel === ".toc-list a[data-toc]") return tocLinks;
+        if (sel === ".toc-badge") return tocBadges;
+        if (sel === "[data-pcol]") return pcolCells;
+        if (sel === "details.drawer") return [drawer];
+        if (sel === ".copy-btn") return [copyBtn];
+        return [];
+      },
+    },
+    navigator: {
+      clipboard: {
+        writeText: async text => { copiedText = text; },
+      },
+    },
+    setTimeout: () => 1,
+  };
+
+  vm.runInNewContext(read("guide.js"), context);
+  return {
+    player, speedBtns, chapBtns, videoNowPlaying,
+    profileBtns, profileGuide, paperSecs, tocLinks, tocBadges, pcolCells, body,
+    checkboxes, checkBadge, copyBtn, getCopied: () => copiedText,
+    triggerIntersection: entries => ioCallback(entries),
+  };
+}
+
+test("guide.js initializes video at 1.5x default speed, handles speed pills and 10 chapter jumps", () => {
+  const g = bootGuide();
+
+  assert.equal(g.speedBtns.length, 5, "Expected 5 speed pills");
+  assert.equal(g.chapBtns.length, 10, "Expected 10 scene chapter buttons");
+
+  // Default 1.5x playback speed applied immediately on load
+  assert.equal(g.player.defaultPlaybackRate, 1.5);
+  assert.equal(g.player.playbackRate, 1.5);
+  assert.equal(g.speedBtns.find(b => b.getAttribute("data-speed") === "1.5").getAttribute("aria-pressed"), "true");
+  assert.equal(g.speedBtns.find(b => b.getAttribute("data-speed") === "1").getAttribute("aria-pressed"), "false");
+
+  // Clicking 2x speed pill updates both playbackRate and defaultPlaybackRate
+  const btn2x = g.speedBtns.find(b => b.getAttribute("data-speed") === "2");
+  btn2x.trigger("click");
+  assert.equal(g.player.playbackRate, 2);
+  assert.equal(g.player.defaultPlaybackRate, 2);
+  assert.equal(btn2x.getAttribute("aria-pressed"), "true");
+  assert.equal(g.speedBtns.find(b => b.getAttribute("data-speed") === "1.5").getAttribute("aria-pressed"), "false");
+
+  // Clicking chapter 7 (07 Control Plane, 295.40s) seeks, plays, and updates active chapter + header
+  const ch7 = g.chapBtns[6];
+  ch7.trigger("click");
+  assert.equal(g.player.currentTime, 295.4);
+  assert.equal(g.player.playCalls, 1);
+  assert.equal(ch7.getAttribute("aria-current"), "true");
+  assert.equal(ch7.classList.contains("is-active"), true);
+  assert.equal(g.chapBtns[0].getAttribute("aria-current"), "false");
+  assert.equal(g.videoNowPlaying.textContent, "07 Control Plane · 8:38 · 1080p");
+
+  // Deferred seek when readyState === 0 completes on loadedmetadata
+  g.player.readyState = 0;
+  g.chapBtns[9].trigger("click");
+  assert.equal(g.player.loadCalls, 1);
+  assert.equal(g.player.playCalls, 2);
+  g.player.trigger("loadedmetadata");
+  assert.equal(g.player.currentTime, 462.38);
+
+  // timeupdate keeps active chapter synchronized with currentTime
+  g.player.currentTime = 145;
+  g.player.trigger("timeupdate");
+  assert.equal(g.chapBtns[3].getAttribute("aria-current"), "true");
+  assert.equal(g.videoNowPlaying.textContent, "04 Five-Stage Testing · 8:38 · 1080p");
 });
 
-test("product links jump to the matching chapter after the general introduction", () => {
-  const g = guide();
-  const headings = [...read("transcript.txt").matchAll(/^([0-9]+):([0-9]+)  (.+)$/gm)];
-  assert.doesNotMatch(headings.slice(0, 5).map(h => h[3]).join(" "), /OwO/);
-  for (const product of ["Control", "Mux", "Macros", "Speak", "Harness", "Buddy", "Hardware"]) {
-    const link = g["watch-" + product.toLowerCase()];
-    link.trigger("click");
-    const chapter = headings.find(h => h[3].startsWith("OwO " + product));
-    assert.ok(chapter, product);
-    assert.equal(Math.floor(g.player.currentTime), Number(chapter[1]) * 60 + Number(chapter[2]));
-  }
-});
+test("guide.js filters Scaling Profiles, updates checklist counters, and copies wire panels", async () => {
+  const g = bootGuide();
 
-test("the player opens on request and chapter selection follows the transcript", () => {
-  const { chapters, player, play } = guide();
-  assert.equal(player.played, undefined);
-  play.trigger("click");
-  assert.ok(player.played);
-  const headings = [...read("transcript.txt").matchAll(/^(\d+):(\d\d)  (.+)$/gm)];
-  assert.equal(chapters.children.length, headings.length);
-  assert.equal(headings.length, 16);
-  for (const [index, [, minute, second, title]] of headings.entries()) {
-    const button = chapters.children[index];
-    assert.ok(button.children.includes(title));
-    player.visible = false;
-    button.trigger("click");
-    assert.ok(player.visible);
-    assert.equal(Math.floor(player.currentTime), Number(minute) * 60 + Number(second));
-    player.trigger("timeupdate");
-    assert.equal(button.attrs["aria-current"], "true");
-    assert.equal(chapters.children.filter(b => b.attrs["aria-current"] === "true").length, 1);
-  }
-});
+  // Click Profile 1 filter
+  const p1Btn = g.profileBtns.find(b => b.getAttribute("data-profile") === "1");
+  p1Btn.trigger("click");
+  assert.equal(g.body.getAttribute("data-active-profile"), "1");
+  assert.equal(p1Btn.getAttribute("aria-pressed"), "true");
+  assert.equal(g.profileGuide.classList.contains("open"), true);
+  assert.match(g.profileGuide.innerHTML, /Profile 1: Local \/ Solo/);
 
-test("the handoff distinguishes a fresh no-op edit from retrying an existing request", () => {
-  const brief = read("implementation.md");
-  const changes = brief.split("## 4.")[1].split("## 5.")[0];
-  assert.match(changes, /normalized configuration is unchanged.*current revision.*no new revision.*no dispatch/i);
-  assert.match(changes, /origin.*writeback.*authoritative receipts/i);
-  assert.match(brief, /new request ID at revision 42.*no new revision.*no additional swap/i);
-});
+  // Section 5 is deferred for Profile 1 while Section 1 stays core
+  const sec1 = g.paperSecs.find(s => s.id === "sec-1");
+  const sec5 = g.paperSecs.find(s => s.id === "sec-5");
+  assert.equal(sec1.classList.contains("profile-deferred"), false);
+  assert.equal(sec5.classList.contains("profile-deferred"), true);
+  assert.match(sec5._pill.textContent, /Deferred for Profile 1/);
+  assert.equal(g.pcolCells[0].classList.contains("col-hl"), true);
+  assert.equal(g.pcolCells[1].classList.contains("col-hl"), false);
 
-test("OwO discovery documents explicit refresh and conditional notifications", () => {
-  for (const name of ["index.html", "implementation.md"]) {
-    const text = read(name).replace(/<\/?code>|`/g, "");
-    assert.ok(text.includes("Request tools/list again to refresh."), name);
-    assert.ok(text.includes("The adapter can relay registry.changed as notifications/tools/list_changed when received."), name);
-  }
-});
+  // Reset to All Profiles
+  g.profileBtns.find(b => b.getAttribute("data-profile") === "all").trigger("click");
+  assert.equal(g.body.getAttribute("data-active-profile"), "all");
+  assert.equal(g.profileGuide.classList.contains("open"), false);
+  assert.equal(sec5.classList.contains("profile-deferred"), false);
 
-test("the guide and brief lead with ownership and a single control plane", () => {
-  const principles = [
-    "Separate services by responsibility",
-    "Route every operation through one control plane"
-  ];
-  const html = read("index.html").split('<section id="owo"')[0];
-  const brief = read("implementation.md").split("**Agent assignment.**")[0];
-  const headings = [...html.matchAll(/<span class="number">(.*?)<\/span><h3>(.*?)<\/h3>/g)];
-  assert.deepEqual(headings.map(([, number, title]) => number + ". " + title),
-    principles.map((title, index) => (index + 1) + ". " + title));
-  const list = [...brief.matchAll(/^\d+\. \*\*(.*?)\*\*/gm)];
-  assert.deepEqual(list.map(([, title]) => title), principles);
-  for (const text of [html, brief]) {
-    assert.ok(text.indexOf("clients stay thin") > text.indexOf(principles[1]));
-  }
+  // Checklist progress counter updates on checkbox toggles
+  assert.equal(g.checkBadge.textContent, "0 / 4");
+  g.checkboxes[0].checked = true;
+  g.checkboxes[0].trigger("change");
+  assert.equal(g.checkBadge.textContent, "1 / 4");
+  g.checkboxes[2].checked = true;
+  g.checkboxes[2].trigger("change");
+  assert.equal(g.checkBadge.textContent, "2 / 4");
+  g.checkboxes[0].checked = false;
+  g.checkboxes[0].trigger("change");
+  assert.equal(g.checkBadge.textContent, "1 / 4");
+
+  // Active sidebar TOC starts on exec-summary and follows IntersectionObserver
+  assert.equal(g.tocLinks.find(l => l.getAttribute("data-toc") === "exec-summary").getAttribute("aria-current"), "true");
+  g.triggerIntersection([
+    { isIntersecting: true, target: { id: "sec-6" }, boundingClientRect: { top: 40 } },
+    { isIntersecting: true, target: { id: "sec-12" }, boundingClientRect: { top: 400 } },
+  ]);
+  assert.equal(g.tocLinks.find(l => l.getAttribute("data-toc") === "sec-6").getAttribute("aria-current"), "true");
+  assert.equal(g.tocLinks.find(l => l.getAttribute("data-toc") === "exec-summary").getAttribute("aria-current"), "false");
+
+  // Wire panel copy button writes code to clipboard and flashes "Copied"
+  g.copyBtn.trigger("click");
+  await Promise.resolve();
+  assert.equal(g.getCopied(), "service ControlPlane {}");
+  assert.equal(g.copyBtn.textContent, "Copied");
 });
