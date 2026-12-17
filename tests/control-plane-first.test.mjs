@@ -62,7 +62,11 @@ test("white paper respects strict same-origin CSP and ships all supporting files
 
   const vtt = read("video/multimodal_agentic_software_walkthrough.vtt");
   assert.match(vtt, /^WEBVTT/);
-  assert.equal([...vtt.matchAll(/-->/g)].length, 40, "WebVTT captions must contain 40 cues");
+  const cueLines = vtt.split(/\r?\n/).filter(line => {
+    const [start, end] = line.split(" --> ");
+    return /^\d{2}:\d{2}:\d{2}\.\d{3}$/.test(start) && /^\d{2}:\d{2}:\d{2}\.\d{3}$/.test(end ?? "");
+  });
+  assert.equal(cueLines.length, 40, "WebVTT captions must contain 40 cues");
 
   const poster = file("video/poster.jpg");
   assert.equal(poster[0], 0xff, "poster.jpg must start with JPEG SOI byte 0xFF");
