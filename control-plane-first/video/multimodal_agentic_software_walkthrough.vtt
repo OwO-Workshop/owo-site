@@ -1,0 +1,193 @@
+WEBVTT
+
+1
+00:00:00.600 --> 00:00:12.461
+Implementation code is now cheap, inverting fifty years of engineering trade-offs for small teams building multimodal software across UI, CLI, MCP, and automation.
+
+2
+00:00:12.811 --> 00:00:24.267
+Building software with coding agents and running software for autonomous agents converge on one architecture: a central Brain, strictly versioned Nerves, and five engineering laws.
+
+3
+00:00:24.617 --> 00:00:35.967
+Over the next eleven sections, we walk through the entire paper in order, from build-time context hygiene and modularity to runtime governance and built-in performance metrics.
+
+4
+00:00:36.317 --> 00:00:44.999
+For every single section, we explain the core pattern, walk through a concrete real-world example, and show why that boundary matters in practice.
+
+5
+00:00:46.499 --> 00:01:00.771
+Section one lays out the executive thesis. When code is cheap, five scarce resources govern delivery: context management, explicit invariants, deterministic backpressure, trust boundaries, and recursive modularity.
+
+6
+00:01:01.121 --> 00:01:11.959
+Explicit invariants state what must stay true, while deterministic backpressure proves how every change obeys them. Under law four, build deliberately and pin externals strictly.
+
+7
+00:01:12.309 --> 00:01:25.727
+For example, specify an invariant that every refund needs an idempotency key and approval above five hundred dollars. Automated tests and policy gates then reject violating changes automatically.
+
+8
+00:01:26.077 --> 00:01:38.323
+Why does this matter? Code is cheap, while silent drift is expensive. Adopt this architecture for multimodal ecosystems, and skip it for throwaway scripts or simple single-surface CRUD apps.
+
+9
+00:01:39.823 --> 00:01:52.281
+Section two protects agent judgment below a 35% context cap with first-class docstrings. The Driver coordinates and drives boards to clean slate, and never edits production code.
+
+10
+00:01:52.631 --> 00:02:04.087
+Commit-delta rotating audits skip idle repos, while a calibrated quality gate requires N &gt;= 10 merged PRs before tripping and resets cleanly once guardrails land.
+
+11
+00:02:04.437 --> 00:02:16.363
+Following Lauren Tan's rule to review proof, not code, a Worker writes a failing Stage 3 simulation test for a ledger race first, fixes it, and ships a CI-signed proof artifact.
+
+12
+00:02:16.713 --> 00:02:29.001
+Why does this matter? Tight context stops drift, and TDD plus Stage 1 through Stage 5 defeat LLM proof theater so humans verify invariants instead of six hundred lines of diff.
+
+13
+00:02:30.501 --> 00:02:44.687
+Section three turns clear tickets into autonomous execution. Humans shape vertical slices with explicit ticket_type, tier, and owned_paths, while agents claim work atomically and rely on branch protection as the write fence.
+
+14
+00:02:45.037 --> 00:02:59.160
+Every Worker follows a reordered thirteen-step runbook: test-first TDD at step two, docstring and comment hygiene before review at step four, teardown at eleven, ratchet close at twelve, and proof handoff at thirteen.
+
+15
+00:02:59.510 --> 00:03:13.078
+For example, three parallel Workers execute disjoint billing, auth, and metrics tickets in isolated worktrees simultaneously, while one shared hub-file change batches cleanly behind them without rebase storms.
+
+16
+00:03:13.428 --> 00:03:25.567
+Why does this matter? Pairing hub-file-aware DAG waves with three explicit merge authority levels and a SEV-1 hotfix tier keeps small teams shipping rapidly without stale, colliding backlogs.
+
+17
+00:03:27.067 --> 00:03:40.272
+Section four starts supply-chain discipline by consolidating onto one primary language. With cheap code, you can deliberately build modular subsystems in-house to shed sprawling transitive dependencies.
+
+18
+00:03:40.622 --> 00:03:59.417
+Never hand-roll five core crypto and storage boundaries, or seven subtle CVE traps: SSRF URL parsing, Unicode bidi paths, RFC 8785 JCS, ReDoS regexes, fixed-point money, IANA DST timezones, and protocol parsers.
+
+19
+00:03:59.767 --> 00:04:16.407
+For example, hand-roll a clean modular task scheduler instead of importing forty npm packages, while pinning one vetted library for RFC 8785 JCS, locking manifests in CODEOWNERS, and blocking postinstall scripts.
+
+20
+00:04:16.757 --> 00:04:30.154
+Why does this matter? Exact pins, an emergency zero-day KEV bypass, and Zone 1 explicit egress allowlists slash maintenance drag and shut down slopsquatting and silent runtime exfiltration.
+
+21
+00:04:31.654 --> 00:04:45.670
+Section five applies recursive modularity all the way down, from system to subsystem, submodule, and function. Keep critical-path money and auth logic inside a pure core that humans can read effortlessly.
+
+22
+00:04:46.020 --> 00:05:00.633
+Put every I/O boundary behind mandatory build-time simmed I/O seams, welcoming that extra seam code because it unlocks deterministic simulation. Keep all schema history in one chronological migrations/ folder.
+
+23
+00:05:00.983 --> 00:05:14.253
+For example, replace an old billing engine by reading migrations one through fourteen, isolating pure fee math behind simmed I/O, comparing a canary release_track, and running an expand-contract cutover.
+
+24
+00:05:14.603 --> 00:05:26.571
+Why does this matter? Running a legacy-behavior audit lets you preserve true contracts while keeping full freedom to intentionally redesign broken assumptions without locking in past mistakes.
+
+25
+00:05:28.071 --> 00:05:42.961
+Section six defines the Brain and the Nerves. The Brain is an active heartbeat coordinator designed to stay continuously available via Active-Standby HA failover, while browsers connect through a thin zero-domain Edge Adapter.
+
+26
+00:05:43.311 --> 00:05:58.522
+The protocol-agnostic Nerves stay versioned and change-logged across four core primitives: Service, Config, State, and Log, plus optional OpenStream, totaling eighteen RPCs, with bounded max_reaction_depth stopping loops.
+
+27
+00:05:58.872 --> 00:06:12.973
+For example, when a service misses heartbeats, the Brain surfaces it immediately while cached LKG keeps steady reads alive, and a 4K transfer uses an OpenStream WSS_TICKET without stalling heartbeats.
+
+28
+00:06:13.323 --> 00:06:23.051
+Why does this matter? Routing control through one authoritative nerve center eliminates point-to-point spaghetti and keeps bulk media completely off the control path.
+
+29
+00:06:24.551 --> 00:06:38.738
+Section seven standardizes on one product-agnostic database family with strict write dominion: the Brain owns brain_control, each Service owns private storage, and Surfaces import zero database drivers.
+
+30
+00:06:39.088 --> 00:06:52.827
+Live configuration scopes every record by document, checks idempotency before CAS, caps snapshots at 192 KiB, requires versioned secret references, and caches LKG offline.
+
+31
+00:06:53.177 --> 00:07:08.345
+For example, pushing billing.limits revision forty-two validates on replicas. If one node replies OUTCOME_NACK, convergence holds without a rollback flap storm, and an interleaved ConfigUndo fails safely with UNDO_CONFLICT.
+
+32
+00:07:08.695 --> 00:07:19.255
+Why does this matter? Two-phase ACK and NACK handshakes replace brittle restart-to-reconfigure YAML files with live, auditable state where saved never falsely claims applied.
+
+33
+00:07:20.755 --> 00:07:34.557
+Section eight locks in multimodal parity: everything goes through the Brain. Graphical UIs via the Edge Adapter, CLIs, MCP servers, and automations are thin clients with zero local fallbacks.
+
+34
+00:07:34.907 --> 00:07:50.267
+To stay under 35% context, MCP uses progressive search, inspect, and invoke meta-tools, while service IDs of twenty-four chars and methods of twenty-eight preserve host-prefix headroom inside sixty-four chars.
+
+35
+00:07:50.617 --> 00:08:04.228
+For example, clicking Refund Invoice in the web UI, running the CLI command, and calling the MCP tool invoke the exact same Brain contract, entering RECONCILING via GetOperation on timeouts.
+
+36
+00:08:04.578 --> 00:08:16.994
+Why does this matter? Fast PR adapter parity plus nightly GUI Stage 5 sweeps guarantee anything a human can click, an agent can call with identical validation and audit trails.
+
+37
+00:08:18.494 --> 00:08:34.793
+Section nine separates dev velocity from production enforcement. Coding agents enjoy broad access in isolated dev worktrees with zero prod credentials, while production uses cryptographic OIDC and Okta tokens, never markdown rules.
+
+38
+00:08:35.143 --> 00:08:49.116
+Every call carries an explicit ActorKind enum where unspecified fails closed. Embedded OPA or Cedar intersects human roles, agent scopes, and database policy floors outside the LLM loop.
+
+39
+00:08:49.466 --> 00:09:06.810
+For example, when an agent calls purge_tenant_ledger in prod, the Brain hashes arguments with RFC 8785 JCS, fetches a service dry_run preview, pauses for out-of-band human approval, and checks idempotency before consuming the token.
+
+40
+00:09:07.160 --> 00:09:20.067
+Why does this matter? Even a fully prompt-injected agent hits a hard cryptographic deny, while idempotency-before-consumption prevents retry deadlocks and writes every decision to WORM audit storage.
+
+41
+00:09:21.567 --> 00:09:37.673
+Section ten keeps mixed-minor fleets online through six independent clocks and additive versioned contracts. Safety modifiers like dry_run declare required_features so older Brains fail closed under MINOR_AHEAD instead of dropping them silently.
+
+42
+00:09:38.023 --> 00:09:52.893
+Unified OTLP telemetry carries W3C traceparent directly on streaming frames, cleanly separating redacted QueryAudit logs from sealed ReplayStep bundles while clamping replies to 32 KiB.
+
+43
+00:09:53.243 --> 00:10:10.053
+Built-in performance metrics keep Metric Tier 0 histograms always on while compiling Metric Tier 1 and 2 probes down to zero cost. For a v2 canary, agents call QueryMetrics to merge HistogramBucket counts and verify zero dropped_samples.
+
+44
+00:10:10.403 --> 00:10:23.097
+Why does this matter? Rolling upgrades never halt traffic, traces survive long-lived streams, and teams prove speed regressions with honest mergeable distributions instead of flawed averaged percentiles.
+
+45
+00:10:24.597 --> 00:10:38.826
+Section eleven closes with an honest case study: the OwO v2 workstation ecosystem and OwO Harness on Apple Silicon. It cleanly separates what ships locally today from multi-machine cloud reference extensions.
+
+46
+00:10:39.176 --> 00:11:01.939
+Today, OwO v2 ships owod over JSON-over-UDS under fifty microseconds, unified OwO Mux, CLI, and MCP parity, the thirteen-step harness across RULE-001..055, compile-out debug metrics in owo-ctl/src/metrics.rs, and Stage 5 control_parity tests.
+
+47
+00:11:02.289 --> 00:11:18.246
+In one six-layer trace, double-tapping a hotkey routes hardware through owod and macros into speak, streaming sixty-hertz audio over 4 KiB SHM while display.mode converges from forty-one to forty-two with zero domain leakage.
+
+48
+00:11:18.596 --> 00:11:33.380
+Why does this matter? Grounding every claim in real local software while explicitly marking networked gRPC, HA failover, and Okta IAM as reference extensions keeps the architecture trustworthy and verifiable.

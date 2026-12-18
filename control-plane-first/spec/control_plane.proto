@@ -1,0 +1,1172 @@
+// control_plane.proto - Versioned, Change-Logged Control Plane ("Brain") & Protocol ("Nerves") Reference Contract
+//
+// Canonical companion specification for:
+//   "How to Design Multimodal Software with and for Agents"
+//
+// Scope & Transport Agnosticism:
+//   This file defines a versioned, change-logged reference wire binding (`controlplane.v1`)
+//   expressed in Protobuf/gRPC. The underlying control-plane design pattern is protocol-agnostic
+//   and can be bound equivalently over gRPC (HTTP/2 + TLS/UDS), Connect/gRPC-Web (via a zero-domain
+//   Edge Adapter for browser UIs), or schema-validated framed JSON-over-UDS without changing semantics.
+//
+// Design Invariants:
+//   1. Versioned Core Primitives + Optional Bulk Stream Escape Hatch:
+//        (1) service.*  - Handshake, Discovery, Controlled Invoke, Operation Reconciliation, Lifecycle
+//        (2) config.*   - Centralized Multi-Document Live Config, Idempotency-Before-CAS, Convergence, Monotonic Undo
+//        (3) state.*    - Functional State Ownership (owner-only publish), Replayable Watch, Crash-Safe Leases
+//        (4) log.*      - Bounded, Policy-Governed Logs, Audit, Mergeable Performance Metrics & Sealed Replay Export
+//        (5) stream.*   - Optional Out-of-Band Binary Data-Plane Brokering (0% Brain CPU on bulk/realtime bytes)
+//      Unknown or unsupported RPCs fail closed with UNIMPLEMENTED. Primitives and fields evolve
+//      strictly through SemVer versioning and an explicit changelog, never undocumented drift.
+//
+//   2. Transport & Edge Adapter Symmetry:
+//      The exact semantic contract runs across:
+//        - Local IPC:     unix:///run/controlplane/brain.sock (mode 0600, OS peer-credential auth)
+//        - Networked RPC: dns:///brain.internal:7443 (HTTP/2 + mTLS + OIDC / RFC 8693 bearer tokens)
+//        - Browser UI:    Same-origin HTTP/WebSocket Edge Adapter translating to Brain RPCs with zero domain logic
+//      Hard control-frame ceiling: 256 KiB (262,144 bytes); pre-commit config snapshot ceiling <= 192 KiB.
+//      High-volume media or exports use OpenStream so bulk payloads never starve heartbeats.
+//
+//   3. Control-Plane Availability & Static Stability:
+//      Active-Standby HA (single elected Brain leader fenced by durable brain_epochs + leases, plus hot standby)
+//      eliminates cross-replica session affinity and split circuit breakers. Services with cached LKG config
+//      continue steady-state work across brief Brain failover while control mutations fail closed until leader recovery.
+//
+//   4. Standard Companion Services (Exposed Alongside ControlPlane):
+//      - Health Checking:  grpc.health.v1.Health (Check + streaming Watch; flips to NOT_SERVING on drain)
+//      - Reflection:       grpc.reflection.v1.ServerReflection (local UDS / internal mTLS ONLY)
+//      - OTLP Ingestion:   opentelemetry.proto.collector.{trace,metrics,logs}.v1.* (gRPC :4317 / UDS)
+//                          Uses OTLP Partial Success responses, W3C `traceparent`/`tracestate` propagation,
+//                          and OpenTelemetry GenAI Semantic Conventions (`gen_ai.*`) on agent spans.
+//
+//   5. Non-Halting Wire Evolution & MINOR_AHEAD Safety:
+//      - Additive-only fields within major version `v1`, tracked in the protocol changelog.
+//      - Retired field tags and names MUST be permanently locked with `reserved`.
+//      - All proto3 enums reserve 0 as `*_UNSPECIFIED`; decoders treat unknown values safely.
+//      - Callers pass `required_features` for must-understand modifiers (e.g., `dry_run`, `merge_patch`)
+//        so an older Brain fails closed with ERROR_CODE_UNSUPPORTED_FEATURE instead of silently dropping them.
+//      - Structured errors attach ControlErrorDetail (with optional ApprovalChallengeDetail / CircuitOpenDetail)
+//        inside `google.rpc.Status.details` (google.protobuf.Any).
+
+syntax = "proto3";
+
+package controlplane.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Versioned ControlPlane Reference Service (controlplane.v1)
+// ============================================================================
+
+service ControlPlane {
+  // --------------------------------------------------------------------------
+  // Primitive 1: service.* - Handshake, Discovery, Controlled Invoke, Lifecycle
+  // --------------------------------------------------------------------------
+
+  // Persistent bidirectional Nerves stream for Services and federated Bridges.
+  // Carries Handshake (SemVer skew + capability negotiation), multi-document Heartbeats,
+  // Brain-pushed ConfigPush / Service ConfigAck, observation EventEmit, optional
+  // StreamAllocate brokering, and graceful BrainDraining announcements.
+  // Every BrainFrame and PeerFrame carries W3C traceparent/tracestate for stream tracing.
+  rpc ControlSession(stream PeerFrame) returns (stream BrainFrame);
+
+  // Returns the permission-filtered live Service catalog, active protocol features,
+  // compact CapabilityCommand summaries (conserving agent context), and catalog_revision.
+  rpc Discover(DiscoverRequest) returns (DiscoverResponse);
+
+  // Returns the full capability manifest (conforming to capability_manifest.schema.json)
+  // for a single Service, including its current catalog_revision, skew status, and skew advisory.
+  rpc GetManifest(GetManifestRequest) returns (GetManifestResponse);
+
+  // Single canonical execution entry point for all Surfaces (UI, CLI, MCP, Automation)
+  // and controlled Service-to-Service calls.
+  //
+  // Mandatory Brain evaluation order:
+  //   1. Authenticate PrincipalContext (sub, act, explicit ActorKind, audience, tenant_id,
+  //      server-bound environment), enforce 256 KiB ceiling, and validate required_features
+  //      (dry_run = true MUST require "dry_run" so older Brains fail closed instead of mutating).
+  //   2. Derive authoritative call_stack, causal_chain, and reaction_depth server-side from
+  //      parent_operation_id / triggered_by_event_id (stripping client-supplied values except
+  //      mTLS PEER_ROLE_BRIDGE), enforcing loop guardrails (self-call, cycle, depth, hop,
+  //      and reaction_depth <= max_reaction_depth, default 3).
+  //   3. Validate expected_catalog_revision (if set) before dispatch.
+  //   4. Evaluate deterministic policy engine (OPA/Cedar) against central command_policies DB
+  //      (runs BEFORE idempotent replays so revoked principals cannot replay cached receipts;
+  //      does NOT consume single-use approval records yet).
+  //   5. Evaluate idempotency (environment, tenant_id, service_id, principal_sub, principal_act,
+  //      idempotency_key) + canonical_input_digest BEFORE consuming single-use approval tokens:
+  //        - Same key + same digest      -> return original operation/receipt (timeout-retry safe).
+  //        - Same key + different digest -> ABORTED (ERROR_CODE_IDEMPOTENCY_MISMATCH, zero effect).
+  //   6. Atomically consume verified step-up approval (when required) + persist operation row
+  //      in one ACID transaction, validate payload_json against manifest input_schema using
+  //      RFC 8785 JCS canonicalization (rejecting duplicate JSON keys), and dispatch to owning
+  //      Service (or return service-provided redacted diff_preview when dry_run = true).
+  rpc Invoke(InvokeRequest) returns (InvokeResponse);
+
+  // Read-only reconciliation lookup by operation_id or (service_id + idempotency_key),
+  // strictly scoped to the authenticated caller's (environment, tenant_id, principal).
+  // Surfaces MUST call GetOperation / WatchState after an ambiguous timeout
+  // instead of falling back to local execution or blindly replaying non-idempotent verbs.
+  rpc GetOperation(GetOperationRequest) returns (GetOperationResponse);
+
+  // Supervised Service lifecycle directives mediated through an OS or cluster
+  // supervisor (systemd, launchd, Kubernetes, OCI runtime) after Brain policy checks.
+  rpc Lifecycle(LifecycleRequest) returns (LifecycleResponse);
+
+  // --------------------------------------------------------------------------
+  // Primitive 2: config.* - Centralized Multi-Document Live Config & Convergence
+  // --------------------------------------------------------------------------
+
+  // Reads current saved configuration document, revision, last_known_good_rev, and schema_version.
+  rpc ConfigGet(ConfigGetRequest) returns (ConfigGetResponse);
+
+  // Atomically commits validated, secret-free live configuration changes in
+  // brain_control (bounded <= 192 KiB pre-commit snapshot) and pushes snapshots post-commit.
+  //
+  // Mandatory Brain evaluation order:
+  //   1. Authenticate PrincipalContext, validate required_features, and evaluate central policy.
+  //   2. Idempotency check on (environment, tenant_id, service_id, document, sub, act, idempotency_key)
+  //      + canonical_input_digest runs BEFORE expected_rev CAS check and BEFORE consuming approvals.
+  //   3. Validate payload against settings_schema, enforce <= 192 KiB snapshot ceiling, and reject
+  //      plaintext secrets fail-closed (ERROR_CODE_SECRET_REJECTED).
+  //   4. Optimistic CAS check against optional expected_rev (ERROR_CODE_CAS_CONFLICT on mismatch;
+  //      runs before no-op detection so stale writers with a new key never mask conflicts).
+  //   5. Normalized no-op check: if effective document is unchanged, return current
+  //      revision with no_op=true, zero new revision, and zero push dispatch.
+  //   6. Single ACID transaction commits settings + revisions + operations + events +
+  //      deliveries (snapshotted required recipient set); notify recipients ONLY after commit.
+  rpc ConfigSet(ConfigSetRequest) returns (ConfigSetResponse);
+
+  // Monotonic rollback: restores a prior revision or inverts a contiguous head batch/agent write
+  // by committing a NEW revision at (current_rev + 1). Never decrements revision.
+  // Returns ERROR_CODE_UNDO_CONFLICT if interleaved edits block contiguous batch/actor inversion.
+  rpc ConfigUndo(ConfigUndoRequest) returns (ConfigUndoResponse);
+
+  // Paginated query of per-instance convergence state (SAVED vs APPLYING vs APPLIED vs REFUSED
+  // vs UNKNOWN vs SUPERSEDED) and last_known_good_rev for one (service_id, document).
+  rpc ConfigConvergence(ConfigConvergenceRequest) returns (ConfigConvergenceResponse);
+
+  // --------------------------------------------------------------------------
+  // Primitive 3: state.* / events.* - Functional State Ownership & Leases
+  // --------------------------------------------------------------------------
+
+  // Owner-only immutable projection write. Cross-owner PublishState fails closed
+  // with PERMISSION_DENIED (ERROR_CODE_FORBIDDEN_STATE_OWNER).
+  rpc PublishState(PublishStateRequest) returns (PublishStateResponse);
+
+  // Replayable state delta stream fenced by (brain_epoch, since_seq).
+  // When a slow consumer overflows its bounded ring buffer or reconnects across a
+  // brain_epoch reset, Brain emits a StateDelta with resnapshot_required=true.
+  rpc WatchState(WatchStateRequest) returns (stream StateDelta);
+
+  // Crash-safe renewable coordination leases auto-released on peer exit or TTL expiry.
+  rpc ManageLease(LeaseRequest) returns (LeaseResponse);
+
+  // --------------------------------------------------------------------------
+  // Primitive 4: log.* / telemetry.* - Bounded Logs, Audit, Metrics & Sealed Replay
+  // --------------------------------------------------------------------------
+
+  // Policy-governed structured log query with server-enforced max_records and
+  // max_bytes caps so diagnostic agents never flood their context windows.
+  rpc QueryLogs(QueryLogsRequest) returns (QueryLogsResponse);
+
+  // Policy-governed query over the immutable, redacted dual-principal audit trail
+  // stored in the physically separated brain_telemetry tier.
+  rpc QueryAudit(QueryAuditRequest) returns (QueryAuditResponse);
+
+  // Policy-governed query over standardized performance metrics stored in
+  // brain_telemetry, with server-enforced series and byte caps protecting agent
+  // context windows. Metric Tier 0 key metrics stay always-on in production;
+  // Metric Tier 1 and Metric Tier 2 probes compile out or stay disabled by default.
+  // Histogram metrics return mergeable buckets + sample_count + sample_sum + dropped_samples.
+  rpc QueryMetrics(QueryMetricsRequest) returns (QueryMetricsResponse);
+
+  // Privilege-gated export of sealed or format-preserving pseudonymized ReplayStep fixtures
+  // for offline Stage 3 deterministic simulation replay. Strictly separated from QueryAudit's
+  // redacted operator transcript so audit logs never leak secrets and replay inputs stay schema-valid.
+  rpc ExportReplayBundle(ExportReplayBundleRequest) returns (stream ReplayStep);
+
+  // --------------------------------------------------------------------------
+  // Primitive 5 (Optional Bulk Escape Hatch): stream.open - Data-Plane Brokering
+  // --------------------------------------------------------------------------
+
+  // Optional out-of-band brokering for high-bandwidth or real-time binary streams
+  // (audio PCM, PTY bytes, large artifact exports) directly between Surface and Service,
+  // keeping the Brain at 0% data-plane CPU. Supports local IPC FDs, mTLS QUIC/gRPC,
+  // and browser-safe WSS_TICKET / PRESIGNED_HTTPS transports negotiated via StreamAllocate.
+  rpc OpenStream(OpenStreamRequest) returns (OpenStreamResponse);
+}
+
+// ============================================================================
+// Identity, Peer Roles & Governance Context
+// ============================================================================
+
+enum PeerRole {
+  PEER_ROLE_UNSPECIFIED = 0;
+  PEER_ROLE_SERVICE = 1; // Registered domain microsystem owning capabilities & state
+  PEER_ROLE_CLIENT = 2;  // Thin projection Surface: UI, CLI, MCP server, Automation/Hardware
+  PEER_ROLE_BRIDGE = 3;  // Federated Brain-to-Brain relay (enforced hop_count <= 1)
+}
+
+// Explicit actor classification derived server-side by the Brain on every RPC.
+// ACTOR_KIND_UNSPECIFIED MUST fail closed in policy evaluation (zero fail-open omission).
+enum ActorKind {
+  ACTOR_KIND_UNSPECIFIED = 0;
+  ACTOR_KIND_HUMAN = 1;   // Direct authenticated human action via UI or interactive CLI
+  ACTOR_KIND_AGENT = 2;   // Autonomous or delegated LLM/automation agent acting for a human
+  ACTOR_KIND_SERVICE = 3; // Registered domain Service acting via mTLS workload identity
+}
+
+// Dual-principal identity verified by Brain on every RPC before policy evaluation.
+// Eliminates confused-deputy escalation via Permissions(sub) intersect Permissions(act).
+message PrincipalContext {
+  string sub = 1;                 // Delegating human principal (OIDC `sub` or local owner ID)
+  string act = 2;                 // Acting agent/workload identity (RFC 8693 `act`, SPIFFE ID, or key ID)
+  repeated string sub_roles = 3;  // Human IdP roles/groups (e.g., "finance.admin")
+  repeated string act_scopes = 4; // Scopes granted to the acting agent/surface itself
+  string audience = 5;            // RFC 8707 verified `aud` bound to this Brain/target service
+  string auth_method = 6;         // "OIDC_XAA" | "RFC8693_EXCHANGE" | "SCOPED_API_KEY" | "LOCAL_PEERCRED"
+  string tenant_id = 7;           // Multi-tenant isolation boundary ("local" in single-host mode)
+  ActorKind actor_kind = 8;       // Explicit Brain-derived actor kind; UNSPECIFIED fails closed
+  string environment = 9;         // Server-bound Brain environment (e.g., "dev", "prod"), never client-supplied
+
+  // Non-halting wire evolution demonstration: retired fields remain reserved forever.
+  reserved 90 to 99;
+  reserved "legacy_shared_secret", "raw_bearer_token";
+}
+
+enum RiskTier {
+  RISK_TIER_UNSPECIFIED = 0;
+  RISK_TIER_READ_ONLY = 1;
+  RISK_TIER_LOW_MUTATION = 2;
+  RISK_TIER_HIGH_MUTATION = 3;
+  RISK_TIER_DESTRUCTIVE_ADMIN = 4;
+}
+
+enum Reversibility {
+  REVERSIBILITY_UNSPECIFIED = 0;
+  REVERSIBILITY_REVERSIBLE = 1;
+  REVERSIBILITY_COMPENSATABLE = 2;
+  REVERSIBILITY_IRREVERSIBLE = 3;
+}
+
+enum ApprovalMode {
+  APPROVAL_MODE_UNSPECIFIED = 0;
+  APPROVAL_MODE_NONE = 1;
+  APPROVAL_MODE_STEP_UP_HUMAN = 2;
+  APPROVAL_MODE_DUAL_APPROVAL = 3;
+}
+
+enum ElicitationMode {
+  ELICITATION_MODE_UNSPECIFIED = 0;
+  // Mandatory for credentials, secrets, payments, and DESTRUCTIVE_ADMIN step-ups
+  // so sensitive input never traverses LLM context or transcripts.
+  ELICITATION_MODE_URL_OUT_OF_BAND = 1;
+  ELICITATION_MODE_INTERACTIVE_CONFIRM = 2;
+}
+
+// ============================================================================
+// Structured Error Details (Attached via google.rpc.Status.details)
+// ============================================================================
+
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  ERROR_CODE_UNKNOWN_PRIMITIVE = 1;
+  ERROR_CODE_SELF_CALL = 2;
+  ERROR_CODE_CYCLE_DETECTED = 3;
+  ERROR_CODE_MAX_DEPTH_EXCEEDED = 4;
+  ERROR_CODE_HOP_LIMIT_EXCEEDED = 5;
+  ERROR_CODE_REACTION_CASCADE_BLOCKED = 6;
+  ERROR_CODE_STALE_CATALOG_REVISION = 7;
+  ERROR_CODE_IDEMPOTENCY_MISMATCH = 8;
+  ERROR_CODE_CAS_CONFLICT = 9;
+  ERROR_CODE_SECRET_REJECTED = 10;
+  ERROR_CODE_FORBIDDEN_STATE_OWNER = 11;
+  ERROR_CODE_POLICY_DENIED = 12;
+  ERROR_CODE_APPROVAL_REQUIRED = 13;
+  ERROR_CODE_APPROVAL_INVALID = 14;
+  ERROR_CODE_INCOMPATIBLE_MAJOR_VERSION = 15;
+  ERROR_CODE_CIRCUIT_OPEN = 16;
+  ERROR_CODE_PROHIBITED_LOG_CLASS = 17;
+  ERROR_CODE_PAYLOAD_TOO_LARGE = 18;
+  ERROR_CODE_BRAIN_DRAINING = 19;
+  ERROR_CODE_SERVICE_UNAVAILABLE = 20;
+  ERROR_CODE_UNDO_CONFLICT = 21;
+  ERROR_CODE_UNSUPPORTED_FEATURE = 22;
+}
+
+// Canonical 3-part actionable error detail (What / Cause / Fix) usable by humans and agents.
+message ControlErrorDetail {
+  ErrorCode code = 1;
+  string summary = 2;                         // What failed (plain language, <= 120 chars)
+  string cause = 3;                           // Concrete invariant or precondition violated
+  string remediation_hint = 4;                // Exact next step or 1-command fix
+  bool retryable = 5;
+  string trace_id = 6;                        // W3C trace ID correlating logs and audit records
+  uint64 brain_epoch = 7;
+  string existing_operation_id = 8;           // Populated on idempotency collision/replay
+  uint64 current_revision = 9;                // Populated on CAS_CONFLICT or STALE_CATALOG_REVISION
+  uint32 retry_after_ms = 10;                 // Backoff hint for retryable rate-limit/drain/breaker errors
+  ApprovalChallengeDetail approval_challenge = 11; // Populated on ERROR_CODE_APPROVAL_REQUIRED
+  CircuitOpenDetail circuit_open = 12;        // Populated on ERROR_CODE_CIRCUIT_OPEN
+  VersionSkewDetail version_skew = 13;        // Populated on skew or unsupported-feature errors
+}
+
+// Returned with FAILED_PRECONDITION (ERROR_CODE_APPROVAL_REQUIRED) when deterministic
+// policy requires human step-up authorization before executing a mutating verb.
+message ApprovalChallengeDetail {
+  string approval_id = 1;
+  string approval_url = 2;            // Out-of-band IdP/Brain confirmation endpoint
+  ElicitationMode elicitation_mode = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  string diff_preview = 5;            // Service-provided redacted preview of proposed effect
+  string canonical_args_sha256 = 6;   // RFC 8785 JCS SHA-256 hex digest binding approval to exact args
+  RiskTier effective_risk_tier = 7;
+  uint32 required_approvers = 8;      // 1 for STEP_UP_HUMAN, 2 for DUAL_APPROVAL
+}
+
+// Surfaced both on non-halting minor skew advisories and fail-closed major mismatches.
+message VersionSkewDetail {
+  string peer_protocol_version = 1;
+  string brain_protocol_version = 2;
+  string negotiated_protocol_version = 3; // min(peer, brain) when major matches; empty on mismatch
+  SkewStatus skew_status = 4;
+  repeated string active_features = 5;    // Intersection(peer.features, brain.features)
+  string advisory_message = 6;
+}
+
+// Returned with UNAVAILABLE (ERROR_CODE_CIRCUIT_OPEN) when Brain's per-service breaker is OPEN.
+message CircuitOpenDetail {
+  string service_id = 1;
+  uint64 retry_after_ms = 2;
+  uint32 consecutive_failures = 3;
+  google.protobuf.Timestamp opened_at = 4;
+}
+
+// ============================================================================
+// Bidirectional ControlSession Framing, SemVer Handshake & Graceful Drain
+// ============================================================================
+
+enum SkewStatus {
+  SKEW_STATUS_UNSPECIFIED = 0;
+  SKEW_STATUS_EXACT = 1;
+  SKEW_STATUS_MINOR_BEHIND = 2;   // Peer < Brain (same major) -> STAY ONLINE at peer minor
+  SKEW_STATUS_MINOR_AHEAD = 3;    // Peer > Brain (same major) -> STAY ONLINE at brain minor
+  SKEW_STATUS_MAJOR_MISMATCH = 4; // Peer.major != Brain.major -> FAIL CLOSED
+}
+
+message HandshakeRequest {
+  PeerRole role = 1;
+  string peer_id = 2;               // service_id (no '_' chars, <= 24 chars) or surface_id
+  string instance_id = 3;           // UUIDv7 / ULID unique per process instance
+  uint64 instance_epoch = 4;        // Strictly monotonic per instance_id across restarts
+  string protocol_version = 5;      // SemVer 2.0.0 e.g. "1.3.0"
+  string software_version = 6;      // SemVer 2.0.0 e.g. "2.4.0"
+  string manifest_schema_version = 7;
+  repeated string features = 8;     // Capability negotiation flags (e.g., "dry_run", "merge_patch")
+  bytes manifest_json = 9;          // Required when role == PEER_ROLE_SERVICE
+}
+
+message HandshakeResponse {
+  uint64 brain_epoch = 1;
+  uint64 catalog_revision = 2;
+  VersionSkewDetail version_skew = 3;
+  uint64 heartbeat_interval_ms = 4;     // 0 allows OS power-saving when idle
+  uint64 heartbeat_stale_ms = 5;        // Threshold after which observations are marked stale
+  uint32 default_max_reaction_depth = 6;// Brain default reaction cap (default: 3)
+}
+
+// Per-document applied configuration revision reported inside Heartbeat and ConfigObservation.
+message AppliedDocumentRevision {
+  string document = 1;              // Logical config document name (e.g., "default", "routing")
+  uint64 applied_rev = 2;
+  string applied_sha256 = 3;
+  uint64 last_known_good_rev = 4;   // Last locally persisted LKG revision for this document
+}
+
+// Per-instance live observation snapshot carrying multi-document applied revisions.
+message ConfigObservation {
+  string service_id = 1;
+  string instance_id = 2;
+  uint64 instance_epoch = 3;
+  bool ready = 4;
+  repeated AppliedDocumentRevision documents = 5;
+  google.protobuf.Timestamp observed_at = 6;
+}
+
+message Heartbeat {
+  string instance_id = 1;
+  uint64 instance_epoch = 2;
+  uint64 monotonic_uptime_ms = 3;
+  // Legacy single-document fields retained for additive compatibility; use applied_documents for multi-doc Services.
+  uint64 applied_config_rev = 4 [deprecated = true];
+  string applied_config_sha256 = 5 [deprecated = true];
+  bool ready = 6;
+  google.protobuf.Timestamp sent_at = 7;
+  repeated AppliedDocumentRevision applied_documents = 8;
+}
+
+message BrainDraining {
+  uint64 brain_epoch = 1;
+  uint64 drain_deadline_ms = 2;     // Grace period for in-flight RPC completion
+  uint64 reconnect_jitter_ms = 3;   // Upper bound for randomized client reconnect backoff
+  string reason = 4;                // e.g., "binary_upgrade", "leadership_handoff"
+}
+
+// Read-only observation event emitted from a Service to the Brain over ControlSession.
+message EventEmit {
+  string event_id = 1;
+  string service_id = 2;
+  string instance_id = 3;
+  uint64 instance_epoch = 4;
+  string event_name = 5;            // Must match manifest events[].event_name
+  bytes payload_json = 6;           // Redacted observation payload <= 262,144 bytes
+  string origin_client_id = 7;
+  string origin_operation_id = 8;
+  uint32 reaction_depth = 9;
+  repeated string causal_chain = 10;// Brain-stamped causal ancestor IDs for cycle checks
+  google.protobuf.Timestamp emitted_at = 11;
+}
+
+// Brain-to-Service directive on ControlSession allocating an out-of-band bulk stream endpoint.
+message StreamAllocate {
+  string stream_id = 1;
+  string service_id = 2;
+  string stream_kind = 3;
+  StreamDirection direction = 4;
+  StreamTransportKind selected_transport = 5;
+  bytes negotiated_params_json = 6;
+  PrincipalContext principal = 7;
+  string capability_ticket_sha256 = 8; // Digest bound to single-use ticket in Service replay cache
+  google.protobuf.Timestamp expires_at = 9;
+}
+
+// Service-to-Brain response confirming out-of-band stream endpoint allocation.
+message StreamAllocateResult {
+  string stream_id = 1;
+  bool ok = 2;
+  string transport_uri = 3;         // Ephemeral or manifest-static Service bulk endpoint URI
+  ControlErrorDetail error = 4;
+}
+
+// Envelope sent from a Service or Bridge to the Brain on ControlSession.
+message PeerFrame {
+  string correlation_id = 1;
+  oneof body {
+    HandshakeRequest handshake = 2;
+    Heartbeat heartbeat = 3;
+    ConfigAck config_ack = 4;
+    InvokeDispatchResult invoke_result = 5;
+    EventEmit event_emit = 8;
+    StreamAllocateResult stream_allocate_result = 9;
+  }
+  string traceparent = 6;           // W3C traceparent propagated per stream frame
+  string tracestate = 7;            // Optional W3C tracestate vendor context
+}
+
+// Envelope sent from the Brain to a Service or Bridge on ControlSession.
+message BrainFrame {
+  string correlation_id = 1;
+  uint64 brain_epoch = 2;
+  oneof body {
+    HandshakeResponse handshake = 3;
+    Heartbeat heartbeat_ack = 4;
+    ConfigPush config_push = 5;
+    InvokeDispatch invoke_dispatch = 6;
+    BrainDraining brain_draining = 7;
+    StreamAllocate stream_allocate = 10;
+  }
+  string traceparent = 8;           // W3C traceparent propagated per stream frame
+  string tracestate = 9;            // Optional W3C tracestate vendor context
+}
+
+// Brain-to-Service invocation dispatch over ControlSession.
+message InvokeDispatch {
+  string operation_id = 1;
+  string service_id = 2;
+  string method = 3;
+  bytes payload_json = 4;
+  PrincipalContext principal = 5;
+  string idempotency_key = 6;
+  string origin_client_id = 7;
+  uint32 reaction_depth = 8;
+  google.protobuf.Timestamp deadline = 9;
+  uint32 max_reaction_depth = 10;
+  repeated string causal_chain = 11;
+  repeated string required_features = 12;
+  bool dry_run = 13;
+}
+
+// Service-to-Brain invocation completion over ControlSession.
+message InvokeDispatchResult {
+  string operation_id = 1;
+  bool ok = 2;
+  bytes payload_json = 3;
+  ControlErrorDetail error = 4;
+}
+
+// ============================================================================
+// Primitive 1 Messages: Discovery, Invocation, Reconciliation & Lifecycle
+// ============================================================================
+
+// Compact command metadata surfaced in DiscoverResponse for progressive tool discovery
+// without dumping full manifest schemas into agent context.
+message CapabilityCommand {
+  string method = 1;
+  string summary = 2;
+  RiskTier effective_risk_tier = 3;
+  ApprovalMode effective_approval_mode = 4;
+  bool idempotent = 5;
+  bool supports_dry_run = 6;
+  repeated string required_features = 7; // Must-understand features required to invoke safely
+}
+
+message DiscoverRequest {
+  string service_id_prefix = 1; // Optional filter (e.g., "acme.")
+  bool include_schemas = 2;     // False returns compact summaries to conserve <35% agent context
+  uint64 known_catalog_revision = 3;
+}
+
+message ServiceSummary {
+  string service_id = 1;
+  string service_version = 2;
+  string manifest_schema_version = 3;
+  SkewStatus skew_status = 4;
+  string skew_advisory = 5;
+  bool ready = 6;
+  repeated string command_methods = 7;
+  bytes manifest_json = 8;                  // Populated only when include_schemas == true
+  repeated CapabilityCommand commands = 9;  // Compact permission-filtered command metadata
+  repeated string active_features = 10;     // Negotiated protocol features active for this Service
+}
+
+message DiscoverResponse {
+  uint64 brain_epoch = 1;
+  uint64 catalog_revision = 2;
+  repeated ServiceSummary services = 3;
+  repeated string active_features = 4;      // Global protocol features supported by this Brain
+}
+
+message GetManifestRequest {
+  string service_id = 1;
+}
+
+message GetManifestResponse {
+  uint64 brain_epoch = 1;
+  uint64 catalog_revision = 2;
+  string service_id = 3;
+  string service_version = 4;
+  SkewStatus skew_status = 5;
+  bytes manifest_json = 6; // Validated against capability_manifest.schema.json
+  string skew_advisory = 7;
+}
+
+message InvokeRequest {
+  string service_id = 1;
+  string method = 2;
+  bytes payload_json = 3;                // UTF-8 JSON <= 262,144 bytes (RFC 8785 JCS canonicalized)
+  string idempotency_key = 4;            // Required for mutating verbs; evaluated BEFORE approval consumption & CAS
+  string approval_token = 5;             // Optional single-use step-up token bound to canonical_args_sha256
+  repeated string call_stack = 6;        // Honored ONLY from mTLS PEER_ROLE_BRIDGE; stripped & server-derived otherwise
+  uint32 reaction_depth = 7;             // Brain-derived causal depth; checked against max_reaction_depth (default 3)
+  uint32 hop_count = 8;                  // Cross-host bridge hops (max 1; honored only from PEER_ROLE_BRIDGE)
+  string origin_client_id = 9;           // Propagated to events/deltas for self-echo suppression
+  uint64 expected_catalog_revision = 10; // Optional: Brain rejects stale catalog before dispatch
+  string parent_operation_id = 11;       // Server-verified in-flight parent op linking Service-to-Service call_stack
+  string triggered_by_event_id = 12;     // Cooperative trigger link; Brain stamps causal_chain & increments reaction_depth
+  uint32 max_reaction_depth = 13;        // Optional caller cap; Brain enforces min(policy_max, default 3)
+  repeated string causal_chain = 14;     // Brain-stamped causal ancestor IDs for cycle detection
+  repeated string required_features = 15;// Must-understand modifiers; fails closed with ERROR_CODE_UNSUPPORTED_FEATURE
+  bool dry_run = 16;                     // MUST include "dry_run" in required_features for MINOR_AHEAD safety
+
+  // Example reserved tags preventing silent wire corruption across future iterations.
+  reserved 90 to 99;
+  reserved "bypass_policy", "inline_admin_password";
+}
+
+message InvokeResponse {
+  string operation_id = 1;
+  bytes payload_json = 2;
+  uint64 brain_epoch = 3;
+  uint64 catalog_revision = 4;
+  string trace_id = 5;
+  bool idempotent_replay = 6; // True if served from operations ledger for an existing key
+  bool dry_run = 7;           // True when response is a non-mutating dry-run diff preview
+}
+
+enum OperationStatus {
+  OPERATION_STATUS_UNSPECIFIED = 0;
+  OPERATION_STATUS_PENDING = 1;
+  OPERATION_STATUS_SUCCEEDED = 2;
+  OPERATION_STATUS_FAILED = 3;
+  OPERATION_STATUS_REFUSED = 4;
+  OPERATION_STATUS_AWAITING_APPROVAL = 5;
+  OPERATION_STATUS_UNKNOWN = 6; // Deadline elapsed without authoritative owner evidence
+}
+
+// Canonical operation ledger record scoped by service_id and optional config document.
+message OperationRecord {
+  string operation_id = 1;
+  string service_id = 2;
+  string document = 3;                 // Logical config document name (empty for non-config Invoke)
+  string method = 4;
+  string idempotency_key = 5;
+  string canonical_input_digest = 6;
+  OperationStatus status = 7;
+  optional uint64 desired_revision = 8;
+  optional string batch_id = 9;
+  bytes receipt_json = 10;
+  ControlErrorDetail error = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message GetOperationRequest {
+  string operation_id = 1;    // Lookup by operation_id OR (service_id + idempotency_key)
+  string service_id = 2;
+  string idempotency_key = 3;
+  string document = 4;        // Optional config document filter for config operations
+}
+
+message GetOperationResponse {
+  string operation_id = 1;
+  string service_id = 2;
+  string method = 3;
+  string idempotency_key = 4;
+  string canonical_input_digest = 5;
+  OperationStatus status = 6;
+  uint64 desired_revision = 7;
+  bytes receipt_json = 8;
+  ControlErrorDetail error = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  string document = 12;
+  ApprovalChallengeDetail approval_challenge = 13; // Populated when status == AWAITING_APPROVAL
+  CircuitOpenDetail circuit_open = 14;             // Populated when failed with ERROR_CODE_CIRCUIT_OPEN
+  optional string batch_id = 15;
+}
+
+enum LifecycleAction {
+  LIFECYCLE_ACTION_UNSPECIFIED = 0;
+  LIFECYCLE_ACTION_START = 1;
+  LIFECYCLE_ACTION_STOP = 2;
+  LIFECYCLE_ACTION_REBOOT = 3;
+  LIFECYCLE_ACTION_RELOAD = 4;
+  LIFECYCLE_ACTION_UPDATE = 5;
+}
+
+enum ServiceLifecycleState {
+  SERVICE_LIFECYCLE_STATE_UNSPECIFIED = 0;
+  SERVICE_LIFECYCLE_STATE_STOPPED = 1;
+  SERVICE_LIFECYCLE_STATE_STARTING = 2;
+  SERVICE_LIFECYCLE_STATE_READY = 3;
+  SERVICE_LIFECYCLE_STATE_DEGRADED = 4;
+  SERVICE_LIFECYCLE_STATE_DRAINING = 5;
+  SERVICE_LIFECYCLE_STATE_STOPPING = 6;
+  SERVICE_LIFECYCLE_STATE_CRASH_LOOP_BACKOFF = 7;
+}
+
+message LifecycleRequest {
+  string service_id = 1;
+  LifecycleAction action = 2;
+  string target_artifact_digest = 3; // Required for UPDATE (immutable @sha256: digest)
+  string idempotency_key = 4;
+  string approval_token = 5;
+  string reason = 6;
+}
+
+message LifecycleResponse {
+  string operation_id = 1;
+  string service_id = 2;
+  ServiceLifecycleState observed_state = 3;
+  uint64 brain_epoch = 4;
+}
+
+// ============================================================================
+// Primitive 2 Messages: Centralized Multi-Doc Live Config, ACK/NACK & Undo
+// ============================================================================
+
+// Reconciles saved vs applied vs refused (NACKed) vs unknown vs superseded convergence.
+enum ConvergenceStatus {
+  CONVERGENCE_STATUS_UNSPECIFIED = 0;
+  CONVERGENCE_STATUS_SAVED = 1;      // Committed in brain_control; delivery in flight
+  CONVERGENCE_STATUS_APPLYING = 2;   // Received by instance; validating/staging
+  CONVERGENCE_STATUS_APPLIED = 3;    // Validated, atomically swapped, and LKG persisted
+  CONVERGENCE_STATUS_REFUSED = 4;    // Instance NACKed payload and stayed safely on LKG
+  CONVERGENCE_STATUS_UNKNOWN = 5;    // Heartbeat stale or deadline elapsed without evidence
+  CONVERGENCE_STATUS_SUPERSEDED = 6; // Newer revision committed before convergence finished
+}
+
+// Snapshotted delivery record for one (operation_id, document, recipient_instance).
+message ConfigDelivery {
+  string operation_id = 1;
+  string service_id = 2;
+  string document = 3;
+  string recipient_instance = 4;
+  uint64 desired_rev = 5;
+  uint32 attempts = 6;
+  ConvergenceStatus status = 7;
+  string last_nonce = 8;
+  string refusal_code = 9;
+  string refusal_reason = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message InstanceConvergence {
+  string service_id = 1;
+  string instance_id = 2;
+  uint64 instance_epoch = 3;
+  uint64 desired_rev = 4;
+  uint64 applied_rev = 5;
+  string applied_hash = 6;
+  ConvergenceStatus status = 7;
+  bool heartbeat_fresh = 8;
+  string last_error_code = 9;
+  string last_error_message = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  string document = 12;
+  uint64 last_known_good_rev = 13;
+}
+
+message ConfigGetRequest {
+  string service_id = 1;
+  string document = 2;       // Logical config document name (default: "default")
+  repeated string keys = 3;  // Empty returns full document (bounded <= 192 KiB)
+}
+
+message ConfigGetResponse {
+  string service_id = 1;
+  string document = 2;
+  uint64 revision = 3;
+  string schema_version = 4;
+  string content_sha256 = 5;
+  map<string, bytes> entries_json = 6;
+  // Inline convergence summary is bounded; use paginated ConfigConvergence for large fleets.
+  repeated InstanceConvergence convergence = 7;
+  uint64 last_known_good_rev = 8; // Last 100%-converged revision safe for guarded rollback
+}
+
+message ConfigSetRequest {
+  string service_id = 1;
+  string document = 2;                 // Logical config document name (default: "default")
+  map<string, bytes> entries_json = 3; // Schema-valid, secret-free JSON (<= 192 KiB pre-commit cap)
+  optional uint64 expected_rev = 4;    // Explicit presence distinguishes rev 0 init from omitted CAS token
+  optional string batch_id = 5;        // Optional correlation ID grouping contiguous edits for ConfigUndo
+  // Bounded canary/quorum rollback strictly once to last_known_good_rev (never single-NACK flap storms).
+  bool rollback_on_refusal = 6;
+  string idempotency_key = 7;          // Evaluated BEFORE expected_rev CAS check and approval consumption
+  string origin_client_id = 8;         // Echo suppression identifier on post-commit events
+  string approval_token = 9;           // Optional single-use step-up token on sensitive config keys
+  bool merge_patch = 10;               // Requires "merge_patch" in required_features for MINOR_AHEAD safety
+  repeated string unset_keys = 11;     // Explicit key deletions applied when merge_patch == true
+  repeated string required_features = 12;
+  bool dry_run = 13;                   // Requires "dry_run" in required_features
+}
+
+message ConfigSetResponse {
+  string operation_id = 1;
+  uint64 saved_rev = 2;                // Revision committed in brain_control (never claims applied!)
+  string content_sha256 = 3;
+  string batch_id = 4;
+  bool no_op = 5;                      // True if normalized document was unchanged (0 new rev, 0 push)
+  bool idempotent_replay = 6;          // True if matched prior (principal, idempotency_key)
+  // Bounded summary; query paginated ConfigConvergence for full fleet status.
+  repeated InstanceConvergence convergence = 7;
+  uint64 last_known_good_rev = 8;
+}
+
+message ConfigUndoRequest {
+  string service_id = 1;
+  string document = 2;
+  optional uint64 expected_rev = 3;    // Current head rev; undo commits a NEW rev at (expected_rev + 1)
+  oneof target {
+    uint64 target_revision = 4;        // Restore immutable snapshot from revisions table
+    // Contiguous head-commit inversion only; fails closed with ERROR_CODE_UNDO_CONFLICT if interleaved.
+    string batch_id = 5;
+    string actor_act = 6;
+  }
+  string idempotency_key = 7;
+  string origin_client_id = 8;
+  string approval_token = 9;
+  repeated string required_features = 10;
+  bool dry_run = 11;                   // Requires "dry_run" in required_features
+}
+
+message ConfigUndoResponse {
+  string operation_id = 1;
+  uint64 new_saved_rev = 2;            // Strictly monotonic: previous_rev + 1
+  uint64 restored_from_rev = 3;
+  repeated InstanceConvergence convergence = 4;
+  bool idempotent_replay = 5;          // True if matched prior (principal, idempotency_key)
+  uint64 last_known_good_rev = 6;
+}
+
+message ConfigConvergenceRequest {
+  string service_id = 1;
+  string document = 2;
+  string operation_id = 3;             // Optional: filter to snapshotted delivery set of one operation
+  uint32 page_size = 4;                // Server-clamped page cap keeping responses <= 256 KiB
+  string page_token = 5;               // Opaque cursor returned by prior ConfigConvergenceResponse
+}
+
+message ConfigConvergenceResponse {
+  string service_id = 1;
+  string document = 2;
+  uint64 desired_rev = 3;
+  bool all_required_converged = 4;     // True ONLY when every required delivery is fresh and APPLIED
+  repeated InstanceConvergence instances = 5;
+  uint64 last_known_good_rev = 6;      // Advances ONLY when all_required_converged == true
+  string next_page_token = 7;
+  repeated ConfigDelivery deliveries = 8;
+}
+
+// State-of-the-World (SotW) snapshot pushed from Brain to Service over ControlSession.
+// Bounded strictly <= 256 KiB total frame size (<= 192 KiB payload budget).
+message ConfigPush {
+  string service_id = 1;
+  string document = 2;
+  string operation_id = 3;
+  uint64 revision = 4;                 // Strictly monotonic Kleppmann fencing token
+  string nonce = 5;
+  string snapshot_sha256 = 6;
+  string origin_client_id = 7;
+  map<string, bytes> full_snapshot_json = 8;
+}
+
+// Two-phase validate-then-apply response from Service to Brain over ControlSession.
+message ConfigAck {
+  enum Outcome {
+    OUTCOME_UNSPECIFIED = 0;
+    OUTCOME_ACK = 1;           // Staged, validated, atomically swapped, LKG persisted
+    OUTCOME_NACK = 2;          // Validation/apply failed; Service remains on applied_revision (LKG)
+    OUTCOME_IGNORED_STALE = 3; // Kleppmann fence: pushed_revision <= applied_revision
+  }
+
+  string service_id = 1;
+  string document = 2;
+  string operation_id = 3;
+  string instance_id = 4;
+  uint64 instance_epoch = 5;
+  uint64 pushed_revision = 6;
+  string nonce = 7;
+  uint64 applied_revision = 8;         // Equals pushed_revision on ACK; equals LKG rev on NACK
+  string applied_sha256 = 9;
+  Outcome outcome = 10;
+  string error_code = 11;
+  string error_message = 12;
+}
+
+// ============================================================================
+// Primitive 3 Messages: Functional State Ownership, Watch & Leases
+// ============================================================================
+
+message PublishStateRequest {
+  string service_id = 1;             // Must match authenticated PEER_ROLE_SERVICE identity
+  string instance_id = 2;
+  uint64 instance_epoch = 3;
+  string state_key = 4;              // Key declared in manifest state_schemas
+  bytes state_json = 5;              // Immutable read-only projection <= 262,144 bytes
+  string origin_client_id = 6;       // Propagated from causing Invoke/ConfigSet for self-echo suppression
+  string origin_operation_id = 7;
+  uint32 reaction_depth = 8;         // Brain-enforced causal depth bounded by max_reaction_depth (default 3)
+  repeated string causal_chain = 9;  // Brain-stamped causal ancestor IDs for cycle checks
+}
+
+message PublishStateResponse {
+  uint64 brain_epoch = 1;
+  uint64 state_seq = 2;
+}
+
+message WatchStateRequest {
+  string service_id = 1;          // Empty watches all authorized services
+  string state_key = 2;           // Optional key filter
+  uint64 brain_epoch = 3;         // Client's last known epoch (0 requests immediate fresh snapshot)
+  uint64 since_seq = 4;           // Replay deltas with seq > since_seq within matching brain_epoch
+  string subscriber_client_id = 5;
+}
+
+message StateDelta {
+  uint64 brain_epoch = 1;
+  uint64 state_seq = 2;
+  string service_id = 3;
+  string instance_id = 4;
+  uint64 instance_epoch = 5;
+  string state_key = 6;
+  bytes state_json = 7;
+  string origin_client_id = 8;    // Reactive subscribers drop self-echoes matching own instance_id
+  string origin_operation_id = 9;
+  uint32 reaction_depth = 10;
+  bool resnapshot_required = 11;  // True after brain_epoch reset or drop-oldest ring overflow (lagged)
+  google.protobuf.Timestamp published_at = 12;
+  string traceparent = 13;        // W3C traceparent propagated on WatchState stream frames
+  string tracestate = 14;         // Optional W3C tracestate vendor context
+  repeated string causal_chain = 15;
+}
+
+enum LeaseAction {
+  LEASE_ACTION_UNSPECIFIED = 0;
+  LEASE_ACTION_ACQUIRE = 1;
+  LEASE_ACTION_RENEW = 2;
+  LEASE_ACTION_RELEASE = 3;
+}
+
+message LeaseRequest {
+  string resource_key = 1;        // e.g., "device:audio-capture" or "brain:leader"
+  LeaseAction action = 2;
+  string holder_instance_id = 3;
+  uint64 ttl_ms = 4;
+  uint64 expected_fencing_token = 5;
+}
+
+message LeaseResponse {
+  bool granted = 1;
+  uint64 fencing_token = 2;       // Strictly monotonic token fencing stale lease holders
+  string current_holder_id = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+// ============================================================================
+// Primitive 4 Messages: Bounded Logs, Audit, Mergeable Metrics & Sealed Replay
+// ============================================================================
+
+message QueryLogsRequest {
+  string trace_id = 1;
+  string service_id = 2;
+  string min_severity = 3;        // "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL"
+  google.protobuf.Timestamp since = 4;
+  google.protobuf.Timestamp until = 5;
+  uint32 max_records = 6;         // Server-clamped cap (default <= 200)
+  uint32 max_bytes = 7;           // Server-clamped byte budget (default <= 32,768) protecting <35% context
+  string cursor = 8;
+}
+
+message StructuredLogRecord {
+  google.protobuf.Timestamp timestamp = 1;
+  string trace_id = 2;
+  string span_id = 3;
+  string service_id = 4;
+  string instance_id = 5;
+  string severity = 6;
+  string message = 7;             // Edge-scrubbed & Brain-redacted (zero raw user input / secrets)
+  map<string, string> attributes = 8;
+}
+
+message QueryLogsResponse {
+  repeated StructuredLogRecord records = 1;
+  string next_cursor = 2;
+  bool truncated_by_byte_budget = 3;
+}
+
+message QueryAuditRequest {
+  string trace_id = 1;
+  string sub = 2;                 // Filter by delegating human principal
+  string act = 3;                 // Filter by acting agent/surface principal
+  string service_id = 4;
+  string method = 5;
+  google.protobuf.Timestamp since = 6;
+  google.protobuf.Timestamp until = 7;
+  uint32 max_records = 8;         // Server-clamped cap (default <= 200)
+  uint32 max_bytes = 9;           // Server-clamped byte budget (default <= 32,768)
+  string cursor = 10;
+}
+
+message AuditRecord {
+  string event_id = 1;
+  google.protobuf.Timestamp timestamp = 2;
+  string trace_id = 3;
+  uint64 brain_epoch = 4;
+  string sub = 5;
+  string act = 6;
+  string auth_method = 7;
+  string surface_kind = 8;        // "ui" | "cli" | "mcp" | "automation" | "service"
+  string service_id = 9;
+  string method = 10;
+  RiskTier effective_risk_tier = 11;
+  string args_sha256 = 12;
+  bytes args_redacted_json = 13;  // Strictly redacted audit transcript (never raw PII/secrets)
+  uint64 policy_version = 14;
+  string decision = 15;           // "ALLOW" | "DENY" | "APPROVAL_REQUIRED" | "APPROVED_STEP_UP"
+  string deny_reason = 16;
+  string approval_id = 17;
+  string approver_sub = 18;
+  int32 grpc_status_code = 19;
+  uint64 latency_ms = 20;
+  string second_approver_sub = 21;// Populated when approval_mode == DUAL_APPROVAL
+  ActorKind actor_kind = 22;
+}
+
+message QueryAuditResponse {
+  repeated AuditRecord records = 1;
+  string next_cursor = 2;
+  bool truncated_by_byte_budget = 3;
+}
+
+// Standardized performance metric compilation/activation level.
+// Metric Tier 0 key metrics stay always-on in release builds; Metric Tiers 1 and 2
+// compile out (AOT languages) or stay disabled behind guarded flags (dynamic/JIT languages).
+enum MetricTier {
+  METRIC_TIER_UNSPECIFIED = 0;
+  METRIC_TIER_KEY_ALWAYS_ON = 1;      // Metric Tier 0: RPC latency, errors, breakers, lag, caps (always on)
+  METRIC_TIER_DETAIL_COMPILE_OUT = 2; // Metric Tier 1: per-stage timing, lock wait, cache hit ratio (build flag)
+  METRIC_TIER_TRACE_COMPILE_OUT = 3;  // Metric Tier 2: 60-120 Hz inner-loop ring rollups (trace build flag)
+}
+
+enum MetricKind {
+  METRIC_KIND_UNSPECIFIED = 0;
+  METRIC_KIND_COUNTER = 1;
+  METRIC_KIND_GAUGE = 2;
+  METRIC_KIND_HISTOGRAM = 3;
+}
+
+// Mergeable histogram bucket safe to aggregate across instances and time windows.
+message HistogramBucket {
+  double upper_bound = 1;         // Inclusive upper bound (+Inf for final overflow bucket)
+  uint64 count = 2;               // Sample count falling in this bucket
+}
+
+// Single time-bucketed point inside a MetricSeries when trend buckets are returned.
+// Carries mergeable HistogramBucket data plus dropped_samples rather than unmergeable raw percentiles.
+message MetricPoint {
+  google.protobuf.Timestamp window_start = 1;
+  google.protobuf.Timestamp window_end = 2;
+  double value = 3;                       // Counter total/delta or latest gauge reading
+  repeated HistogramBucket buckets = 4;   // Populated when kind == METRIC_KIND_HISTOGRAM
+  uint64 sample_count = 5;
+  double sample_sum = 6;
+  uint64 dropped_samples = 7;             // Explicit drop count preventing survivorship bias
+  string instance_id = 8;                 // Source instance when unaggregated
+  string release_track = 9;               // Bounded canary track label (e.g., "stable", "canary-v2")
+
+  // Reserve retired tags for non-halting wire evolution.
+  reserved 90 to 99;
+}
+
+// Aggregated metric series returned by QueryMetrics.
+// Labels MUST use the static bounded-cardinality allowlist ONLY
+// ("service_id", "method", "surface", "outcome", "risk_tier", "stage", "release_track").
+// Raw user IDs, request IDs, and file paths MUST be rejected fail-closed.
+message MetricSeries {
+  string metric_name = 1;
+  string service_id = 2;
+  MetricTier tier = 3;
+  MetricKind kind = 4;
+  string unit = 5;                        // e.g., "ms", "us", "count", "bytes", "ratio"
+  map<string, string> labels = 6;         // Bounded-cardinality allowlisted keys only
+  double value = 7;                       // Counter total or latest gauge reading
+  repeated HistogramBucket buckets = 8;   // Mergeable histogram buckets when kind == METRIC_KIND_HISTOGRAM
+  double sample_sum = 9;                  // Total observed sum across sample_count
+  uint64 dropped_samples = 10;            // Dropped/ring-evicted samples over window
+  uint64 sample_count = 11;
+  google.protobuf.Timestamp window_start = 12;
+  google.protobuf.Timestamp window_end = 13;
+  repeated MetricPoint points = 14;       // Optional sub-window buckets for trend analysis
+  string instance_id = 15;                // Empty when merged across instances
+  string release_track = 16;              // Bounded canary comparison track (e.g., "stable", "v2-canary")
+
+  // Reserve retired tags and prohibited high-cardinality field names forever.
+  reserved 90 to 99;
+  reserved "raw_user_id", "raw_request_id", "raw_file_path";
+}
+
+message QueryMetricsRequest {
+  string service_id = 1;                  // Empty queries all authorized services
+  string metric_prefix = 2;               // Optional dotted prefix (e.g., "rpc.invoke.")
+  // Highest metric tier included in results; UNSPECIFIED defaults to METRIC_TIER_KEY_ALWAYS_ON (Metric Tier 0).
+  MetricTier max_tier = 3;
+  google.protobuf.Timestamp window_start = 4;
+  google.protobuf.Timestamp window_end = 5;
+  uint32 limit = 6;                       // Server-clamped cap (<= 200 series)
+  string page_token = 7;
+  uint64 bucket_interval_ms = 8;          // Optional time-bucket rollup interval
+  string release_track = 9;               // Optional canary track filter (e.g., "v2-canary")
+  uint32 max_bytes = 10;                  // Server-clamped byte budget (default <= 32,768)
+
+  // Reserve retired tags for non-halting wire evolution.
+  reserved 90 to 99;
+  reserved "unbounded_dump", "raw_label_regex";
+}
+
+message QueryMetricsResponse {
+  repeated MetricSeries series = 1;
+  string next_page_token = 2;
+  bool truncated = 3;                     // True when series limit or byte budget clipped results
+  uint64 brain_epoch = 4;
+  uint32 max_response_bytes = 5;          // Effective server-clamped byte budget (<= 32,768)
+
+  // Reserve retired tags for non-halting wire evolution.
+  reserved 90 to 99;
+}
+
+enum ReplayRedactionMode {
+  REPLAY_REDACTION_MODE_UNSPECIFIED = 0;
+  // Format-preserving pseudonymized values keeping input_schema and SHA-256 digests replay-valid.
+  REPLAY_REDACTION_MODE_PSEUDONYMIZED = 1;
+  // Sealed unredacted fixture strictly restricted to DESTRUCTIVE_ADMIN offline Stage 3 environments.
+  REPLAY_REDACTION_MODE_SEALED_FIXTURE = 2;
+}
+
+message ExportReplayBundleRequest {
+  string service_id = 1;
+  google.protobuf.Timestamp since = 2;
+  google.protobuf.Timestamp until = 3;
+  ReplayRedactionMode redaction_mode = 4;
+  uint32 max_steps = 5;                   // Server-clamped fixture ceiling
+  string approval_token = 6;              // Mandatory step-up approval for SEALED_FIXTURE exports
+}
+
+// Control-plane flight-recorder frame streamed by ExportReplayBundle for Stage 3 deterministic simulation replay.
+// Distinct from redacted AuditRecord transcripts: carries verified PrincipalContext and schema-valid payloads.
+message ReplayStep {
+  uint64 step_index = 1;
+  uint64 virtual_time_ms = 2;
+  string traceparent = 3;
+  oneof frame {
+    InvokeRequest invoke = 4;
+    ConfigPush config_push = 5;
+    StateDelta state_delta = 6;
+  }
+  bytes expected_response_sha256 = 7;
+  PrincipalContext principal = 8;
+  ReplayRedactionMode redaction_mode = 9;
+}
+
+// ============================================================================
+// Primitive 5 Messages (Optional Bulk Escape Hatch): Out-of-Band Data Plane
+// ============================================================================
+
+enum StreamDirection {
+  STREAM_DIRECTION_UNSPECIFIED = 0;
+  STREAM_DIRECTION_CLIENT_TO_SERVICE = 1;
+  STREAM_DIRECTION_SERVICE_TO_CLIENT = 2;
+  STREAM_DIRECTION_BIDI = 3;
+}
+
+enum StreamTransportKind {
+  STREAM_TRANSPORT_KIND_UNSPECIFIED = 0;
+  STREAM_TRANSPORT_KIND_UDS_FD_SOCKET = 1;  // Local SCM_RIGHTS socketpair handoff
+  STREAM_TRANSPORT_KIND_UDS_FD_SHM = 2;     // Local 0600 seqlock shared-memory ring FD
+  STREAM_TRANSPORT_KIND_UDS_FD_BLOB = 3;    // Local sealed/immutable file descriptor
+  STREAM_TRANSPORT_KIND_MTLS_QUIC = 4;      // Remote peer-to-peer mTLS QUIC channel
+  STREAM_TRANSPORT_KIND_MTLS_GRPC_DATA = 5; // Remote direct mTLS gRPC data channel
+  STREAM_TRANSPORT_WSS_TICKET = 6;          // Browser-safe WebSocket over TLS with single-use ticket
+  STREAM_TRANSPORT_PRESIGNED_HTTPS = 7;     // Browser/NAT-safe pre-signed HTTPS bulk upload/download
+}
+
+message OpenStreamRequest {
+  string target_service_id = 1;
+  string stream_kind = 2;                   // Declared in service manifest streams[] (e.g., "audio.pcm")
+  StreamDirection direction = 3;
+  repeated StreamTransportKind preferred_transports = 4;
+  bytes negotiated_params_json = 5;
+  string approval_token = 6;
+}
+
+message OpenStreamResponse {
+  string stream_id = 1;
+  StreamTransportKind selected_transport = 2;
+  // Local mode: companion FD-handoff endpoint; Remote/Browser mode: direct mTLS, WSS, or pre-signed HTTPS URI.
+  // Brain negotiates via StreamAllocate and never sits on the byte path after brokering.
+  string transport_uri = 3;
+  string capability_ticket = 4;             // Short-lived single-use signed ticket (TTL <= 30s)
+  google.protobuf.Timestamp expires_at = 5;
+}
