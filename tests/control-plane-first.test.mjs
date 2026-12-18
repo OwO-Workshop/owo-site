@@ -30,6 +30,21 @@ const LEGACY_ASSETS = [
   "implementation.md",
 ];
 
+const EXPECTED_CHAPTERS = [
+  { scene: "1", time: 0, mmss: "00:00", title: "01 Intro: Convergence" },
+  { scene: "2", time: 45.9, mmss: "00:46", title: "02 Sec 1: Executive Thesis" },
+  { scene: "3", time: 99.2, mmss: "01:39", title: "03 Sec 2: Hygiene & Stage 1-5" },
+  { scene: "4", time: 149.9, mmss: "02:30", title: "04 Sec 3: Ticketing & Runbook" },
+  { scene: "5", time: 206.5, mmss: "03:26", title: "05 Sec 4: Supply Chain" },
+  { scene: "6", time: 271.1, mmss: "04:31", title: "06 Sec 5: Recursive Modularity" },
+  { scene: "7", time: 327.5, mmss: "05:27", title: "07 Sec 6: Brain & Nerves" },
+  { scene: "8", time: 384.0, mmss: "06:24", title: "08 Sec 7: DB & Live Config" },
+  { scene: "9", time: 440.2, mmss: "07:20", title: "09 Sec 8: Multimodal Parity" },
+  { scene: "10", time: 497.9, mmss: "08:18", title: "10 Sec 9: Governance" },
+  { scene: "11", time: 561.0, mmss: "09:21", title: "11 Sec 10: Versioning & Metrics" },
+  { scene: "12", time: 624.0, mmss: "10:24", title: "12 Sec 11: Worked Case Study" },
+];
+
 test("white paper respects strict same-origin CSP and ships all supporting files", () => {
   const html = read("index.html");
   const css = read("guide.css");
@@ -37,7 +52,7 @@ test("white paper respects strict same-origin CSP and ships all supporting files
 
   assert.match(html, /<title>How to Design Multimodal Software with and for Agents<\/title>/);
   assert.match(html, /<link\b[^>]*rel="stylesheet"[^>]*href="\/control-plane-first\/guide\.css"/);
-  assert.match(html, /<script\b[^>]*defer[^>]*src="\/control-plane-first\/guide\.js"/);
+  assert.match(html, /<script\b(?=[^>]*\bsrc="\/control-plane-first\/guide\.js")(?=[^>]*\bdefer\b)[^>]*><\/script>/);
 
   // Strict same-origin CSP: no inline <style>, no inline <script>, no style=/on*=, no remote src=
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|<style\b|\s(?:style|on\w+)\s*=|\ssrc="(?:https?:)?\/\//i);
@@ -66,7 +81,7 @@ test("white paper respects strict same-origin CSP and ships all supporting files
     const [start, end] = line.split(" --> ");
     return /^\d{2}:\d{2}:\d{2}\.\d{3}$/.test(start) && /^\d{2}:\d{2}:\d{2}\.\d{3}$/.test(end ?? "");
   });
-  assert.equal(cueLines.length, 40, "WebVTT captions must contain 40 cues");
+  assert.equal(cueLines.length, 48, "WebVTT captions must contain 48 cues");
 
   const poster = file("video/poster.jpg");
   assert.equal(poster[0], 0xff, "poster.jpg must start with JPEG SOI byte 0xFF");
@@ -74,6 +89,10 @@ test("white paper respects strict same-origin CSP and ships all supporting files
 
   assert.match(html, /<video\b[^>]*id="explainer-player"[^>]*controls/);
   assert.match(html, /<track\b[^>]*kind="captions"[^>]*src="\/control-plane-first\/video\/multimodal_agentic_software_walkthrough\.vtt"/);
+  assert.ok(
+    html.includes("11m 34s at 1.0x · 7m 43s at 1.5x · 12 chapters · 48 captions"),
+    "Missing synced 12-scene video runtime and caption badge"
+  );
 });
 
 test("both control-design paths serve the white paper, resolve all assets, and preserve fragment links", () => {
@@ -110,33 +129,40 @@ test("both control-design paths serve the white paper, resolve all assets, and p
   }
 });
 
-test("generic-first discipline, 12 sections + References, 10 FigJam SVGs, zero em/en-dashes, zero local paths", () => {
+test("v2 discipline: 11 sections, 10 FigJam SVGs, fixed OPA Rego, generic-first, zero leaks", () => {
   const html = read("index.html");
+  const md = read("WHITEPAPER.md");
   const css = read("guide.css");
   const js = read("guide.js");
   const vtt = read("video/multimodal_agentic_software_walkthrough.vtt");
 
-  // Generic-first: zero OwO product names before #sec-12, zero OwO brand inside <main> before #sec-12
-  const sec12Idx = html.search(/<section\b[^>]*\bid="sec-12"/);
-  assert.ok(sec12Idx > 0, "Missing #sec-12 worked case study section");
-  const beforeSec12 = html.slice(0, sec12Idx);
-  const sec12AndAfter = html.slice(sec12Idx);
+  // Generic-first: zero OwO product names before #sec-11, zero OwO brand inside <main> before #sec-11
+  const sec11Idx = html.search(/<section\b[^>]*\bid="sec-11"/);
+  assert.ok(sec11Idx > 0, "Missing #sec-11 worked case study section");
+  const beforeSec11 = html.slice(0, sec11Idx);
+  const sec11AndAfter = html.slice(sec11Idx);
 
-  assert.doesNotMatch(beforeSec12, /\b(?:OwO\s+(?:Mux|Speak|Macros|Harness|Core|Buddy)|owo-mux|owo-speak|owo-macros|owod)\b/i);
-  const mainIdx = beforeSec12.search(/<main\b/);
+  assert.doesNotMatch(beforeSec11, /\b(?:OwO\s+(?:Mux|Speak|Macros|Harness|Core|Buddy)|owo-mux|owo-speak|owo-macros|owod)\b/i);
+  const mainIdx = beforeSec11.search(/<main\b/);
   assert.ok(mainIdx > 0, "Missing <main> element");
-  assert.doesNotMatch(beforeSec12.slice(mainIdx), /\bOwO\b/i, "Body text before #sec-12 must stay vendor-neutral");
+  assert.doesNotMatch(beforeSec11.slice(mainIdx), /\bOwO\b/i, "Body text before #sec-11 must stay vendor-neutral");
 
-  // Worked OwO v2 case study present in #sec-12
+  // Worked OwO v2 case study present in #sec-11
   for (const term of ["OwO Mux", "owo-speak", "Speak", "owo-macros", "owod", "OwO Harness"]) {
-    assert.ok(sec12AndAfter.includes(term), `Missing OwO v2 case study term in #sec-12: ${term}`);
+    assert.ok(sec11AndAfter.includes(term), `Missing OwO v2 case study term in #sec-11: ${term}`);
   }
 
-  // All 12 numbered paper sections plus References carry an <h2>
-  for (let n = 1; n <= 12; n++) {
-    const secRe = new RegExp(`<section\\b[^>]*\\bid="sec-${n}"[^>]*>[\\s\\S]*?<h2>[^<]+<\\/h2>`);
-    assert.match(html, secRe, `Missing section #sec-${n} with <h2>`);
+  // #exec-summary, #explainer-video, 11 numbered paper sections (#sec-1..#sec-11), and #references
+  assert.match(html, /<section\b[^>]*\bid="exec-summary"/);
+  assert.match(html, /<section\b[^>]*\bid="explainer-video"/);
+  for (let n = 1; n <= 11; n++) {
+    const startIdx = html.search(new RegExp(`<section\\b[^>]*\\bid="sec-${n}"`));
+    assert.ok(startIdx > 0, `Missing section #sec-${n}`);
+    const endIdx = html.indexOf("</section>", startIdx);
+    assert.ok(endIdx > startIdx, `Unclosed section #sec-${n}`);
+    assert.match(html.slice(startIdx, endIdx), /<h2>[\s\S]+?<\/h2>/, `Missing <h2> in #sec-${n}`);
   }
+  assert.doesNotMatch(html, /\bid="sec-12"/, "v2 white paper must have 11 sections, not #sec-12");
   assert.match(html, /<section\b[^>]*\bid="references"[^>]*>[\s\S]*?<h2>References and Primary Sources<\/h2>/);
 
   // Exactly 10 bespoke FigJam inline <svg> architectural diagrams (role="img") with valid titles & descriptions
@@ -150,6 +176,20 @@ test("generic-first discipline, 12 sections + References, 10 FigJam SVGs, zero e
     assert.ok(svg.includes(`<title id="${labelMatch[1]}">`), `Diagram ${i + 1} missing <title id="${labelMatch[1]}">`);
     assert.ok(svg.includes(`<desc id="${labelMatch[2]}">`), `Diagram ${i + 1} missing <desc id="${labelMatch[2]}">`);
     assert.doesNotMatch(svg, /\sstyle=/i, `Diagram ${i + 1} must not contain inline style=`);
+  }
+
+  // Fixed verbatim OPA Rego policy and retired v1 terminology hygiene across index.html and WHITEPAPER.md
+  for (const [label, doc] of [["index.html", html], ["WHITEPAPER.md", md]]) {
+    for (const ruleName of ["approved_step_up", "allow_public_read", "approval_floor_valid", "approver_quorum_met"]) {
+      assert.ok(doc.includes(ruleName), `Missing fixed OPA Rego rule ${ruleName} in ${label}`);
+    }
+    assert.doesNotMatch(doc, /\bis_agent\b/, `Found retired Rego helper is_agent in ${label}`);
+    assert.doesNotMatch(doc, /\binput\.approval_token\b/, `Found retired Rego input.approval_token in ${label}`);
+    assert.doesNotMatch(doc.replaceAll("uv sync --frozen", ""), /\bfrozen\b/i, `Found architectural frozen term in ${label}`);
+    assert.doesNotMatch(doc, /\bProfile\s+[123]\b/, `Found retired Scaling Profile label in ${label}`);
+    assert.doesNotMatch(doc, /No 6th Primitive/i, `Found retired No 6th Primitive phrase in ${label}`);
+    const withoutMetricTiers = doc.replaceAll("Metric Tier 1", "").replaceAll("Metric Tier 2", "");
+    assert.doesNotMatch(withoutMetricTiers, /\bTier\s+[1-5]\b/i, `Found Tier [1-5] testing leak in ${label}`);
   }
 
   // Zero em-dashes or en-dashes in HTML, CSS, JS, or VTT
@@ -188,9 +228,8 @@ function makeEl(attrs = {}, textContent = "", classes = []) {
     id: attrs.id ?? "",
     attrs: attrMap,
     textContent,
-    innerHTML: "",
+    value: 0,
     checked: false,
-    style: {},
     classList: createClassList(classes),
     getAttribute(k) { return k in attrMap ? String(attrMap[k]) : null; },
     setAttribute(k, v) { attrMap[k] = String(v); },
@@ -210,35 +249,22 @@ function makeEl(attrs = {}, textContent = "", classes = []) {
 function bootGuide() {
   const html = read("index.html");
 
-  const speedBtns = [...html.matchAll(/<button[^>]*class="speed-btn"[^>]*data-speed="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
-    .map(([, speed, label]) => makeEl({ "data-speed": speed, "aria-pressed": speed === "1.5" ? "true" : "false" }, label, ["speed-btn"]));
+  const speedBtns = [...html.matchAll(/<button[^>]*class="speed-btn"[^>]*data-speed="([^"]+)"[^>]*aria-pressed="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
+    .map(([, speed, pressed, label]) => makeEl({ "data-speed": speed, "aria-pressed": pressed }, label, ["speed-btn"]));
 
-  const chapBtns = [...html.matchAll(/<button[^>]*class="chap-btn[^"]*"[^>]*data-time="([^"]+)"[^>]*><span class="chap-time">[^<]+<\/span><span class="chap-title">([^<]+)<\/span><\/button>/g)]
-    .map(([, time, rawTitle], idx) => {
+  const chapBtns = [...html.matchAll(/<button[^>]*class="chap-btn[^"]*"[^>]*data-scene="(\d+)"[^>]*data-time="([^"]+)"[^>]*><span class="chap-time">([^<]+)<\/span><span class="chap-title">([^<]+)<\/span><\/button>/g)]
+    .map(([, scene, time, mmss, rawTitle], idx) => {
       const title = rawTitle.replaceAll("&amp;", "&");
       const titleEl = makeEl({}, title, ["chap-title"]);
-      const btn = makeEl({ "data-time": time, "aria-current": idx === 0 ? "true" : "false" }, title, idx === 0 ? ["chap-btn", "is-active"] : ["chap-btn"]);
+      const btn = makeEl(
+        { "data-scene": scene, "data-time": time, "aria-current": idx === 0 ? "true" : "false" },
+        title,
+        idx === 0 ? ["chap-btn", "is-active"] : ["chap-btn"]
+      );
       btn.querySelector = sel => (sel === ".chap-title" ? titleEl : null);
+      btn._mmss = mmss;
       return btn;
     });
-
-  const profileBtns = [...html.matchAll(/<button[^>]*class="p-btn"[^>]*data-profile="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
-    .map(([, profile, label]) => makeEl({ "data-profile": profile, "aria-pressed": profile === "all" ? "true" : "false" }, label, ["p-btn"]));
-
-  const paperSecs = [...html.matchAll(/<section class="paper-sec" id="([^"]+)" data-p1="([^"]+)" data-p2="([^"]+)" data-p3="([^"]+)"/g)]
-    .map(([, id, p1, p2, p3]) => {
-      const pill = makeEl({ "data-scope-pill": "" }, `Default scope for ${id}`, ["scope-pill"]);
-      const sec = makeEl({ id, "data-p1": p1, "data-p2": p2, "data-p3": p3 }, "", ["paper-sec"]);
-      sec.querySelector = sel => (sel === "[data-scope-pill]" ? pill : null);
-      sec._pill = pill;
-      return sec;
-    });
-
-  const tocBadges = paperSecs.map(sec =>
-    makeEl({ "data-p1": sec.getAttribute("data-p1"), "data-p2": sec.getAttribute("data-p2"), "data-p3": sec.getAttribute("data-p3") }, "", ["toc-badge"])
-  );
-
-  const pcolCells = ["1", "2", "3"].map(p => makeEl({ "data-pcol": p }, `P${p}`));
 
   // Checklist drawer fixture (4 checkboxes)
   const checkboxes = Array.from({ length: 4 }, () => makeEl({ type: "checkbox" }));
@@ -255,8 +281,12 @@ function bootGuide() {
   copyBtn.closest = sel => (sel === ".wire-panel" ? wirePanel : null);
 
   const progress = makeEl({ id: "progress" });
-  const profileGuide = makeEl({ id: "profileGuide" });
-  const videoNowPlaying = makeEl({ id: "videoNowPlaying" }, "01 Thesis · 8:38 · 1080p");
+  const tocToggle = makeEl({ id: "tocToggle", "aria-expanded": "false" }, "Sections");
+  const sidebarLink = makeEl({ href: "#sec-6" }, "Brain & Nerves");
+  const sidebar = makeEl({ id: "sidebarNav" }, "", ["sidebar"]);
+  sidebar.querySelectorAll = sel => (sel === "a" ? [sidebarLink] : []);
+
+  const videoNowPlaying = makeEl({ id: "videoNowPlaying" }, "01 Intro: Convergence · 11:34 · 1080p");
   const player = makeEl({ id: "explainer-player" });
   Object.assign(player, {
     readyState: 1,
@@ -269,21 +299,27 @@ function bootGuide() {
     load() { this.loadCalls += 1; },
   });
 
-  const body = makeEl({ "data-active-profile": "all" });
   const byId = new Map([
     ["progress", progress],
-    ["profileGuide", profileGuide],
+    ["tocToggle", tocToggle],
+    ["sidebarNav", sidebar],
     ["videoNowPlaying", videoNowPlaying],
     ["explainer-player", player],
   ]);
 
   let copiedText = "";
-  const tocLinks = ["exec-summary", "sec-1", "sec-6", "sec-12"].map(id =>
+  const docEl = { scrollHeight: 2000, clientHeight: 1000, scrollTop: 250 };
+  const tocLinks = ["exec-summary", "sec-1", "sec-6", "sec-11"].map(id =>
     makeEl({ "data-toc": id, "aria-current": "false" }, id)
   );
+  const mainSections = ["exec-summary", "sec-1", "sec-6", "sec-11"].map(id => makeEl({ id }));
   let ioCallback = null;
+  const winListeners = new Map();
   const windowObj = {
-    addEventListener() {},
+    addEventListener(evt, fn) {
+      if (!winListeners.has(evt)) winListeners.set(evt, []);
+      winListeners.get(evt).push(fn);
+    },
     print() {},
     IntersectionObserver: function IntersectionObserver(cb) {
       ioCallback = cb;
@@ -295,18 +331,13 @@ function bootGuide() {
     window: windowObj,
     IntersectionObserver: windowObj.IntersectionObserver,
     document: {
-      body,
-      documentElement: { scrollHeight: 2000, clientHeight: 1000, scrollTop: 250 },
+      documentElement: docEl,
       getElementById: id => byId.get(id) ?? null,
       querySelectorAll: sel => {
         if (sel === "#explainer-video .chap-btn") return chapBtns;
         if (sel === "#explainer-video .speed-btn") return speedBtns;
-        if (sel === ".p-btn") return profileBtns;
-        if (sel === ".paper-sec[data-p1]") return paperSecs;
-        if (sel === "main section[id]") return paperSecs;
+        if (sel === "main section[id]") return mainSections;
         if (sel === ".toc-list a[data-toc]") return tocLinks;
-        if (sel === ".toc-badge") return tocBadges;
-        if (sel === "[data-pcol]") return pcolCells;
         if (sel === "details.drawer") return [drawer];
         if (sel === ".copy-btn") return [copyBtn];
         return [];
@@ -323,17 +354,28 @@ function bootGuide() {
   vm.runInNewContext(read("guide.js"), context);
   return {
     player, speedBtns, chapBtns, videoNowPlaying,
-    profileBtns, profileGuide, paperSecs, tocLinks, tocBadges, pcolCells, body,
-    checkboxes, checkBadge, copyBtn, getCopied: () => copiedText,
+    progress, docEl, tocToggle, sidebar, sidebarLink,
+    tocLinks, checkboxes, checkBadge, copyBtn,
+    getCopied: () => copiedText,
+    triggerScroll: () => (winListeners.get("scroll") ?? []).forEach(fn => fn()),
     triggerIntersection: entries => ioCallback(entries),
   };
 }
 
-test("guide.js initializes video at 1.5x default speed, handles speed pills and 10 chapter jumps", () => {
+test("guide.js initializes video at 1.5x default speed, handles speed pills and all 12 synced chapter jumps", () => {
   const g = bootGuide();
 
   assert.equal(g.speedBtns.length, 5, "Expected 5 speed pills");
-  assert.equal(g.chapBtns.length, 10, "Expected 10 scene chapter buttons");
+  assert.equal(g.chapBtns.length, 12, "Expected 12 scene chapter buttons");
+
+  // Exact synced timestamps, MM:SS displays, and labels for all 12 chapters
+  for (const [idx, expected] of EXPECTED_CHAPTERS.entries()) {
+    const btn = g.chapBtns[idx];
+    assert.equal(btn.getAttribute("data-scene"), expected.scene);
+    assert.equal(parseFloat(btn.getAttribute("data-time")), expected.time);
+    assert.equal(btn._mmss, expected.mmss);
+    assert.equal(btn.textContent, expected.title);
+  }
 
   // Default 1.5x playback speed applied immediately on load
   assert.equal(g.player.defaultPlaybackRate, 1.5);
@@ -349,56 +391,49 @@ test("guide.js initializes video at 1.5x default speed, handles speed pills and 
   assert.equal(btn2x.getAttribute("aria-pressed"), "true");
   assert.equal(g.speedBtns.find(b => b.getAttribute("data-speed") === "1.5").getAttribute("aria-pressed"), "false");
 
-  // Clicking chapter 7 (07 Control Plane, 295.40s) seeks, plays, and updates active chapter + header
-  const ch7 = g.chapBtns[6];
-  ch7.trigger("click");
-  assert.equal(g.player.currentTime, 295.4);
-  assert.equal(g.player.playCalls, 1);
-  assert.equal(ch7.getAttribute("aria-current"), "true");
-  assert.equal(ch7.classList.contains("is-active"), true);
-  assert.equal(g.chapBtns[0].getAttribute("aria-current"), "false");
-  assert.equal(g.videoNowPlaying.textContent, "07 Control Plane · 8:38 · 1080p");
+  // Clicking every chapter pill seeks, plays, and updates active chapter + header
+  for (const [idx, expected] of EXPECTED_CHAPTERS.entries()) {
+    g.chapBtns[idx].trigger("click");
+    assert.equal(g.player.currentTime, expected.time);
+    assert.equal(g.chapBtns[idx].getAttribute("aria-current"), "true");
+    assert.equal(g.chapBtns[idx].classList.contains("is-active"), true);
+    assert.equal(g.videoNowPlaying.textContent, `${expected.title} · 11:34 · 1080p`);
+  }
+  assert.equal(g.player.playCalls, 12);
 
   // Deferred seek when readyState === 0 completes on loadedmetadata
   g.player.readyState = 0;
-  g.chapBtns[9].trigger("click");
+  g.chapBtns[11].trigger("click");
   assert.equal(g.player.loadCalls, 1);
-  assert.equal(g.player.playCalls, 2);
+  assert.equal(g.player.playCalls, 13);
   g.player.trigger("loadedmetadata");
-  assert.equal(g.player.currentTime, 462.38);
+  assert.equal(g.player.currentTime, 624.0);
 
-  // timeupdate keeps active chapter synchronized with currentTime
-  g.player.currentTime = 145;
-  g.player.trigger("timeupdate");
-  assert.equal(g.chapBtns[3].getAttribute("aria-current"), "true");
-  assert.equal(g.videoNowPlaying.textContent, "04 Five-Stage Testing · 8:38 · 1080p");
+  // timeupdate keeps active chapter synchronized across all 12 scenes
+  for (const [idx, expected] of EXPECTED_CHAPTERS.entries()) {
+    g.player.currentTime = expected.time + 10;
+    g.player.trigger("timeupdate");
+    assert.equal(g.chapBtns[idx].getAttribute("aria-current"), "true");
+    assert.equal(g.videoNowPlaying.textContent, `${expected.title} · 11:34 · 1080p`);
+  }
 });
 
-test("guide.js filters Scaling Profiles, updates checklist counters, and copies wire panels", async () => {
+test("guide.js updates reading progress, mobile TOC, IntersectionObserver, checklist counters, and copy buttons", async () => {
   const g = bootGuide();
 
-  // Click Profile 1 filter
-  const p1Btn = g.profileBtns.find(b => b.getAttribute("data-profile") === "1");
-  p1Btn.trigger("click");
-  assert.equal(g.body.getAttribute("data-active-profile"), "1");
-  assert.equal(p1Btn.getAttribute("aria-pressed"), "true");
-  assert.equal(g.profileGuide.classList.contains("open"), true);
-  assert.match(g.profileGuide.innerHTML, /Profile 1: Local \/ Solo/);
+  // Native <progress> reading bar updates without inline styles
+  assert.equal(g.progress.value, 25);
+  g.docEl.scrollTop = 800;
+  g.triggerScroll();
+  assert.equal(g.progress.value, 80);
 
-  // Section 5 is deferred for Profile 1 while Section 1 stays core
-  const sec1 = g.paperSecs.find(s => s.id === "sec-1");
-  const sec5 = g.paperSecs.find(s => s.id === "sec-5");
-  assert.equal(sec1.classList.contains("profile-deferred"), false);
-  assert.equal(sec5.classList.contains("profile-deferred"), true);
-  assert.match(sec5._pill.textContent, /Deferred for Profile 1/);
-  assert.equal(g.pcolCells[0].classList.contains("col-hl"), true);
-  assert.equal(g.pcolCells[1].classList.contains("col-hl"), false);
-
-  // Reset to All Profiles
-  g.profileBtns.find(b => b.getAttribute("data-profile") === "all").trigger("click");
-  assert.equal(g.body.getAttribute("data-active-profile"), "all");
-  assert.equal(g.profileGuide.classList.contains("open"), false);
-  assert.equal(sec5.classList.contains("profile-deferred"), false);
+  // Mobile TOC drawer opens and closes cleanly on navigation
+  g.tocToggle.trigger("click");
+  assert.equal(g.sidebar.classList.contains("mobile-open"), true);
+  assert.equal(g.tocToggle.getAttribute("aria-expanded"), "true");
+  g.sidebarLink.trigger("click");
+  assert.equal(g.sidebar.classList.contains("mobile-open"), false);
+  assert.equal(g.tocToggle.getAttribute("aria-expanded"), "false");
 
   // Checklist progress counter updates on checkbox toggles
   assert.equal(g.checkBadge.textContent, "0 / 4");
@@ -416,7 +451,7 @@ test("guide.js filters Scaling Profiles, updates checklist counters, and copies 
   assert.equal(g.tocLinks.find(l => l.getAttribute("data-toc") === "exec-summary").getAttribute("aria-current"), "true");
   g.triggerIntersection([
     { isIntersecting: true, target: { id: "sec-6" }, boundingClientRect: { top: 40 } },
-    { isIntersecting: true, target: { id: "sec-12" }, boundingClientRect: { top: 400 } },
+    { isIntersecting: true, target: { id: "sec-11" }, boundingClientRect: { top: 400 } },
   ]);
   assert.equal(g.tocLinks.find(l => l.getAttribute("data-toc") === "sec-6").getAttribute("aria-current"), "true");
   assert.equal(g.tocLinks.find(l => l.getAttribute("data-toc") === "exec-summary").getAttribute("aria-current"), "false");

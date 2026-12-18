@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://controlplane.example/schemas/v1/capability_manifest.schema.json",
   "title": "Control Plane Service Capability Manifest",
-  "description": "Vendor-neutral JSON Schema Draft 2020-12 contract describing a registered Service's identity, protocol compatibility, typed commands, governance floor, surface projection hints, read-only state projections, observation events, out-of-band binary streams, live configuration schema, and isolated storage profile.",
+  "description": "Versioned, change-logged JSON Schema Draft 2020-12 contract describing a registered Service's identity, protocol compatibility, typed commands, governance floor, surface projection hints, read-only state projections, observation events, optional out-of-band binary streams, live configuration schema, and isolated storage profile. Root omits additionalProperties: false so 1.0 Brains safely accept additive 1.1+ top-level manifest extensions under MINOR_AHEAD skew.",
   "type": "object",
   "required": [
     "manifest_schema_version",
@@ -16,7 +16,6 @@
     "settings_schema",
     "storage"
   ],
-  "additionalProperties": false,
   "patternProperties": {
     "^x-": {
       "description": "Forward-compatible vendor or team extension properties preserved by decoders."
@@ -25,18 +24,18 @@
   "properties": {
     "manifest_schema_version": {
       "$ref": "#/$defs/semver",
-      "description": "SemVer 2.0.0 version of this capability manifest schema (e.g., '1.0.0')."
+      "description": "SemVer 2.0.0 version of this capability manifest schema (e.g., '1.1.0')."
     },
     "service_id": {
       "type": "string",
       "minLength": 3,
-      "maxLength": 30,
+      "maxLength": 24,
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
-      "description": "Immutable dot-namespaced logical service identifier (e.g., 'acme.billing', 'core.scheduler'). Underscores ('_') are strictly forbidden and maxLength is 30 so len(service_id) + 2 + len(method) <= 64 (with method maxLength 32), guaranteeing collision-free LLM-API-safe MCP tool names <service_id '.' -> '_'>__<method> matching ^[a-zA-Z0-9_-]{1,64}$."
+      "description": "Immutable dot-namespaced logical service identifier (e.g., 'acme.billing', 'core.scheduler'). The '_' character is strictly forbidden and maxLength is 24 so len(service_id) + 2 + len(method) <= 54 (with method maxLength 28), leaving headroom for MCP host prefixes (mcp__<server>__) inside the 64-character LLM tool-name ceiling."
     },
     "service_version": {
       "$ref": "#/$defs/semver",
-      "description": "SemVer 2.0.0 version of the Service binary/container."
+      "description": "SemVer 2.0.0 version of the Service binary or container."
     },
     "protocol_min_version": {
       "$ref": "#/$defs/semver",
@@ -68,21 +67,21 @@
     },
     "events": {
       "type": "array",
-      "description": "Passive observation events emitted by this Service (never direct write side-effects).",
+      "description": "Passive observation events emitted by this Service over ControlSession EventEmit (never direct write side-effects).",
       "items": {
         "$ref": "#/$defs/event"
       }
     },
     "streams": {
       "type": "array",
-      "description": "Out-of-band binary data-plane streams brokered via OpenStream (0% Brain CPU on bulk bytes).",
+      "description": "Optional out-of-band binary data-plane streams brokered via OpenStream (0% Brain CPU on bulk bytes).",
       "items": {
         "$ref": "#/$defs/stream"
       }
     },
     "settings_schema": {
       "$ref": "#/$defs/jsonSchemaObject",
-      "description": "JSON Schema describing this Service's live configuration document managed in brain_control. Secret fields MUST declare format: 'secret-ref' and never hold plaintext secrets."
+      "description": "JSON Schema describing this Service's live configuration document managed in brain_control. Secret fields MUST declare format: 'secret-ref' using versioned references (e.g., secret://path#v3) and never hold plaintext secrets."
     },
     "storage": {
       "$ref": "#/$defs/storageProfile"
@@ -115,9 +114,9 @@
         "replacement_method": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 32,
+          "maxLength": 28,
           "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
-          "description": "Replacement command method within the same service_id. Capped at 32 characters so len(service_id) + 2 + len(method) <= 64 guarantees collision-free LLM-API-safe MCP names <service_id '.' -> '_'>__<method>."
+          "description": "Replacement command method within the same service_id. Capped at 28 characters so len(service_id) + 2 + len(method) <= 54 reserves MCP host-prefix headroom inside the 64-character LLM tool-name ceiling."
         },
         "sunset_version": {
           "$ref": "#/$defs/semver"
@@ -131,12 +130,12 @@
     },
     "governance": {
       "type": "object",
-      "description": "Baseline per-command risk and policy floor ingested into brain_control.command_policies. Admins may ratchet overrides stricter centrally; manifests can never downgrade an override.",
+      "description": "Baseline per-command risk and approval floor ingested into brain_control.command_policies. Admins may ratchet overrides stricter centrally; manifests can never downgrade an override.",
       "required": [
         "risk_tier",
         "reversibility",
         "required_scopes",
-        "default_approval",
+        "approval_mode",
         "data_classification"
       ],
       "additionalProperties": false,
@@ -154,13 +153,48 @@
             "pattern": "^[a-z][a-z0-9._:-]*$"
           }
         },
-        "default_approval": {
-          "enum": ["NONE", "STEP_UP_HUMAN", "DUAL_APPROVAL"]
+        "approval_mode": {
+          "enum": ["NONE", "STEP_UP_HUMAN", "DUAL_APPROVAL"],
+          "description": "Declared minimum approval floor. DESTRUCTIVE_ADMIN commands MUST declare STEP_UP_HUMAN or DUAL_APPROVAL (NONE is rejected by schema guard)."
         },
         "data_classification": {
           "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "risk_tier": { "const": "DESTRUCTIVE_ADMIN" }
+            },
+            "required": ["risk_tier"]
+          },
+          "then": {
+            "properties": {
+              "approval_mode": {
+                "enum": ["STEP_UP_HUMAN", "DUAL_APPROVAL"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "risk_tier": {
+                "enum": ["LOW_MUTATION", "HIGH_MUTATION", "DESTRUCTIVE_ADMIN"]
+              }
+            },
+            "required": ["risk_tier"]
+          },
+          "then": {
+            "properties": {
+              "required_scopes": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
     },
     "surfaceHints": {
       "type": "object",
@@ -231,15 +265,15 @@
         "method": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 32,
+          "maxLength": 28,
           "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
-          "description": "Command verb unique within this service_id (canonical command_id = <service_id>.<method>). Single underscores only (no '__') and maxLength 32 so len(service_id) + 2 + len(method) <= 64 guarantees collision-free LLM-API-safe MCP names <service_id '.' -> '_'>__<method>."
+          "description": "Command verb unique within this service_id (canonical command_id = <service_id>.<method>). Single '_' separators only (no '__') and maxLength 28 so len(service_id) + 2 + len(method) <= 54 leaves MCP host-prefix headroom inside the 64-character LLM tool-name ceiling."
         },
         "description": {
           "type": "string",
           "minLength": 1,
           "maxLength": 256,
-          "description": "Concise command description capped at 256 characters to protect agent context budgets."
+          "description": "Concise command description capped at 256 characters to protect <35% agent context budgets."
         },
         "input_schema": {
           "$ref": "#/$defs/jsonSchemaObject"
@@ -249,7 +283,22 @@
         },
         "idempotent": {
           "type": "boolean",
-          "description": "Whether repeating the call with the same idempotency_key and canonical input digest safely yields one effect."
+          "description": "Whether repeating the call with the same idempotency_key and RFC 8785 JCS canonical input digest safely yields one effect."
+        },
+        "supports_dry_run": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when the Service handles InvokeRequest.dry_run=true by validating inputs and returning a redacted diff_preview without mutating state."
+        },
+        "required_features": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Must-understand protocol feature flags required to execute this command safely under MINOR_AHEAD skew (e.g., 'dry_run', 'merge_patch').",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]*$",
+            "maxLength": 48
+          }
         },
         "since_version": {
           "$ref": "#/$defs/semver",
@@ -332,7 +381,9 @@
               "uds_fd_shm",
               "uds_fd_blob",
               "mtls_quic",
-              "mtls_grpc_data"
+              "mtls_grpc_data",
+              "wss_ticket",
+              "presigned_https"
             ]
           }
         },
@@ -346,7 +397,7 @@
     },
     "storageProfile": {
       "type": "object",
-      "description": "Declares this Service's isolated per-service persistence profile and offline Last-Known-Good (LKG) support.",
+      "description": "Declares this Service's isolated per-service persistence profile and offline Last-Known-Good (LKG) support without mandating a single database vendor.",
       "required": [
         "isolation_mode",
         "engine_family",
@@ -359,13 +410,16 @@
           "enum": [
             "DEDICATED_DATABASE",
             "DEDICATED_SCHEMA",
+            "DEDICATED_EMBEDDED",
             "DEDICATED_SQLITE_WAL",
             "STATELESS"
           ]
         },
         "engine_family": {
-          "enum": ["POSTGRESQL", "SQLITE_WAL", "CLICKHOUSE", "NONE"],
-          "description": "Use POSTGRESQL or SQLITE_WAL for OLTP/CAS workloads; CLICKHOUSE strictly for append-only analytical/telemetry stores (or single-writer versioned discipline)."
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "examples": ["POSTGRESQL", "SQLITE_WAL", "MYSQL", "NONE"],
+          "description": "Consistent ecosystem database family identifier for this Service's isolated store (e.g., POSTGRESQL, SQLITE_WAL, NONE)."
         },
         "schema_version": {
           "type": "integer",
