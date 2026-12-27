@@ -1,0 +1,56 @@
+{
+  "title": "Growing Software in the Age of Agents",
+  "edition": 3,
+  "source": "WHITEPAPER.md",
+  "sha256": "8539d9f40205c635306156b54840c998af926e7ae41617335ed43d6dc88ed61d",
+  "sections": [
+    {
+      "title": "Executive summary",
+      "markdown": "sections/executive-summary.md",
+      "reader": "index.html#executive-summary",
+      "line": 13
+    },
+    {
+      "title": "1. How software is built",
+      "markdown": "sections/1-how-software-is-built.md",
+      "reader": "index.html#1-how-software-is-built",
+      "line": 96
+    },
+    {
+      "title": "2. How software is structured",
+      "markdown": "sections/2-how-software-is-structured.md",
+      "reader": "index.html#2-how-software-is-structured",
+      "line": 220
+    },
+    {
+      "title": "3. How software is operated",
+      "markdown": "sections/3-how-software-is-operated.md",
+      "reader": "index.html#3-how-software-is-operated",
+      "line": 330
+    },
+    {
+      "title": "4. How software is improved",
+      "markdown": "sections/4-how-software-is-improved.md",
+      "reader": "index.html#4-how-software-is-improved",
+      "line": 448
+    },
+    {
+      "title": "5. What the evidence shows",
+      "markdown": "sections/5-what-owo-can-show.md",
+      "reader": "index.html#5-what-owo-can-show",
+      "line": 535
+    },
+    {
+      "title": "6. What the next agent inherits",
+      "markdown": "sections/6-where-to-start.md",
+      "reader": "index.html#6-where-to-start",
+      "line": 606
+    },
+    {
+      "title": "Growing software",
+      "markdown": "sections/growing-software.md",
+      "reader": "index.html#growing-software",
+      "line": 669
+    }
+  ]
+}

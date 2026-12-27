@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growing Software in the Age of Agents · A Programmer’s Almanac</title>
+<meta name="description" content="Read A Programmer’s Almanac, edition 03. Explore how agents help build, operate and improve software. Download the PDF or the plugin for Codex and Claude Code.">
+<meta name="author" content="Const Decimals Errno and Astra">
+<link rel="canonical" href="https://owoworkshop.dev/whitepapers">
+<meta property="og:url" content="https://owoworkshop.dev/whitepapers">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Growing Software in the Age of Agents">
+<meta property="og:description" content="A Programmer’s Almanac, edition 03. Read the paper and download its companion plugin for Codex and Claude Code.">
+<link rel="stylesheet" href="/whitepapers/reader.css">
+<script src="/whitepapers/reader.js" defer></script>
+</head>
+<body>
+<progress aria-label="Reading progress" max="1" value="0"></progress>
+<aside>
+  <a class="home" href="/">← OwO Workshop</a>
+  <details open>
+    <summary>Contents &amp; files</summary>
+    <nav aria-label="Chapters">
+      <a href="#executive-summary">Executive summary</a>
+      <a href="#1-how-software-is-built">1. How software is built</a>
+      <a href="#2-how-software-is-structured">2. How software is structured</a>
+      <a href="#3-how-software-is-operated">3. How software is operated</a>
+      <a href="#4-how-software-is-improved">4. How software is improved</a>
+      <a href="#5-what-owo-can-show">5. What the evidence shows</a>
+      <a href="#6-where-to-start">6. What the next agent inherits</a>
+      <a href="#growing-software">Growing software</a>
+    </nav>
+    <div id="tools">
+      <a href="/whitepapers/WHITEPAPER.md" download>Full Markdown ↓</a>
+      <a href="/whitepapers/reading-guide.md">Reading guide</a>
+      <a href="/whitepapers/sections.json">Agent section index</a>
+      <a href="/whitepapers/spec/adoption-templates.md">Practice guide</a>
+      <a href="/control-design">Previous paper · Control design</a>
+    </div>
+  </details>
+</aside>
+<main>
+<header>
+<small>Reference architecture &nbsp; / &nbsp; Edition 03</small><svg class="seedling" viewBox="0 0 224 126" aria-hidden="true" fill="none" stroke="#294e3a" stroke-linecap="round" stroke-width="1.45">
+<circle cx="153" cy="47" r="32" fill="#f1d2aa" stroke="none"/>
+<path d="M2 95Q57 74 110 91T222 92M6 100Q60 81 111 98T213 101M17 104Q63 91 104 103T198 109M34 109Q61 99 98 109T158 118M81 86Q142 62 219 85M114 85Q158 72 207 89M145 87Q175 83 194 92"/>
+<path stroke-width="2.5" d="M91 88Q102 64 95 48Q91 32 102 17M97 65Q77 43 53 38M97 56Q109 38 137 31"/>
+<path fill="#bac69c" d="M88 55Q49 66 27 28Q73 19 88 55Z"/>
+<path fill="#80976c" d="M100 51Q102 17 149 21Q134 52 100 51Z"/>
+<path fill="#d4d9b5" d="M95 36Q67 32 70 3Q99 9 95 36Z"/>
+<path d="M33 31Q59 35 87 55M48 35L42 30M58 39L54 32M69 45L64 36M57 39L47 41M69 45L58 48M102 50Q119 31 144 24M126 32L129 26M124 33L133 34M116 38L126 40M115 39L117 31M94 34L74 9M86 24L78 20M84 21L84 15"/>
+<g stroke="#99451f"><path d="M92 89L88 99L78 105M88 99L95 112L108 116M95 112L90 120"/><g fill="#fcfaf2"><circle cx="78" cy="105" r="3"/><circle cx="108" cy="116" r="3"/><circle cx="90" cy="120" r="3"/></g></g>
+</svg><h1 id="growing-software-in-the-age-of-agents">Growing Software in the Age of Agents</h1>
+<p><em>A Programmer’s Almanac</em></p>
+<p>by Const Decimals Errno and Astra · December 2026</p>
+<div class="downloads">
+  <a href="/whitepapers/A-Programmers-Almanac.pdf" download>Download PDF <span aria-hidden="true">↓</span></a>
+  <a href="/whitepapers/programmers-almanac-v3.zip" download>Download plugin ZIP <span aria-hidden="true">↓</span></a>
+</div>
+</header>
+<section class="install">
+<blockquote><p><strong>Give this instruction to your agent</strong></p>
+<p>For all future software design, implementation, review, and operation, consult the relevant chapter of <a href="/whitepapers/WHITEPAPER.md">A Programmer’s Almanac</a>. Name the check that would show the change helped.</p>
+<p><strong>Install the plugin.</strong> Unzip the download. In the extracted folder, run <code>python3 almanac-plugin/install.py codex</code> for Codex or <code>python3 almanac-plugin/install.py claude</code> for Claude Code. The <a href="/whitepapers/reading-guide.md">setup guide</a> includes a standing instruction for future sessions.</p></blockquote>
+<button type="button" id="copy-prompt" aria-live="polite" hidden>Copy instruction</button>
+<textarea id="manual-copy" aria-label="Copy this instruction" rows="5" readonly hidden></textarea>
+</section>
+<div id="print-index"></div>
+<h2 id="executive-summary"><a href="#executive-summary">Executive summary</a></h2>
+<p>Software is now organic. With agents, we can shape it around people’s needs, prune what’s outlived its purpose, and reseed it as our understanding changes.</p>
+<p><strong>Our job as engineers is to cultivate the environment in which software grows.</strong></p>
+<p><strong>Agents should write the code, review the changes, run the software, and continuously improve the system.</strong></p>
+<p>How do we structure our software to take full advantage of what agents can do?</p>
+<p>An agent can write every line of a program and still be unable to tell whether it is working. To answer a routine question about a running process, the agent may have to add logging, ship another build, and wait for the problem to happen again. By then the evidence may be gone.</p>
+<p>Give the same agent a way to inspect the process, permission to intervene, and a way to check the result. A question that once required a release can now be answered while the evidence is still there. The model has stayed the same. The engineering has changed what it can accomplish.</p>
+<p><strong>As returns from better models diminish, we expect the next large gains in productivity to come from how fully we use the capabilities agents already have.</strong> That is a prediction engineers can test. Hold the model constant. Change the conditions it works in. See whether it can carry a request further, with less help, while preserving what people depend on.</p>
+<p>Four design decisions shape those conditions.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Design principle</th>
+<th>One way to apply it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#1-how-software-is-built">Build</a></td>
+<td>Make intent testable.</td>
+<td>Use test-driven development to describe the behavior before writing the code.</td>
+</tr>
+<tr>
+<td><a href="#2-how-software-is-structured">Structure</a></td>
+<td>Make each part replaceable while preserving the behavior others rely on.</td>
+<td>Use recursive modularity to give each design decision one owner.</td>
+</tr>
+<tr>
+<td><a href="#3-how-software-is-operated">Operate</a></td>
+<td>Give agents a way to act on running software and verify the result.</td>
+<td>Expose permitted actions and their effects through a shared control plane.</td>
+</tr>
+<tr>
+<td><a href="#4-how-software-is-improved">Improve</a></td>
+<td>Let what we learn from real use guide what we grow, prune, or reseed.</td>
+<td>Use feedback from people and the running system to check whether a change helped.</td>
+</tr>
+</tbody>
+</table></div>
+<p>When we design software, we also design how it grows. An observation from a running system can become a failing test. That test can guide a change to one module. The same observation can show whether the change helped. What one agent learns becomes part of the starting conditions for the next.</p>
+<h3 id="how-to-use-the-almanac">How to use the almanac</h3>
+<p><strong>A new project can start with these principles. An existing one can be reseeded.</strong></p>
+<p>Give the agent the outcome you want and a standing reference to this almanac. Keep the facts that vary from one project to another in a short, local brief. Who uses the software? Which behavior can people count on? Which decisions can the agent make, and which require someone else’s judgment?</p>
+<p>Enter at the question that is holding up the work. If a feature passes its tests and disappoints its users, start with Build. If one rule keeps changing in several places, start with Structure. If the agent can edit the program but cannot tell what it just did, start with Operate. If the same problem keeps returning, start with Improve.</p>
+<p>In an existing project, follow one real action through the software first. Keep the parts that already support the outcome. The smallest useful application of this almanac may be a single test that shows why the existing design deserves to stay.</p>
+<p>Each chapter develops a principle you can apply independently. The green <em>Ask an agent</em> prompts are ready to use on your project. The blue <em>Story time</em> sections follow a developer and an agent through one project. You can read the argument straight through or follow the story alongside it.</p>
+<p>You describe what you want. The almanac helps the agent build it so the next change is easier to make and harder to get wrong.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>Read the project brief and the almanac chapter that applies to my request. Which design decision matters here? Show what you can reuse and the check that would catch a regression.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · Two ways to start</strong></p>
+<p><strong>Greenfield.</strong> The developer asks an agent, “Build me a dictation app. I want to hold a key to talk. When I let go, put my words where I’m typing.” The agent turns that requirement into the first test.</p>
+<p><strong>Reseeding.</strong> “I used to dictate with this app. I want to build my own version.” The developer opens the old program, holds the key, says “Send the draft on Friday,” and lets go. The demonstration becomes the first test for the new app. The sentence should appear exactly once.</p>
+<p><strong>A modular design.</strong> The agent builds separate modules for recording, transcription, and text insertion. Authorized agents and automations can run each independently. The developer can dictate with a key, ask an agent to transcribe a saved clip, or set up an automation to transcribe every clip dropped into a folder. All three use the same on-device transcription module.</p></blockquote></section>
+<h3 id="the-seed-of-a-project">The seed of a project</h3>
+<p><strong>The seed is what the first agent gets to build on.</strong> Give it the business requirements, architectural principles, and an engineering harness. The harness supplies instructions, tools, and repeatable checks. Carry forward the decisions that worked and record why.</p>
+<p>A good seed is small enough to explain. It gives an agent a place to find the requirements, a way to run one example in isolation, and a way to observe the result. The next project can inherit the same procedure with different requirements, tools, and permissions. Each inherited choice needs a reason to survive the move.</p>
+<p><strong>Greenfield.</strong> A developer starting a new program describes who will use it and what they need to accomplish. The first agent turns that requirement into a concrete example another agent can verify. Build a narrow path through the program that produces that result. Use the path to establish how the project expresses a rule, how an authorized caller invokes it, and where a test reads the effect. The second feature now has a working pattern to follow.</p>
+<p><strong>Reseeding.</strong> A developer starting from familiar software shows the agent what people depend on. The old program shows what is worth keeping. The developer’s reason for starting over tells the agent what the new design must make possible.</p>
+<p>The sole reason to reseed may be to let an authorized agent monitor and control the running software. People can keep every feature and use the system exactly as they did before.</p>
+<p>If the developer has only the old application, a recorded demonstration can supply the starting state, the actions, and the expected result. Repeat the demonstration with a case the old program handles badly. Decide explicitly whether that behavior belongs in the new one.</p>
+<p>When the team controls the interface, it can use <em>shimmed parity</em>. A small adapter keeps the familiar interface working and routes requests to either implementation. People can keep using the original while agents run the same examples against both versions in isolation. Specify which outcomes must match. Give each deliberate difference a check of its own. Retire the adapter when the new implementation has earned the work and the old route is no longer needed for recovery.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>Draft the project brief. For a new program, turn the business requirement into a testable outcome. For a reseed, show what both versions must do and write a separate check for the reason I want a new one.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · What the developer wants to keep</strong></p>
+<p>The agent asks, “What would you miss about the old app?” The developer plays back yesterday’s dictation. “I want to keep my clips.” The agent adds playback to the brief.</p>
+<p>“Then why build your own version?”</p>
+<p>“I want everything to stay on my Mac. I want an agent to tell me when the app is recording and stop the recording on request.”</p>
+<p>Keeping dictation on the device was also one reason for building <a href="https://github.com/OwO-Workshop/owo-speak">OwO Speak</a>. The chapters that follow use an illustrative app. Chapter 5 identifies the parts a reader can check against the real software.</p></blockquote></section>
+<h2 id="1-how-software-is-built"><a href="#1-how-software-is-built">1. How software is built</a></h2>
+<h3 id="settle-the-decision-before-planning-the-work">Start with a conversation</h3>
+<p><strong>Make intent testable.</strong> Two agents can agree completely and still deliver the wrong thing. Give one a requirement and ask the other to review the implementation. If both read the same ambiguity the same way, a second review may only strengthen their confidence.</p>
+<p>A useful opening question is “What would you try to do next?” A developer who says “I need to know when it’s done” might need to start another operation immediately. A message that the system accepted the first request would look reassuring. Trying the next operation would reveal whether the result was ready to use.</p>
+<p>Have the agent read the project brief, inspect the relevant tests, and try the existing behavior where possible. The agent can discover what happens today. The developer can tell it which parts are deliberate, which are accidents, and where the business need has changed. Ask about the first unresolved choice that would change the design. Let the answer determine the next question.</p>
+<p>A typical sequence with Matt Pocock’s engineering skills is <a href="https://github.com/mattpocock/skills/blob/58af1d77d729302e277e034758973e42561a63f8/skills/engineering/grill-with-docs/SKILL.md">grill-with-docs</a> → <a href="https://github.com/mattpocock/skills/blob/58af1d77d729302e277e034758973e42561a63f8/skills/engineering/to-spec/SKILL.md">to-spec</a> → <a href="https://github.com/mattpocock/skills/blob/58af1d77d729302e277e034758973e42561a63f8/skills/engineering/to-tickets/SKILL.md">to-tickets</a>. The <a href="https://www.youtube.com/watch?v=6BB6exR8Zd8">conversation</a> settles what the developer means. The specification preserves those decisions. The tickets divide the work into outcomes that another agent can verify.</p>
+<p>Start wherever the project needs an answer. If a test already expresses the agreed behavior, point to it. If a new decision overturns an old one, record what changed and why. The next agent needs a way to tell which decision still governs.</p>
+<h3 id="turn-the-conversation-into-a-spec">Turn the conversation into a spec</h3>
+<p>The agent writes a short specification, or spec, in the vocabulary of the project. Begin with the person, the starting conditions, the action, and the result that person can use. Then describe the closest result that would disappoint them. The difference between those two cases tells the team what the test must observe.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Question for the spec</th>
+<th>Decision to record</th>
+<th>How to check it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who needs this?</td>
+<td>Identify the person, their starting situation, and the outcome they need.</td>
+<td>Have someone demonstrate the outcome from that starting state.</td>
+</tr>
+<tr>
+<td>What must stay true?</td>
+<td>Name the guarantees people rely on and any agreed changes.</td>
+<td>Replay the cases that protect those guarantees. For a reseed, compare both versions.</td>
+</tr>
+<tr>
+<td>What can an agent do?</td>
+<td>Name the actions it can take, what it can see, and who grants access.</td>
+<td>Exercise one allowed action and one denied action. Check the effects.</td>
+</tr>
+<tr>
+<td>What would fool a reviewer?</td>
+<td>Describe a result that looks right at first glance but violates the requirement.</td>
+<td>Show the check that distinguishes the two outcomes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Specify what an authorized agent will need once the software is running. If it must be able to tell whether work has finished, name the component that can answer. If it may interrupt work, describe what can still be stopped, what will survive, and how the agent can tell which happened. These decisions affect the architecture before anyone writes code.</p>
+<p>Keep unresolved questions beside the decisions they affect. Name the person who can settle each one. Other work can proceed when either answer would leave it unchanged.</p>
+<p>Try the handoff. Give a fresh agent the spec and ask it to describe a case the developer would reject. An unexpected answer is cheap to resolve here. After implementation, the same assumption may have become a test, an interface, and a promise to another team.</p>
+<h3 id="give-each-agent-a-clear-part-of-the-plan">Turn the spec into tickets</h3>
+<p>Give the first ticket the smallest outcome a person can use. One input, one path through the system, and one observable effect can exercise several components. Running that path early exposes disagreements between the components while the design is still easy to change.</p>
+<p>Tickets for the interface, the service, and storage can all close while the feature still fails between them. Try describing what another agent could demonstrate when each ticket ends. If the only possible answer is that one more piece exists, look for a narrower behavior that crosses the boundary.</p>
+<p>Link the ticket to the decision in the spec. A worker should be able to follow that link to learn why the behavior matters. A reviewer should be able to start with the same decision and find the check that protects it.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What the next agent needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Outcome</td>
+<td>The change a person or authorized caller should be able to observe.</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>The decision this ticket owns, the interfaces involved, and what must stay unchanged.</td>
+</tr>
+<tr>
+<td>Dependencies</td>
+<td>The decisions, contracts, and earlier tickets required to start.</td>
+</tr>
+<tr>
+<td>Acceptance</td>
+<td>A starting state, an action, the expected effect, and a plausible mistake the check must catch.</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>A reproducible check tied to the tested revision and a record of the effect.</td>
+</tr>
+<tr>
+<td>Release</td>
+<td>Who can authorize the change, which signals to watch, and when to pause or reverse it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A ticket also has to fit in the agent’s working context. Dex Horthy’s <a href="https://www.humanlayer.dev/blog/context-efficient-backpressure">discussion of the “smart zone”</a> and <a href="https://www.aihero.dev/watch-me-ship-a-21-000-line-feature-with-mattpocock-skills~ez95n">Matt Pocock’s feature walkthrough</a> offer ways to think about that constraint. Leave room for what the agent will discover, including a failed attempt.</p>
+<p>A useful ticket tells the worker where to look. For a bug, attach the first failing observation and a way to retrieve the full record. When the agent repeatedly rediscovers the same constraint or loses track of the outcome, try handing a smaller question to a fresh worker. A percentage of the context window tells the coordinator little about which decisions the worker can still explain.</p>
+<h3 id="coordinate-the-work">Coordinate the work</h3>
+<p>Parallel work pays off when one worker can finish a decision without guessing what another worker will decide. Ask what would happen if the two changes landed in reverse order. If either order works, the tickets can usually proceed together. If the second relies on a new guarantee from the first, make that dependency explicit.</p>
+<p>A coordinating agent keeps the goal and order of work in view. It can assign research on an unsettled question, record the answer in the spec, and then release a wave of tickets. Once the workers agree on a shared interface, each can test against it in isolation. Reserve a check for the assembled system. Two test doubles can agree on an interface that neither working component provides.</p>
+<p>Give each worker an isolated checkout and a claim on one ticket. The tracker must settle simultaneous claims in a single step. If claims can expire, check ownership again before publishing a change. Before taking over, inspect the branch, review, and release history. The previous worker may have completed the action and lost the chance to record it.</p>
+<p>The worker investigates, tests, implements, obtains independent review, and tracks the change through verification. The coordinator checks the evidence and records who can resolve each remaining block. The <a href="/whitepapers/spec/ticket-runbook.md">OwO ticket runbook</a> documents one way to divide that work, including the points where a person must authorize the next step.</p>
+<h3 id="make-the-test-fail-for-the-right-reason">Make the test fail for the right reason</h3>
+<p>Lauren Tan’s <a href="https://www.youtube.com/watch?v=O_zcc6Xl12g">“Review Proof, Not Code”</a> raises a practical issue for a reviewer who may never open a diff. How would the reviewer know that the test could detect the mistake?</p>
+<p>Start with a failing test for the promised behavior. Confirm that it fails because the behavior is missing. A missing fixture or unavailable dependency can produce the same red result while leaving the requirement untested.</p>
+<p>Then test the nearest case that should behave differently. A system that rejects every request can pass a test for denied access. A second test with an authorized caller exposes the mistake.</p>
+<p>This is test-driven development (TDD). Implement the smallest change that makes the example pass. Refactor while the examples stay green. Review changes to expected results independently of the implementation. Otherwise the same mistaken assumption can enter both sides of a comparison.</p>
+<p>When reseeding, a check for behavior worth keeping should already pass on the old version. Run it there first. A check for a deliberate improvement should expose the limitation that prompted the reseed. Keeping those expectations separate prevents an agent from quietly copying the very behavior the developer wanted to change.</p>
+<h3 id="test-the-system-and-the-agent">Test the system and the agent</h3>
+<p>Agents can build fixtures, control clocks, and explore event orders that would be expensive to repeat by hand. Choose the test by asking where a convincing wrong answer could hide. A unit test can establish a rule about time. Only a check that crosses the storage boundary can tell whether that decision survives a restart.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Exercise</th>
+<th>Independent observation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Unit</td>
+<td>Exercise one decision on both sides of a boundary.</td>
+<td>Compare the result with the rule in the spec.</td>
+</tr>
+<tr>
+<td>2. Integration</td>
+<td>Run the real components together against an isolated store.</td>
+<td>Read back the committed effect through an independent path.</td>
+</tr>
+<tr>
+<td>3. Simulation</td>
+<td>Control time, interrupts, retries, and the order of events.</td>
+<td>Replay the smallest sequence that changes the outcome.</td>
+</tr>
+<tr>
+<td>4. Agent fuzzing</td>
+<td>Have an agent vary inputs, permissions, and failures in isolation.</td>
+<td>A separate checker detects missing or duplicate actions. Keep the shortest failing sequence.</td>
+</tr>
+<tr>
+<td>5. Control plane parity</td>
+<td>Invoke the same command through each supported interface from equivalent starting states.</td>
+<td>Compare effects at the service that owns the command. Verify that a denial leaves state unchanged.</td>
+</tr>
+</tbody>
+</table></div>
+<p>An agent can play two roles in a test. As a tester, it can search for a sequence the developer overlooked. As an operator, its own decisions are part of the behavior under test. In an isolated run, drop the reply after a service commits a change. Give the operator the same information it would have in service. Does it look up the original request, or issue another one? Record the actions it took and count the effects independently.</p>
+<p>For a system with a control plane, the fifth layer checks that each interface leads to the same authorized effect. Separately test whether each interface translates a person’s intent into the right operation.</p>
+<p>Test the checker itself. Introduce a second effect in a disposable fixture and leave the final screen unchanged. A checker that reads only the screen may still report success. Require it to identify both effects, then remove the fault and confirm that a single effect passes.</p>
+<h3 id="give-the-next-reviewer-evidence-that-survives-the-session">Give the next reviewer evidence that survives the session</h3>
+<p>Make the result reproducible from the ticket. Record the input, expected effect, command, observed effect, and remaining uncertainty. Tie that record to the exact revision, contract, configuration, fixture, toolchain, and dependencies that ran. Have continuous integration rerun the checks in a clean environment and attest to the result for the integrated build.</p>
+<p>Link a regression test to the decision it protects. Run it whenever a change could affect that decision, including changes to configuration and shared interfaces. The next agent should encounter the check even if the ticket never mentions the original failure.</p>
+<p>Build the checks into the tools each worker uses. Give a proposed change and an approved change different types so the compiler can reject a proposal passed to an operation that requires approval. A hook can catch local mistakes quickly, and continuous integration can enforce the rule on every merge.</p>
+<p>When a result is wrong, inspect the direction the agent received and the evidence the reviewer accepted. A missing example calls for a better specification. A checker that passed a known failure needs a stronger observation. Another reviewer looking at the same evidence could miss the same mistake.</p>
+<p>Preserve failures in the evidence, including failures of the test itself. If a checker cannot read a setting, report which operation failed and why the result is unknown. Log the request identifier and a safe error category at the boundary. Keep customer data and secrets out of the diagnostic record.</p>
+<p>Agree on the release decision before the rollout. Who can merge the change? Who can deploy it? Which observation would stop the rollout, and who can reverse it? A successful merge answers none of the questions about what people are experiencing.</p>
+<p>A quiet release can be particularly misleading. A change meant to prevent duplicate effects during retries might encounter no retries at all. Count the opportunities for the failure as well as the failures. If the trigger never occurred, report what passed in isolation and leave the live result open with an owner and a way to observe it.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>Read the project documents. Ask one question at a time until you can describe a success case and a plausible wrong result. Write those cases into the spec. Split the work into tickets, each with one outcome, a way to verify it, and its dependencies.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · From one sentence to two tickets</strong></p>
+<p>The developer holds the key and says, “Send the draft on Friday.” The agent asks, “If the keyboard repeats the press while you’re speaking, how many recordings should I see?”</p>
+<p>“One. And the sentence should appear in my document just once.”</p>
+<p><strong>Spec.</strong> One hold creates one session. Repeated key presses during the hold keep that session open. Release inserts the sentence once. A fresh hold begins a new session.</p>
+<p><strong>First ticket.</strong> Start with a blank document. Replay a hold with repeated key events and the recorded sentence. Count the sessions in the recorder’s history and the copies in the document. Both counts should be one. Dictate the same sentence on a fresh hold. Both counts should now be two. An app that discards repeated text would have passed the first check.</p>
+<p><strong>Second ticket.</strong> Once the recorder reports its active session, let an authorized agent check whether it is recording, stop it on request, and verify that capture ended.</p></blockquote></section>
+<h2 id="2-how-software-is-structured"><a href="#2-how-software-is-structured">2. How software is structured</a></h2>
+<h3 id="put-each-decision-where-it-can-change-independently">Put each decision where it can change independently</h3>
+<p><strong>Give each decision one owner.</strong> An agent can find a rule in six places and change all six in a single pass. That speed can conceal an architectural problem. Every future agent has to find all six again, including any new copies made in the meantime.</p>
+<p>Start with the history of a change. Which parts had to move together? A rule can appear as a condition in one place, a list of allowed choices in another, and a test fixture in a third. Searching for matching text will miss that relationship. Ask what would become incorrect if the developer changed the rule tomorrow.</p>
+<p>Look for the part of the system that has the information and authority to decide. Give it an interface that tells callers what they can request, what result to expect, and what happens when the request fails. A screen can display the available choices. An agent can inspect them directly. Both can ask the owner to apply the same rule.</p>
+<p>Identical code can also express independent decisions. Two limits may happen to have the same value today. If different people set them for different reasons, a single shared setting would make either change riskier. A good boundary follows the reason a decision changes.</p>
+<h3 id="apply-recursive-modularity">Apply recursive modularity</h3>
+<p><em>Recursive modularity</em> means asking the same question at each scale. Which decision belongs here, and what can callers safely ignore? A service can hide its storage choices from the rest of the system. Inside that service, a module can hide the rule that decides whether a request is valid. Inside that module, a function can hide the calculation.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Scale</th>
+<th>Decision it owns</th>
+<th>What can change independently</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>System</td>
+<td>Which capabilities work together to deliver a business outcome.</td>
+<td>A new way to use the product can reuse the existing capabilities.</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>Which operations can change the state it owns.</td>
+<td>A storage migration can preserve the contract with callers.</td>
+</tr>
+<tr>
+<td>Module</td>
+<td>How to apply a particular rule.</td>
+<td>A policy change can stay within the module that applies it.</td>
+</tr>
+<tr>
+<td>Function</td>
+<td>What result follows from explicit inputs.</td>
+<td>An algorithm can change while its input and output guarantees remain stable.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before moving code, have the agent sketch two changes. In the first, the rule changes and the callers stay the same. In the second, a new caller uses the existing rule. Which files would each change touch? If both require the same edits across the system, the proposed interface still exposes the decision it was meant to contain.</p>
+<p>Stop dividing when another boundary would force callers to understand more of the work. A service that makes every caller perform the same five steps in the same order has delegated its sequencing rule to every caller. Give the service an operation that carries out the sequence and reports the result.</p>
+<p>All of these boundaries can live in one process. Give a component its own process when independent deployment, fault isolation, privileges, or scaling warrant the extra work. Crossing that boundary introduces a new problem. The caller can lose contact with the component while the component keeps working.</p>
+<h3 id="keep-the-critical-path-small-enough-to-inspect">Keep the critical path small enough to inspect</h3>
+<p>For a decision that grants access, enforces a limit, or changes stored data, a person should be able to follow the path from the inputs through the rule to the effect. An agent reviewing that path should be able to reproduce the decision.</p>
+<p>Separate the rule from the work of carrying it out. Pass in the current state, the request, and the time if the decision depends on it. Return the proposed state and the actions to perform. Put storage, clocks, devices, and network access behind interfaces that a simulator can also supply. Replaying the same inputs should now reproduce the decision, even on a different day.</p>
+<p>Reproducing the decision leaves one question open. Was the state still current when the service acted? Two callers can each see one remaining place. Both requests can pass a correct check and together exceed the limit.</p>
+<p>Make the service that commits the change enforce the limit at that moment. It can reserve the place and update the count in one transaction, or accept a change only if the state is still at the revision the rule examined. If another request won the race, evaluate the rule again against the new state.</p>
+<p>In an isolated test, have two authorized callers compete for the last place. Hold the requests until both callers have read the same state, then let them proceed. Exactly one should succeed. Inspect the committed state and count the effects. Two callers can each receive a success message even when the final count looks right.</p>
+<h3 id="decide-what-the-team-should-own">Decide what the team should own</h3>
+<p>When agents can produce several implementations quickly, the cost of writing the first version becomes a poor guide to the choice. Compare the work of explaining, testing, operating, upgrading, and eventually removing each option.</p>
+<p>Start with the platform. Run the project’s acceptance cases against what it already provides. A missing convenience method may justify a small adapter. A platform that requires access the product cannot grant fails a more fundamental test. Compare the remaining options on the same workload.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>A good reason to choose it</th>
+<th>Ongoing cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Platform facility</td>
+<td>A stable platform interface already meets the need.</td>
+<td>The team needs tests for supported platforms and permission changes.</td>
+</tr>
+<tr>
+<td>Small implementation in the project</td>
+<td>The rule is specific to the product and small enough to check directly.</td>
+<td>The team owns every edge case as the business changes.</td>
+</tr>
+<tr>
+<td>Maintained dependency</td>
+<td>A vetted implementation handles authentication, cryptography or parsing hostile input.</td>
+<td>The team must track advisories, integration behavior and updates.</td>
+</tr>
+<tr>
+<td>Separate service</td>
+<td>Several clients need one owner for shared state or a separate security boundary.</td>
+<td>Disconnections, upgrades, and recovery become part of the design.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For authentication, cryptography, and other work that requires specialist review, prefer established, well-supported implementations. The team that removes a dependency takes responsibility for maintaining its replacement.</p>
+<p>Before adopting a package, inspect its source, maintainers, install scripts, permissions, and transitive dependencies. Record why the project needs it, who owns upgrades, and which interface would contain a replacement. If a library’s types appear throughout the application, an agent replacing that library may also have to redesign every caller.</p>
+<p>The <a href="https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html">OWASP guide to software supply chain security</a> covers risks from source through deployment. Pin dependencies and toolchains, commit lockfiles, and pin build actions to immutable revisions. Make upgrades routine. Pinning makes it possible to identify the version a build consumed. The team still has to decide when to stop using it.</p>
+<p>Rehearse that decision. Pick a dependency and have the agent find every running build that contains a particular release. If that release were compromised, could the team isolate the affected builds, replace the dependency from a trusted source, check for exposed credentials, and verify the repaired versions in use? A build record that ends at the package registry leaves the operator guessing.</p>
+<h3 id="choose-a-language-for-the-life-of-the-component">Choose a language for the life of the component</h3>
+<p>A common language keeps the compiler, debugger, test fixtures and build process familiar across the system. Strong types can put a business rule directly in the compiler’s reach. A second language can still be the simplest way to use a platform’s native controls or a specialist library.</p>
+<p>Start with the easiest implementation to verify. Before adding a language for speed, measure the operation as a person experiences it. Suppose a calculation takes 20 milliseconds of a one-second wait. Even eliminating the calculation entirely would save at most 20 milliseconds on that path. The rest of the wait is a better place to investigate.</p>
+<p>When the calculation accounts for a meaningful share of the cost, compare a platform routine, a compiler optimization, and a specialized implementation. Give each the same inputs, supported hardware, and numerical tolerances. Include the cost of moving data between them.</p>
+<p>Assembly earns a place when a measured gain matters to the product and survives that comparison. Keep it behind one function, retain a portable reference and test both against empty, short, unaligned and full buffers. Count the extra architecture builds, specialist review and debugging work in the decision. Retire the assembly if a later compiler closes the gap.</p>
+<h3 id="refactor-replace-or-reseed">Refactor, replace, or reseed</h3>
+<p>Ask what the project would gain by starting over. If the agent can make the next change in one place and check it through a stable interface, the existing design may already be doing its job.</p>
+<p><strong>Refactor</strong> when the contract fits and the current implementation is worth keeping. A tangled decision can often become a small, testable function without changing anything a caller observes.</p>
+<p><strong>Replace</strong> when the contract fits and another implementation would be easier to maintain. The same tests should pass against either version through the same interface.</p>
+<p><strong>Reseed</strong> when the design itself gets in the way. Start a new implementation from the business requirements, examples of behavior worth preserving, and design decisions that still make sense. Keep enough of the old program available to settle questions the examples missed.</p>
+<p>The reason to reseed can be entirely architectural. People may be happy with every feature while an agent has no way to inspect or operate the running software. Find the smallest part that can take on that responsibility. Sometimes it is one module. If the same limitation runs through the whole application, the existing program can serve as the reference for a new one.</p>
+<h3 id="rehearse-replacement-while-the-old-part-still-works">Rehearse replacement while the old part still works</h3>
+<p>Give the agent two sets of checks. The first captures what must survive, including failures, ordering, limits, and side effects. The second captures each deliberate difference. A new ability to observe an operation needs a check of its own, even when every old feature still works.</p>
+<p>Keep the existing interface available through a small adapter that can route a request to either version. In isolation, give both versions equivalent starting data and replay the same sequence. Compare the outcomes after each step. If results are allowed to vary, agree on what counts as equivalent before looking at the differences.</p>
+<p>During a live comparison, let only one version produce real effects. The other can report what it would have done against an isolated copy of the state. Before switching, account for any requests still in progress and decide which version will finish them. A retry must be able to find the outcome even if the original request went to the old version.</p>
+<p>Test the return trip in a disposable environment. Write a record, upgrade, read it, and write another. Roll back. Can the old version read and update both records without losing anything? Restoring the original backup would hide the loss of the second record.</p>
+<p>Keep the records compatible or maintain a tested way to replay new writes until the rollback window closes. If the old version cannot represent a new state, the first write of that state may be the point of no return. Before accepting it, identify who can authorize the switch and demonstrate how the team would repair the new version in place.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>Trace the rule this request changes. Show where it lives, which callers depend on it, and one test that any replacement must pass. Identify the smallest part you would change.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · A new gesture, the same recorder</strong></p>
+<p>“Can I double-tap the key and talk hands-free while I turn the pages of my notes?”</p>
+<p>The same key release now has two meanings. At the end of a hold, it stops dictation. At the end of a double tap, it starts hands-free dictation. The agent asks how the developer wants to finish. “Give me a Stop button I can see.”</p>
+<p>The agent changes the gesture recognizer. A quick tap leaves it waiting for a second tap. If the interval expires, it clears the pending tap. If the second tap arrives in time, releasing the key starts hands-free recording. The recorder receives the same request to start in either mode. It knows nothing about taps.</p>
+<p>The agent uses a controlled clock to replay a hold, a lone tap, and a double tap. The first should finish on release, the second should create no session, and the third should stay active until Stop. The original recording and transcription tests still apply.</p></blockquote></section>
+<h2 id="3-how-software-is-operated"><a href="#3-how-software-is-operated">3. How software is operated</a></h2>
+<h3 id="connect-the-system-through-a-brain-and-nerves">Give the running system a control plane</h3>
+<p><strong>Give agents a way to operate the software they build.</strong> If restarting a program is the only way to stop a task, stopping one person’s work interrupts everyone else’s. A better model can explain the cost. The design of the running program determines whether the agent has another choice.</p>
+<p>“Which tasks are active? Can you stop this one and let the others finish?” To handle that request, the agent needs a way to see the current work, permission to intervene and a way to check the result. It needs all three while the work is still in progress.</p>
+<p>A <em>control plane</em> gives people, agents and automations a common way to discover what the software can do, request an action and observe its effects. The <em>Brain</em> coordinates that work. It keeps a catalog of capabilities, checks authority and routes requests to the services that own the results. The <em>Nerves</em> are the versioned protocols that carry commands, observations, settings and health reports between them.</p>
+<figure aria-label="How the control plane connects callers to services"><div>People · Agents · Automation</div><b>↕ Discover · Observe · Act · Verify</b><div class="brain">Brain <span>Discover capabilities, check authority and route commands</span></div><b>↕ Nerves · Commands, state and observations</b><div class="services"><div>Settings service<span>Which revision was saved?</span></div><div>Running service<span>Which revision is in use?</span></div></div><figcaption>One request can have several outcomes. The service that saves a setting and the service that applies it each report what they know.</figcaption></figure>
+<p>Each service describes its operations, the inputs they accept, the conditions under which they can run and the evidence they produce. An agent can first discover the operations available to it, then read the contract for the one it needs. This lets the agent work with the version actually running, even when a newer version exists in the repository.</p>
+<p>In a small application, the coordinator and services can share a process. An authorized agent might reach them over a local socket. When several machines share the work, decide which instance may still accept commands after a connection breaks.</p>
+<p>Keep large transfers separate from commands and reserve enough capacity to handle urgent requests. Test that an operator can interrupt a transfer while it is consuming all the bandwidth the system allows it.</p>
+<h3 id="define-each-action-once">Define each action once</h3>
+<p>Suppose one control alternates between running and paused. An agent sees a running task and sends the command to toggle it. If someone else paused the task in the meantime, the agent has just resumed it.</p>
+<p>Give the service an explicit operation such as <em>pause this task</em>. Check the task’s identity and state when the command arrives. If the task is already paused, report that fact and leave it paused. The screen can still show a single button. While it says Pause, pressing it can only request a pause.</p>
+<p>In a <em>multimodal</em> system, each interface translates intent into the same operations. Each operation has one definition of the required permission, the effect and the evidence of success.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>How to request an action</th>
+<th>How to check the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App</td>
+<td>A person chooses the action and confirms its scope.</td>
+<td>Show the applied result and whether the action can still be stopped.</td>
+</tr>
+<tr>
+<td>Command line (CLI)</td>
+<td>A script supplies explicit inputs and the intended target.</td>
+<td>Read structured status and compare it with the target state.</td>
+</tr>
+<tr>
+<td>Model Context Protocol (MCP)</td>
+<td>An agent discovers a tool and invokes it with delegated permission.</td>
+<td>Use the operation identifier to query the service that owns the effect.</td>
+</tr>
+<tr>
+<td>Automation</td>
+<td>A rule submits an operation when its trigger occurs.</td>
+<td>Check that one trigger produced one intended effect, including after retries.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The catalog doubles as a test plan. In isolation, start each interface with equivalent state and authority. Exercise a permitted action, a denied action and an action whose reply disappears. Compare each caller’s report with the effect at the service. Count how many times it happened. Confirm that denial left the target untouched.</p>
+<p>Check the translation separately. A test that invokes Pause directly can pass even when the button labeled Pause asks the service to resume.</p>
+<h3 id="delegate-authority-separately-from-the-work">Delegate authority separately from the work</h3>
+<p>Identify both the agent and the person or service that delegated the task. Limit each action to what both may do to that target in that environment. Apply a common policy across interfaces and <a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">check permission on each request</a>, including a request to read an earlier result.</p>
+<p>Scope access to the decision. An agent that can inspect timing and status may have enough information to diagnose a delay. Stopping work requires a separate grant. Neither task necessarily requires access to the contents being processed or permission to administer the service.</p>
+<p>A worker may rebuild an isolated development environment freely. In production, it might have permission to preview a change while a release owner approves it. Show the owner what will change, what can still be cancelled and which effects will persist. Bind the approval to the inputs, target and revision. If any of them change, ask for a fresh decision.</p>
+<p>Record who acted, who authorized the action, when it ran and why. Give the operator a way to revoke further access and find work already in flight. A service may finish a request after the agent has stopped. The next agent needs to find that outcome in the system’s records.</p>
+<h3 id="treat-a-lost-reply-as-an-unresolved-operation">Treat a lost reply as an unresolved operation</h3>
+<p>A timeout can look identical to the caller whether the request never arrived or the service committed the change a moment before the connection broke. A retry helps in the first case and can repeat the effect in the second.</p>
+<p>Give the caller a way to identify the request <em>before</em> it sends it. An identifier returned only in the missing reply is of little use. The caller saves a unique <em>idempotency key</em> for the intended action. The service associates that key with the caller, target, operation and inputs. A retry carries the original key. A deliberate second action gets a new one.</p>
+<p>When the change belongs to a single database, the service can record the key and the change in one transaction. A matching retry can return the original result to an authorized caller. Reject a different request under the same key. Specify <a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">how long the service remembers a key</a>. Once that period expires, a missing record proves very little.</p>
+<p>An operation can extend beyond that database. A service may have recorded that it sent something while the destination has yet to confirm receipt. Look up the original request by its key and compare it with the destination’s records. An authorized caller can retry when the destination still guarantees a single effect for that key. Without that guarantee, first establish that the earlier attempt had no effect and can no longer take effect.</p>
+<p>If the first attempt could have succeeded and the outcome remains unknown, hold the retry. Mark the operation unresolved, pause dependent work and give the person responsible for reconciliation the request key and the last confirmed observation.</p>
+<h3 id="let-the-agent-listen">Let the agent listen</h3>
+<p>A snapshot answers “What is happening now?” A history answers “What happened while I was away?” A task can start and finish between two identical snapshots. An agent that must account for every task needs a record of those transitions, even when the final state is all a person needs to see.</p>
+<p>Have each service publish the state it owns. Let an agent read a snapshot at a known revision and follow changes from that point. Identify the source of each observation, when it was made and where it falls in the sequence. An agent that reconnects can ask for changes since the last one it saw.</p>
+<p>If part of the sequence is missing, report the gap. A fresh snapshot restores a view of the present. To settle what happened during the gap, consult the operation history or ask the destination. Show the time of the last confirmed observation whenever the current state is uncertain.</p>
+<h3 id="separate-saved-settings-from-running-behavior">Separate saved settings from running behavior</h3>
+<p>A caller requests a new setting, the settings service saves a revision and each running instance reports which revision it applied. A successful save can coexist with a running instance that still uses the old value.</p>
+<p>Specify which settings an authorized agent may adjust while the service runs and within what bounds. Before saving an edit, check that the revision the agent read is still current. After a save, ask each affected instance which revision it applied. If an instance is unreachable, mark its state unknown.</p>
+<p>Check the behavior too. Suppose a service should make new tasks wait whenever two are already running. In isolation, keep two tasks running and offer a third. Verify that the third waits. Let one finish and verify that the waiting task starts. A service that stopped accepting all work could pass the first half of that test.</p>
+<p>To reverse an adjustment, preserve intervening edits and publish the correction as a new revision. If the changes conflict, settle which value should prevail first. Check again at the running service. The agent can make and verify a routine change without editing the source or deploying a new build.</p>
+<p>The service that owns a setting can keep its storage private. A common database family may simplify backup and recovery. A specialized store may suit different indexing, retention or isolation needs. Apply the same access rules through either implementation.</p>
+<p>Store references to secrets in ordinary configuration. Limit which services can resolve them and keep the values out of prompts and logs. Include <a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html">rotation and revocation</a> in the operating procedure. Verify that a replacement works and that the retired credential has lost access.</p>
+<h3 id="measure-what-a-person-experiences">Measure what a person experiences</h3>
+<p>Measure from the moment a person requests an outcome to the moment they can use it. Count failed and unfinished requests alongside completion times. A system can appear faster when its slowest operations simply stop finishing.</p>
+<p>Give each operation an identifier that follows it across services. A log records a decision at one step. A trace connects the steps in a request. Metrics tell an agent how often the same problem occurs. Use the <a href="https://opentelemetry.io/docs/specs/semconv/">OpenTelemetry semantic conventions</a> where they fit. Agree on the meaning of events such as “accepted,” “started” and “completed,” along with common timestamps, component versions and error categories.</p>
+<p>Compare typical and slow cases under similar workloads. Check throughput, CPU time, memory and cost per completed operation. When a faster response simply moves the wait to a later step, the person still waits.</p>
+<p>Choose observations that answer a specific question. Put limits on collection cost, access and retention. An agent should be able to trace where a request stalled without copying a person’s private content into the investigation.</p>
+<h3 id="write-the-recovery-procedure-before-the-outage">Write the recovery procedure before the outage</h3>
+<p>Decide which work can continue locally, which actions require coordination and who can authorize recovery. Give each service a short procedure that an operator or an agent can follow even when the coordinator is offline. Include the first sign of trouble, who to alert, how to stop further harm and what evidence permits work to resume.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Safe response</th>
+<th>Evidence for resuming</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Brain unavailable</td>
+<td>Pause operations that require coordination. Keep local stop controls available.</td>
+<td>Refresh the catalog and reconcile outstanding operations.</td>
+</tr>
+<tr>
+<td>Service unreachable</td>
+<td>Treat the last reported state as stale. Avoid starting duplicate work.</td>
+<td>Reconcile pending requests with actual effects at the service.</td>
+</tr>
+<tr>
+<td>Delivery interrupted</td>
+<td>Hold retries until the previous attempt is accounted for.</td>
+<td>Check the destination for evidence of delivery.</td>
+</tr>
+<tr>
+<td>Settings storage lost</td>
+<td>Pause preference changes. Restore a copy in isolation and replay recoverable writes.</td>
+<td>Compare the restored revision and the behavior of the running service.</td>
+</tr>
+</tbody>
+</table></div>
+<p>During an upgrade, stop sending new work to the retiring instance. Let it finish or hand off outstanding operations. Verify the replacement’s health, supported protocol versions and access to its dependencies. A service that cannot honor a required part of a request should reject it before it acts.</p>
+<p>If only one instance may write at a time, have the destination enforce the change of ownership before the replacement begins work. In isolation, break the connection just as the replacement takes over. Reconnect the old instance and verify that the destination rejects a write from the former owner. Account for every request that crossed the handoff.</p>
+<p>Restore a backup in isolation and replay the recoverable changes made since it was taken. Keep external delivery disabled while reconstructing state. Compare the restored records with effects already visible at their destinations. The useful result of the rehearsal is knowing which work can safely resume, which work has already finished and which decisions still need an operator.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>In an isolated session, choose an operation I’ve authorized. Record the target and starting state. Run it once and verify the effect at its destination. Show how you would check that same request if its reply never arrived.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · Is the microphone still on?</strong></p>
+<p>The developer asks, “Is the microphone still recording? If it is, stop it.” The recorder reports that session 18 is capturing sound. The agent has permission to inspect that state and stop the session. The agent can do both without reading the audio.</p>
+<p>The agent sends Stop for session 18. The reply disappears. A second request to stop whatever is recording could interrupt a new session. The agent looks up the original request instead. The recorder confirms that capture ended for session 18. A fresh check shows no other session running.</p>
+<p>The developer’s requirement to keep everything on the Mac needs a separate test. Dictate a sample offline, play back the saved clip and reconnect. Watch for outbound transfers from the app and its helpers. Repeat while online and interrupt transcription. An app can work offline and still upload a clip later.</p></blockquote></section>
+<h2 id="4-how-software-is-improved"><a href="#4-how-software-is-improved">4. How software is improved</a></h2>
+<h3 id="make-a-monitoring-agent-useful">Give the monitoring agent a question</h3>
+<p><strong>Let what people do with the software guide its growth.</strong> Some of the most useful evidence comes from the work people do around a program. Someone keeps a list of unfinished tasks, checks every result twice or asks an agent to add the same temporary log message for the third time. The service can report a successful day while its users do the work of keeping it reliable.</p>
+<p>Ask why the person needed a second check. Did the first answer arrive too late? Did it leave out a detail? Did an earlier failure make the answer hard to trust? An agent can trace the sequence of events. A conversation with the person can settle which change would help.</p>
+<p>“Which requests passed their deadline without a confirmed result?” Give a monitoring agent that question, the rule for calculating the deadline and the source of confirmation. Give it a way to check whether that source is still reporting. A broken monitor can make every operation look overdue.</p>
+<p>A useful report states what someone expected, what happened and which revision and conditions were involved. Attach a trace with private content removed. Separate observed facts from the suspected cause. If the evidence ends at a gap, say what would close it.</p>
+<p>Allow the agent to open a ticket or add an occurrence to an existing one when the evidence supports a common cause. Grant permission to alter production separately. Keep the original question with the ticket so the agent can ask it again during a gradual release, watch for harm elsewhere and alert the person who can halt or reverse the change.</p>
+<h3 id="follow-a-symptom-back-to-the-design">Follow a symptom back to the design</h3>
+<p>Find the first point where the observed result diverged from the expected one. A person can see the same error when the screen shows stale state, when a caller requests the wrong action and when the service applies the right action twice. Changing what appears on the screen will resolve only one of those failures.</p>
+<p>In isolation, run the operation through the usual interface. Restore the same starting state and call the service directly with the intended inputs. Compare the requests that reached the service, the decision it made and the effects at the destination. If only the first run fails, inspect how the interface translated the request and reported the result.</p>
+<p>Reduce the case until another agent can replay it. Remove one input or event at a time and check that the failure still occurs for the same reason. When timing matters, supply a clock the test can advance and an explicit order for the events. Attach the smallest sequence that exposes the fault to the report, alongside the nearest one that should succeed.</p>
+<p>Repair the decision where it belongs. Show the regression test failing on the affected revision and passing on the repair. Run the neighboring case on both. Then account for earlier effects. Preventing a duplicate tomorrow leaves yesterday’s duplicate in place. Determine which effects can safely be reversed and who can authorize the repair.</p>
+<h3 id="audit-the-system-even-when-it-appears-healthy">Grow a capability or prune a workaround</h3>
+<p>Audit the system while it appears healthy. Ask which outcomes still depend on someone knowing a trick. If the same operational question keeps requiring a change to the source, the service may be missing an observation. If the answer is clear and a person repeatedly has to intervene by hand, a new control may be worth building.</p>
+<p>Grow the smallest capability that would have helped. A read-only view may settle the question. A new action earns its place when the agent can identify the target, establish its authority, carry out the action and verify the effect. Have another agent try the original task using only that interface. Where does it still need a developer?</p>
+<p>Workarounds deserve the same scrutiny. A delay, a second check or an extra retry may have protected people from a real failure. Recover the case that justified it. Remove the workaround in isolation, replay the failure and exercise the neighboring cases. If the protection now lives elsewhere, retire the workaround and keep the check.</p>
+<p>Before retiring a control, look for callers in scheduled work, older clients and recovery procedures. A control that nobody has used in months may be the only way to recover from a rare outage. Rehearse that recovery without it before deciding it is redundant.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Audit question</th>
+<th>Evidence to inspect</th>
+<th>Useful outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where did the same rule turn up twice?</td>
+<td>Recent changes that touched the same rule in several places.</td>
+<td>Give the decision one owner and check every caller.</td>
+</tr>
+<tr>
+<td>Which workarounds can go?</td>
+<td>The original failure, its repair, and the behavior that must survive removal.</td>
+<td>Run the case without the workaround and compare the results.</td>
+</tr>
+<tr>
+<td>Which checks stopped earning trust?</td>
+<td>Flaky tests, ignored alarms, missing interfaces and faults that escaped detection.</td>
+<td>Repair a checker and demonstrate the fault it now catches.</td>
+</tr>
+<tr>
+<td>What is costly to replace?</td>
+<td>Unpinned tools, neglected dependencies, shared tables and failed restore drills.</td>
+<td>Isolate the dependency or rehearse replacement with current data.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="recognize-when-to-reseed">Recognize when to reseed</h3>
+<p>A local defect with a clear owner usually calls for a local repair. When each change to a rule requires coordinated patches in several places, ask which decision a replacement would have to own to keep the next change in one place.</p>
+<p>A useful program can also be a candidate for reseeding when its architecture prevents an agent from observing or controlling it. First try to expose the missing capability through an existing boundary. If no component can answer the question reliably, the agent has found a reason to reconsider where that state lives.</p>
+<p>Keep the working version available. Seed the smallest viable replacement with the business requirement, the examples people rely on and the design decisions that held up. Run the same cases against both versions in isolation. Give the new capability a separate test and try a likely follow-up change on each design.</p>
+<p>Estimate how often that change will recur. Compare the likely cost of continued repair with the cost of moving data, keeping callers working, verifying the result and recovering from a failed switch. If the replacement still requires the same coordinated edits, keep the existing version and revisit the boundary.</p>
+<h3 id="decide-whether-a-release-helped">Find out whether a release helped</h3>
+<p>Before rollout, agree on the signal that should improve, a related outcome that must hold steady and the conditions that would stop the release. Name the person or service authorized to pause it, the recovery action and the owner of the next check.</p>
+<p>In a <a href="https://sre.google/workbook/canarying-releases/">canary rollout</a>, a small share of the workload reaches the new version while comparable work continues on the previous one. Compare failure rates under similar conditions. For the original question about deadlines, count the requests that lacked a confirmed result when their deadline passed. Divide by the total number of requests whose deadlines fell within the observation period on each version. If the trial never encountered the conditions that triggered the fault, the live result remains inconclusive.</p>
+<p>A lower error count can conceal a worse product. If the new version rejects work earlier, fewer requests can fail at the last step. Count how many people reached the intended outcome from the same starting point. Check the cases most likely to suffer when the shared rule changes.</p>
+<p>Expand the release when the agreed evidence supports it. If results are inconclusive, keep the exposure bounded and arrange a more informative check. If the stop condition is met, pause the rollout, follow the recovery procedure and verify the outcome again. Keep the replay even when the live problem has disappeared.</p>
+<h3 id="cultivate-the-harness">Cultivate the harness too</h3>
+<p>Every recurring mistake raises a second question. What did the last agent have to discover that the next one could inherit?</p>
+<p>Keep product decisions in the local brief. When a mistake recurs across projects, look for a change to the shared tools, checks or instructions. A type or an interface may be able to rule out the mistake entirely.</p>
+<p>Suppose agents keep reporting success the moment a setting is saved. Give the release check a way to compare the saved revision with what each running instance has applied. Hold one instance on the old revision and show that the check flags it. Once every release runs the check, retire the repeated reminders. Keep the explanation of why the distinction matters.</p>
+<p>Test a change to the harness with a fresh agent on a comparable task. Track the time from an agreed need to a verified result, the unrelated components the agent had to touch and the regressions that surfaced after release. Record where a person still had to supply missing context. An agent can finish a ticket faster by leaving the hardest part of verification to someone else.</p>
+<p>When the next agent can complete the task within its authority and demonstrate that the promised outcome holds, stop changing the harness. Keep the case so the team can test the next change to its tools.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>Trace a recurring failure to the first unexpected event. Save the smallest replay that exposes it. Show which decision you would change, how you would tell whether the release helped and what would make you halt it.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · The recording that stopped on its own</strong></p>
+<p>“I double-tap the key and dictation stops on its own.” The developer never pressed Stop. The recorder’s history shows that the gesture recognizer sent it.</p>
+<p>The first tap started a timer. The second tap arrived inside the allowed interval. By the time the app processed it, the first tap’s timer had already queued a callback. The agent runs that callback just after hands-free recording begins. The failure repeats. The old code ends whatever session is active.</p>
+<p>The agent changes the rule. A timer can clear only the pending tap that created it. The agent replays the sequence and checks that capture continues until the developer presses Stop. A lone tap still expires quietly. Holding the key still works. The agent removes a delay that had hidden the flicker on screen and runs those checks again.</p>
+<p>During rollout the agent watches for unexpected stops after a double tap. A day of flawless press-and-hold dictation would say little about the repair. The agent also checks that double taps still start recordings and that an intentional Stop ends them.</p></blockquote></section>
+<h2 id="5-what-owo-can-show"><a href="#5-what-owo-can-show">5. What the evidence shows</a></h2>
+<p><strong>A claim should go only as far as the observation that supports it.</strong> A reader deciding whether to adopt a pattern needs to know what was observed, under which conditions, and how to repeat the check. These questions matter most when an agent can generate a persuasive account of work the reader never saw.</p>
+<p>“The agent can recover from a lost reply” sounds like a testable claim. What counts as recovery? The agent might find the original result. It might resend the request and get lucky. It might perform the work twice and report only the second success. From the conversation alone, those outcomes can look identical.</p>
+<p>A stronger claim names something another observer can disprove. After the service commits the change and the reply is lost, the agent finds the original result. The destination records one effect. A second effect, a missing result, or a result attached to the wrong request would each refute part of that claim.</p>
+<h3 id="why-a-tap-had-to-wait">State the conditions that change the result</h3>
+<p>Record the revision, the starting state, the active settings and the caller’s permissions. Save the input and the point where the run was interrupted. Move the interruption to just before the service accepts the work. The caller still sees silence, but the destination should now be empty. A procedure that reports success in both cases has failed its most useful test.</p>
+<p>A simulated clock makes the order of events repeatable. The times supplied to the simulation describe the scenario. Measuring elapsed time on a real device requires a separate run.</p>
+<h3 id="follow-the-gesture-to-the-listening-indicator">Follow the effect across boundaries</h3>
+<p>Identify the component responsible for each observation. A caller can establish what it requested. A service can establish what it accepted and applied. The destination can establish what arrived. A result at one boundary leaves the others open.</p>
+<p>When an agent substitutes a simulator, mark the boundary of that substitution. If a test replaces the destination with a recorder of outgoing requests, the test can count attempts. It takes a separate observation to count effects. A retry can produce two attempts and still leave one result.</p>
+<h3 id="identify-which-evidence-answers-which-question">Identify which evidence answers which question</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>What it establishes</th>
+<th>What still needs checking</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A controlled replay</td>
+<td>The decision the implementation made for a particular state and event sequence.</td>
+<td>Whether the same sequence occurs in use and how often.</td>
+</tr>
+<tr>
+<td>An interface comparison</td>
+<td>Whether equivalent callers produced the same effect under the tested conditions.</td>
+<td>Whether each caller requested what the person intended.</td>
+</tr>
+<tr>
+<td>A measured session</td>
+<td>What a person experienced on one version, device, and workload.</td>
+<td>Whether that result holds for other people, devices, and workloads.</td>
+</tr>
+</tbody>
+</table></div>
+<p>When a result depends on restricted material, provide a shareable reproduction or narrow the public claim. If a check has only been proposed, state the observation that would settle it. Keep that distinction visible when an agent summarizes the work for another reader.</p>
+<h3 id="leave-a-reproducible-result">Leave a way to reproduce the result</h3>
+<p>Hand a second agent the claim and a clean starting point. Give it the revision to run, the smallest safe input that distinguishes the outcomes, the command or steps, and the observation to make at the destination. Include the result of the original run and a way to reset the fixture. A check that depends on the previous agent’s private workspace ends with that session.</p>
+<p>Ask the second agent to change one condition that should make the check fail. If the check still passes, find out what it is actually measuring. Keep this counterexample with the successful case. It explains why the check deserves to survive the next rewrite.</p>
+<h3 id="test-the-productivity-claim">How to test the productivity claim</h3>
+<p>The opening of this paper makes a prediction. A team can test one part of it with work it already understands. Choose a recurring task that currently needs a developer’s help. Preserve the current version of the system. In a second version, remove one obstacle the developer repeatedly encounters. For instance, let the agent look up what happened to an interrupted operation.</p>
+<p>Before either run, agree on what a correct result looks like and which actions require approval. Prepare cases that include success, failure, and uncertainty. Keep the answers with the evaluator. Use the same model version, task description, authority, starting data, and time budget. Give each run a fresh session and a separate copy of the data. Vary which version goes first and repeat across several cases.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Record for each version</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Correct outcomes out of all assigned cases, including timeouts</td>
+<td>An agent can appear faster by abandoning the hard cases.</td>
+</tr>
+<tr>
+<td>Developer minutes spent supplying missing facts, performing steps, and repairing mistakes</td>
+<td>An apparent gain may have shifted the work to the person reviewing it.</td>
+</tr>
+<tr>
+<td>Elapsed time to a verified result and the cost of the run</td>
+<td>A successful answer can still arrive too late or cost too much for routine use.</td>
+</tr>
+<tr>
+<td>Duplicate effects, unauthorized attempts, and regressions</td>
+<td>A faster path that breaks an existing promise needs a different design.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Include the cost of building and maintaining the new capability. If it saves five minutes of developer time on each use and took ten hours to build, it takes 120 uses to recover that time before maintenance. For a rare task, the better investment may be a short procedure a person can follow.</p>
+<p>A comparison like this can show whether one engineering decision helped on the tasks tested. To compare that gain with a model upgrade, repeat both versions with the other model. If the advantage disappears, record that too. A result that holds across several model versions and several kinds of work gives a team a stronger basis for investing in its engineering practices.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>Take the strongest claim in this change. What observation would disprove it? Give me the starting state, a repeatable check, the result you actually observed, and the part of the claim still unverified.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · What the OwO tests establish</strong></p>
+<p>The developer’s question has a real counterpart in <a href="https://github.com/OwO-Workshop/owo-speak">OwO Speak</a>. Why did dictation stop? Five tests from Speak and OwO Macros were run for this edition. All five passed. The <a href="/whitepapers/spec/field-notes.md">field notes</a> give the revisions, commands, observations, and limits of each check.</p>
+<p><strong>The old timer.</strong> <a href="https://github.com/OwO-Workshop/owo-speak/issues/89">Speak issue 89</a> concerned the Mac’s Fn key. <a href="https://github.com/OwO-Workshop/owo-speak/commit/a1d580acb84ca70a5ed123b04bf18364d42a5076">Change 93</a> gives a short tap a pending state. In the <a href="https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakSkinAndHeadlessTests.swift#L1114-L1140">controlled timer test</a>, the second press locks hands-free mode. An old callback then fires. The monitor stays in hands-free mode and has emitted just one start. A deliberate Fn press ends the session. The visible Stop button in the earlier story belongs to the illustrative app.</p>
+<p><strong>The missing reply.</strong> The <a href="https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakStudioAndMenuBarTests.swift#L90-L132">Speak routing test</a> tackles another question. Did an operation fail, or did the reply disappear? The interface requests a deletion. The first attempt is rejected. On the second attempt, the service deletes the record and the reply is lost. The interface reports failure both times. Only a check of the service’s own store reveals the difference.</p>
+<p><strong>The local recording.</strong> Speak asks Apple’s speech recognizer to <a href="https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Sources/OwoSpeakCore/AudioCaptureAndASR.swift#L2159-L2169">transcribe on the Mac</a>. A <a href="https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Tests/OwoSpeakCoreTests/SpeakGlossaryTests.swift#L187-L205">test of the request</a> checks that setting. A <a href="https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Tests/OwoSpeakCoreTests/StreamingASRChunkingTests.swift#L646-L708">recovery test</a> forces a transcription failure and finds one audio file containing the expected number of samples, including those delivered after the failure. Speak also keeps <a href="https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/README.md#L55-L66">saved transcripts</a>. Whether a person can replay every clip, or whether any data leaves the Mac, still requires separate checks.</p>
+<p><strong>The key.</strong> <a href="https://github.com/OwO-Workshop/owo-macros/issues/28">OwO Macros issue 28</a> and <a href="https://github.com/OwO-Workshop/owo-macros/commit/9c544668e8413a0374c007ee6870cacf9a2630b4">change 29</a> concern a different input device. The <a href="https://github.com/OwO-Workshop/owo-macros/blob/9c544668e8413a0374c007ee6870cacf9a2630b4/Tests/OwoMacrosTests/StudioUIAndWootingPresetTests.swift#L254-L312">test added with the change</a> supplies repeated key events to a simulated keypad. With only a single tap assigned, each release produces one action. The active bindings matter. A double tap can mean start in the <a href="https://github.com/OwO-Workshop/owo-macros/blob/86fef76a80dd3b97ea3fe83ccfecb5bf49859bda/Sources/OwoMacros/Core/MacroDispatcher.swift#L540-L566">Wooting UwU preset</a> and cancel for K1 in the <a href="https://github.com/OwO-Workshop/owo-macros/blob/86fef76a80dd3b97ea3fe83ccfecb5bf49859bda/Sources/OwoMacros/Core/MacroDispatcher.swift#L622-L635">default virtual Pad bindings</a>.</p>
+<p>The <a href="https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/docs/feature-map.md#L1-L12">listening indicator</a>, <a href="https://github.com/OwO-Workshop/owo-core/blob/a00b170556a2515e0f3fba0bbc92bab1fdefca73/spec/control-parity/README.md#L25-L29">OwO Control parity record</a>, and <a href="https://github.com/OwO-Workshop/owo-core/blob/a00b170556a2515e0f3fba0bbc92bab1fdefca73/spec/control-parity/README.md#L62">Macros replay record</a> document other parts of the system. Measuring the trip from a physical key to text in a document would require observing those parts together, on the same device and configuration.</p></blockquote></section>
+<h2 id="6-where-to-start"><a href="#6-where-to-start">6. What the next agent inherits</a></h2>
+<h3 id="choose-a-workflow-that-matters">Start with the next change</h3>
+<p><strong>The most useful test of the engineering foundation is the next change.</strong> Give a fresh agent a real request, the repository, and the standing instruction. Leave out the conversation that shaped the design. Watch what the agent can establish from the system itself.</p>
+<p>In a mature project, trace one action from the person who requests it to the component that produces the effect. Keep the decisions that work. Address the gap that matters for the current change. If the agent cannot observe or control a running component, the next ticket may be a new interface for an existing capability.</p>
+<p>Notice the first point where the agent has to guess. A question about which outcome the business wants belongs with the developer. A question about where the software records an outcome it already knows points to a gap in the system. Answering both questions in chat gets today’s task moving. The next agent should be able to look up the second answer for itself.</p>
+<h3 id="decide-where-the-lesson-belongs">Decide where the lesson belongs</h3>
+<p>Imagine a new agent asking, “Is it safe to try again?” An experienced developer opens a console, finds a record, and gives the answer. The useful part of that exchange is how the developer knew.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What the developer supplied</th>
+<th>Where it belongs</th>
+<th>How to test the handoff</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A product decision about what counts as a second request</td>
+<td>The project brief and an example that distinguishes a repeat from a new request.</td>
+<td>A fresh agent predicts the two outcomes before reading the code.</td>
+</tr>
+<tr>
+<td>A search through three logs to discover the result</td>
+<td>An authorized query at the service that owns the effect.</td>
+<td>The agent finds the original result after losing the reply.</td>
+</tr>
+<tr>
+<td>A rule every caller has to remember</td>
+<td>The operation’s contract and a check enforced at the point of change.</td>
+<td>A second caller cannot accidentally bypass the rule.</td>
+</tr>
+<tr>
+<td>A useful investigation method that works across projects</td>
+<td>A shared skill with a clear condition for using it.</td>
+<td>A fresh agent applies it in another project and recognizes a case where it should stop.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Test the repair with another fresh session and a nearby task. If the agent succeeds only when the original wording is repeated, the instructions may be teaching it to recognize a phrase. Vary the request while keeping the decision the same. A reusable foundation lets the agent rediscover the reasoning.</p>
+<p>Some lessons should expire. A workaround for one dependency belongs beside that dependency, with the check that will allow its removal. Promoting it into the instructions for every project makes every future agent pay for a problem it may never face.</p>
+<h3 id="put-the-architecture-to-work-with-an-agent">Give the agent a standing reference</h3>
+<p>The standing instruction points the agent to the <a href="/whitepapers/WHITEPAPER.md">full almanac</a>. Keep the project brief close to the software. It supplies the desired outcome, local choices, and permissions. A general principle becomes useful when the agent can connect it to something the project actually does.</p>
+<p>The <a href="/whitepapers/reading-guide.md">reading guide</a> covers installation and setup. The build turns this paper into a short skill with a reference for each chapter. Following Matt Pocock’s <a href="https://github.com/mattpocock/skills/blob/58af1d77d729302e277e034758973e42561a63f8/skills/productivity/writing-for-agents/SKILL.md">writing-for-agents</a> guidance, the skill names the decisions that should trigger it and directs the agent to the relevant chapter. The <a href="/whitepapers/sections.json">section index</a> gives agents the same choice when reading the paper directly. The <a href="/whitepapers/spec/skills.md">skill directory</a> links to procedures a team can choose for particular tasks.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>What to ask an agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assess</td>
+<td>Trace the behavior I want to change. Identify its owner and the check that protects it.</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td>Read the brief. Ask about the first unresolved decision that would change your design.</td>
+</tr>
+<tr>
+<td>Implement</td>
+<td>Start with a failing check for the requested behavior. Show that the change passes it and preserves the nearest valid case.</td>
+</tr>
+<tr>
+<td>Verify</td>
+<td>In an isolated fixture, repeat a request with the same identifier. Count the effects. Then give a distinct request a fresh identifier and check that it can succeed.</td>
+</tr>
+<tr>
+<td>Investigate</td>
+<td>Find the first step where the result diverged from the request. Save a replay that another agent can run.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="/whitepapers/spec/adoption-templates.md">adoption templates</a> provide the brief, ticket, evidence record and audit. The <a href="/whitepapers/spec/ticket-runbook.md">ticket runbook</a> and <a href="https://github.com/OwO-Workshop/owo-harness/blob/a6b85d3fe8560afa46d022cc40ee471846b3b598/rules/AGENTS.md">OwO harness rules</a> show how one team coordinates workers.</p>
+<p>The <a href="/whitepapers/spec/capability_manifest.schema.json">capability schema</a> and <a href="/whitepapers/spec/example_service_manifest.json">sample billing service</a> illustrate how to describe actions, inputs, and authority in another domain. The <a href="/whitepapers/spec/control_plane.proto">control plane protocol</a> supplies a networked reference for discovery, invocation, reconciliation, configuration and observation. A local implementation can use the same semantics with a smaller transport.</p>
+<h3 id="grow-the-next-edition">Grow the next edition</h3>
+<p>Give shared guidance the same care as a public interface. Record the case that exposed a gap, the decision that changed, and the situations where the new rule applies. Preserve a case where it should stay silent. Date each edition and let a project record which one informed a decision.</p>
+<p>Before adopting a revision across projects, replay a task that used to go wrong and a task that already went well. Give a fresh agent the same local brief each time. A revision earns its place when it helps the first task and leaves the second alone. If the new guidance merely lengthens every answer, prune it.</p>
+<section class="ask"><blockquote><p><strong>Ask an agent</strong></p>
+<p>Plan the next change using only the repository and the almanac. Link each design decision to its source or flag it as an assumption. Leave one check the next agent can repeat.</p></blockquote></section>
+<section class="story"><blockquote><p><strong>Story time · A new agent gets the next request</strong></p>
+<p>The developer asks a fresh agent, “Can I use a foot pedal to dictate while my hands are on the keyboard?” The agent finds the original hold test and the later double-tap tests. It asks, “Should a quick double press of the pedal leave the microphone on?”</p>
+<p>“No. With the pedal, I only want to talk while my foot is down.”</p>
+<p>The agent gives the pedal its own input handler. It asks the existing recorder to start on press and stop on release. The keyboard keeps its gesture recognizer. The developer presses the pedal, says “Send the draft on Friday,” and releases it. The sentence appears once. Two quick pedal presses leave the recorder idle. A double tap on the keyboard still starts hands-free dictation.</p>
+<p>The developer supplied one decision about the pedal. The project supplied everything the agent needed to keep the keyboard working.</p></blockquote></section>
+<h2 id="growing-software"><a href="#growing-software">Growing software</a></h2>
+<p>This almanac grew from an earlier paper organized into eleven sections. Its most useful idea was that the same software could be designed both <em>with</em> agents and <em>for</em> them. This edition took that idea as its seed. The organization changed. The decisions worth carrying forward became four principles, and the questions a developer might ask became instructions an agent can use.</p>
+<p>A program can grow in much the same way. Keep what people rely on. Let an agent show which decisions still work, which ones get in the way, and what it could do if the software gave it better means to observe and act. Sometimes the answer is a small edit. Sometimes it is a new implementation grown from an old promise.</p>
+<p><strong>Can the next agent find the decision, change it safely, and show that the result helped?</strong></p>
+<p>The lasting measure of a system is how readily it can meet the next business need while keeping today’s promises.</p>
+<footer>
+  <a href="#">Return to the opening ↑</a>
+  <a href="/control-design">Previous paper · Control design</a>
+</footer>
+</main>
+</body>
+</html>
