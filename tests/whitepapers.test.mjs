@@ -17,9 +17,8 @@ test("one visible installation prompt includes the public link without any termi
   assert.match(block, />Ask your agent to install the plugin</);
   assert.equal(block.match(/<p\b/g)?.length, 1);
   const paragraph = block.match(/<p id="install-prompt">([^]*?)<\/p>/)?.[1];
-  assert.ok(paragraph);
-  assert.equal(paragraph.replace(/<[^>]*>/g, ""), prompt);
-  assert.match(paragraph, /<a href="https:\/\/owoworkshop\.dev\/whitepapers">https:\/\/owoworkshop\.dev\/whitepapers<\/a>/);
+  const url = "https://owoworkshop.dev/whitepapers";
+  assert.equal(paragraph, prompt.replace(url, '<a href="' + url + '">' + url + '</a>'));
   assert.match(block, /<button\b[^>]*id="copy-prompt"[^>]*hidden>Copy prompt<\/button>/);
   assert.doesNotMatch(block, /<textarea|<code/);
   for (const name of ["reader.html", "WHITEPAPER.md", "reading-guide.md"]) {
