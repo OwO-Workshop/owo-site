@@ -23,6 +23,8 @@ test("the homepage and chapter index reach the same public reader on both slash 
 
 test("the almanac resolves local links under the site CSP", () => {
   const html = read("reader.html");
+  const icon = read("../index.html").match(/<link rel="icon" href="data:image\/svg\+xml,[^"]+">/)?.[0];
+  assert.ok(icon && html.includes(icon), "The reader must use the site icon without requesting /favicon.ico");
   assert.match(html, /<script src="\/whitepapers\/reader\.js" defer><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="\/whitepapers\/reader\.css">/);
   assert.doesNotMatch(html, /<base\b|<script(?![^>]*\bsrc=)|<style\b|\s(?:style|on\w+)\s*=|\ssrc="(?:https?:)?\/\//i);
@@ -30,7 +32,7 @@ test("the almanac resolves local links under the site CSP", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
   for (const [, link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    if (link === "/" || link === "/control-design" || link === "#" || link.startsWith("https://")) continue;
+    if (link === "/" || link === "/control-design" || link === "#" || link.startsWith("https://") || icon.includes('href="' + link + '"')) continue;
     if (link.startsWith("#")) assert.ok(ids.includes(link.slice(1)), link);
     else {
       assert.ok(link.startsWith("/whitepapers/"), link);

@@ -78,14 +78,15 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font:1
 @media screen and (max-width:800px){
  body{display:block}
  aside{position:static;height:auto;padding:15px 20px;border-bottom:1px solid var(--rule)}
- summary{margin:0}
  .home{float:right}
- summary{width:fit-content}
+ summary{margin:0;width:fit-content}
  main{padding:26px 5vw 80px}
  h1{font-size:7vw}
  h2{font-size:1.7em}
 }
 @media screen and (max-width:550px){
+ aside{padding-inline:5vw}
+ summary{font-size:11px;letter-spacing:.1em}
  header small{font-size:10px;letter-spacing:.1em;padding:8px 64px 16px 0}
  .seedling{width:65px;top:-6px}
  h1{font-size:clamp(32px,9.5vw,48px);width:100%;margin-top:20px}
