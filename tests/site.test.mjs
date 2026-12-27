@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import "./control-plane-first.test.mjs";
 import "./whitepapers.test.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -34,6 +33,22 @@ test("firebase config preserves owo-workshop project and strict security headers
   assert.match(csp, /default-src 'self'/);
   assert.doesNotMatch(csp, /https?:\/\//i);
   assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/);
+});
+
+test("retired papers have no files, rewrites, redirects or public links", () => {
+  const { hosting } = JSON.parse(read("firebase.json"));
+  const retired = /\bcontrol-(?:design|plane-first)\b/i;
+  for (const name of ["control-design", "control-plane-first"]) {
+    assert.equal(fs.existsSync(path.join(ROOT, name)), false, name);
+    assert.equal(fs.existsSync(path.join(ROOT, name + ".html")), false, name);
+  }
+  for (const rule of [...hosting.rewrites, ...(hosting.redirects ?? [])]) {
+    assert.doesNotMatch(JSON.stringify(rule), retired);
+    assert.ok(!["*", "**", "/*", "/**"].includes(rule.source), "Global routing would serve retired paths.");
+  }
+  for (const file of ["index.html", "site.js", "whitepapers/reader.html", "whitepapers/reader.js", "whitepapers/WHITEPAPER.md", "whitepapers/reading-guide.md"]) {
+    assert.doesNotMatch(read(file), retired, file);
+  }
 });
 
 test("zero external CDN or remote asset URLs in HTML, CSS, and JS", () => {

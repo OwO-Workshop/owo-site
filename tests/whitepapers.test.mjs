@@ -76,7 +76,6 @@ test("the homepage and chapter index reach the same public reader on both slash 
   assert.match(read("../index.html"), /<nav\b[^>]*>[^]*?href="\/whitepapers">Whitepapers<\/a>[^]*?<\/nav>/);
   const html = read("reader.html");
   assert.match(html, /<link rel="canonical" href="https:\/\/owoworkshop\.dev\/whitepapers">/);
-  assert.match(html, /<a href="\/control-design">/);
   assert.match(html, /<a\b[^>]*href="\/">/);
 });
 
@@ -91,7 +90,7 @@ test("the almanac resolves local links under the site CSP", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
   for (const [, link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    if (link === "/" || link === "/control-design" || link === "#" || link.startsWith("https://") || icon.includes('href="' + link + '"')) continue;
+    if (link === "/" || link === "#" || link.startsWith("https://") || icon.includes('href="' + link + '"')) continue;
     if (link.startsWith("#")) assert.ok(ids.includes(link.slice(1)), link);
     else {
       assert.ok(link.startsWith("/whitepapers/"), link);
@@ -219,7 +218,16 @@ test("the section index points at each chapter and identifies the full manuscrip
 test("all printed words line up with the measured intervals inside their 724 captions", () => {
   const html = read("reader.html").split("<main>")[1].split('id="listen"')[0];
   const blocks = [...html.matchAll(/<(h[123]|p|th|td|strong(?= id="install-title"))\b[^>]*>([^]*?)<\/\1>/g)];
-  const words = blocks.flatMap(([, , text]) => text.replace(/<[^>]+>/g, "").trim().split(/\s+/));
+  const words = blocks.flatMap(([, , html]) => {
+    const parts = html.match(/<[^>]+>|[^<]+/g);
+    assert.equal(parts.join(""), html);
+    const text = [];
+    for (const part of parts) {
+      if (part.startsWith("<")) assert.match(part, /^<(?:\/?(?:em|strong)|a href="[^"]+"|\/a)>$/);
+      else text.push(part);
+    }
+    return text.join("").trim().split(/\s+/);
+  });
   assert.equal(words.length, 11877);
   const script = read("audio/words.js");
   const times = JSON.parse(script.match(/^const almanacTimes = (\[[\d,\s\[\]]+\]);\s*$/)?.[1]);

@@ -19,9 +19,7 @@
     "rewrites": [
       { "source": "/whitepapers", "destination": "/whitepapers/reader.html" },
       { "source": "/whitepapers/", "destination": "/whitepapers/reader.html" },
-      { "source": "/whitepapers/index.html", "destination": "/whitepapers/reader.html" },
-      { "source": "/control-design", "destination": "/control-plane-first/index.html" },
-      { "source": "/control-design/", "destination": "/control-plane-first/index.html" }
+      { "source": "/whitepapers/index.html", "destination": "/whitepapers/reader.html" }
     ],
     "headers": [
       {
