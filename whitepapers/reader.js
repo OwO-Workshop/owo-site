@@ -44,20 +44,31 @@ button.addEventListener("click", async () => {
   setTimeout(() => { button.textContent = "Copy prompt"; }, 2500);
 });
 
-for (const jump of document.querySelectorAll("#transcript a")) {
-  jump.addEventListener("click", async event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    const player = document.getElementById("explainer-player");
-    const message = document.getElementById("playback-message");
-    message.textContent = "";
-    player.scrollIntoView({ block: "center" });
-    player.focus({ preventScroll: true });
-    try {
-      player.currentTime = Number(jump.hash.slice("#t=".length));
-      await player.play();
-    } catch {
-      message.textContent = "Choose Play in the video controls or download the MP4.";
+const recordings = [...document.querySelectorAll(".recording")];
+const players = recordings.map(section => section.querySelector("audio, video"));
+recordings.forEach((section, index) => {
+  const player = players[index];
+  const message = section.querySelector(".playback-message");
+  player.addEventListener("play", () => {
+    if (player.paused) return;
+    for (const other of players) {
+      if (other !== player && !other.paused) other.pause();
     }
+    message.textContent = "";
   });
-}
+  for (const jump of section.querySelectorAll("details a")) {
+    jump.addEventListener("click", async event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      player.scrollIntoView({ block: "center" });
+      player.focus({ preventScroll: true });
+      try {
+        player.currentTime = Number(jump.hash.slice("#t=".length));
+        await player.play();
+      } catch (error) {
+        if (error.name === "AbortError" && player.paused) return;
+        message.textContent = "Choose Play in the controls or download the recording below.";
+      }
+    });
+  }
+});

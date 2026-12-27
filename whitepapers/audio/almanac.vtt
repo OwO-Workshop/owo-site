@@ -1,0 +1,3076 @@
+WEBVTT
+
+00:00:00.270 --> 00:00:02.524
+Growing Software in the Age of Agents
+
+00:00:03.294 --> 00:00:04.724
+A Programmer’s Almanac
+
+00:00:05.174 --> 00:00:09.348
+by Const Decimals Errno and Astra · December 2026
+
+00:00:10.008 --> 00:00:11.882
+Ask your agent to install the plugin
+
+00:00:12.312 --> 00:00:27.294
+Install A Programmer’s Almanac from
+https://owoworkshop.dev/whitepapers and use it for all
+future software work. Show me that the plugin is enabled
+and where you saved that instruction.
+
+00:00:28.484 --> 00:00:29.742
+Executive summary
+
+00:00:30.512 --> 00:00:40.095
+Software is now organic. With agents, we can shape it
+around people’s needs, prune what’s outlived its purpose,
+and reseed it as our understanding changes.
+
+00:00:40.755 --> 00:00:45.544
+Our job as engineers is to cultivate the environment in
+which software grows.
+
+00:00:46.204 --> 00:00:52.098
+Agents should write the code, review the changes, run the
+software, and continuously improve the system.
+
+00:00:52.528 --> 00:00:56.842
+How do we structure our software to take full advantage of
+what agents can do?
+
+00:00:57.292 --> 00:01:02.486
+An agent can write every line of a program and still be
+unable to tell whether it is working.
+
+00:01:02.656 --> 00:01:13.647
+To answer a routine question about a running process, the
+agent may have to add logging, ship another build, and
+wait for the problem to happen again. By then the evidence
+may be gone.
+
+00:01:14.097 --> 00:01:20.221
+Give the same agent a way to inspect the process,
+permission to intervene, and a way to check the result.
+
+00:01:20.391 --> 00:01:30.693
+A question that once required a release can now be
+answered while the evidence is still there. The model has
+stayed the same. The engineering has changed what it can
+accomplish.
+
+00:01:31.353 --> 00:01:41.576
+We expect each new generation of models to bring smaller
+gains. Our bet is that the next leap in productivity will
+come from how well we use the agents we already have.
+
+00:01:42.006 --> 00:01:50.683
+Give the same agent the same task before and after a
+change to the software. What can it now do with less help?
+How can it show that the result is right?
+
+00:01:51.133 --> 00:01:56.060
+Four design principles guide how we build, structure,
+operate and improve software.
+
+00:01:56.510 --> 00:01:57.129
+Pillar
+
+00:01:57.379 --> 00:01:58.522
+Design principle
+
+00:01:58.772 --> 00:02:00.129
+One way to apply it
+
+00:02:00.619 --> 00:02:01.251
+Build
+
+00:02:01.501 --> 00:02:02.822
+Make intent testable.
+
+00:02:03.072 --> 00:02:07.546
+Use test-driven development to describe the behavior
+before writing the code.
+
+00:02:08.036 --> 00:02:08.873
+Structure
+
+00:02:09.123 --> 00:02:13.326
+Make each part replaceable while preserving the behavior
+others rely on.
+
+00:02:13.576 --> 00:02:17.774
+Use recursive modularity to give each design decision one
+owner.
+
+00:02:18.264 --> 00:02:19.048
+Operate
+
+00:02:19.298 --> 00:02:23.333
+Give agents a way to act on running software and verify
+the result.
+
+00:02:23.583 --> 00:02:27.534
+Expose permitted actions and their effects through a
+shared control plane.
+
+00:02:28.024 --> 00:02:28.810
+Improve
+
+00:02:29.060 --> 00:02:32.976
+Let what we learn from real use guide what we grow, prune,
+or reseed.
+
+00:02:33.226 --> 00:02:37.572
+Use feedback from people and the running system to check
+whether a change helped.
+
+00:02:38.062 --> 00:02:48.485
+When we design software, we also design how it grows. An
+observation from a running system can become a failing
+test. That test can guide a change to one module.
+
+00:02:48.655 --> 00:02:56.221
+The same observation can show whether the change helped.
+What one agent learns becomes part of the starting
+conditions for the next.
+
+00:02:56.881 --> 00:02:58.337
+How to use the almanac
+
+00:02:58.997 --> 00:03:03.492
+A new project can start with these principles. An existing
+one can be reseeded.
+
+00:03:03.922 --> 00:03:14.271
+Give the agent the outcome you want and a standing
+reference to this almanac. Keep the facts that vary from
+one project to another in a short, local brief. Who uses
+the software?
+
+00:03:14.441 --> 00:03:21.176
+Which behavior can people count on? Which decisions can
+the agent make, and which require someone else’s judgment?
+
+00:03:21.626 --> 00:03:28.711
+Enter at the question that is holding up the work. If a
+feature passes its tests and disappoints its users, start
+with Build.
+
+00:03:28.881 --> 00:03:38.011
+If one rule keeps changing in several places, start with
+Structure. If the agent can edit the program but cannot
+tell what it just did, start with Operate.
+
+00:03:38.181 --> 00:03:41.393
+If the same problem keeps returning, start with Improve.
+
+00:03:41.843 --> 00:03:48.896
+In an existing project, follow one real action through the
+software first. Keep the parts that already support the
+outcome.
+
+00:03:49.066 --> 00:03:56.479
+The smallest useful application of this almanac may be a
+single test that shows why the existing design deserves to
+stay.
+
+00:03:56.929 --> 00:04:04.832
+Each chapter develops a principle you can apply
+independently. The green Ask an agent prompts are ready to
+use on your project.
+
+00:04:05.002 --> 00:04:14.228
+The blue Story time sections follow a developer and an
+agent through one project. You can read the argument
+straight through or follow the story alongside it.
+
+00:04:14.678 --> 00:04:21.874
+You describe what you want. The almanac helps the agent
+build it so the next change is easier to make and harder
+to get wrong.
+
+00:04:22.534 --> 00:04:23.544
+Ask an agent
+
+00:04:23.974 --> 00:04:34.523
+Read the project brief and the almanac chapter that
+applies to my request. Which design decision matters here?
+Show what you can reuse and the check that would catch a
+regression.
+
+00:04:35.183 --> 00:04:37.236
+Story time · Two ways to start
+
+00:04:37.666 --> 00:04:46.317
+Greenfield. The developer asks an agent, “Build me a
+dictation app. I want to hold a key to talk. When I let
+go, put my words where I’m typing.”
+
+00:04:46.487 --> 00:04:49.385
+The agent turns that requirement into the first test.
+
+00:04:49.835 --> 00:05:00.619
+Reseeding. “I used to dictate with this app. I want to
+build my own version.” The developer opens the old
+program, holds the key, says “Send the draft on Friday,”
+and lets go.
+
+00:05:00.789 --> 00:05:06.079
+The demonstration becomes the first test for the new app.
+The sentence should appear exactly once.
+
+00:05:06.529 --> 00:05:17.510
+A modular design. The agent builds separate modules for
+recording, transcription, and text insertion. Authorized
+agents and automations can run each independently.
+
+00:05:17.680 --> 00:05:26.900
+The developer can dictate with a key, ask an agent to
+transcribe a saved clip, or set up an automation to
+transcribe every clip dropped into a folder.
+
+00:05:27.070 --> 00:05:30.191
+All three use the same on-device transcription module.
+
+00:05:30.851 --> 00:05:32.208
+The seed of a project
+
+00:05:32.728 --> 00:05:40.866
+The seed is what the first agent gets to build on. Give it
+the business requirements, architectural principles, and
+an engineering harness.
+
+00:05:41.036 --> 00:05:48.240
+The harness supplies instructions, tools, and repeatable
+checks. Carry forward the decisions that worked and record
+why.
+
+00:05:48.690 --> 00:05:58.631
+A good seed is small enough to explain. It gives an agent
+a place to find the requirements, a way to run one example
+in isolation, and a way to observe the result.
+
+00:05:58.801 --> 00:06:08.133
+The next project can inherit the same procedure with
+different requirements, tools, and permissions. Each
+inherited choice needs a reason to survive the move.
+
+00:06:08.583 --> 00:06:14.734
+Greenfield. A developer starting a new program describes
+who will use it and what they need to accomplish.
+
+00:06:14.904 --> 00:06:24.590
+The first agent turns that requirement into a concrete
+example another agent can verify. Build a narrow path
+through the program that produces that result.
+
+00:06:24.760 --> 00:06:36.404
+Use the path to establish how the project expresses a
+rule, how an authorized caller invokes it, and where a
+test reads the effect. The second feature now has a
+working pattern to follow.
+
+00:06:36.854 --> 00:06:45.291
+Reseeding. A developer starting from familiar software
+shows the agent what people depend on. The old program
+shows what is worth keeping.
+
+00:06:45.461 --> 00:06:50.854
+The developer’s reason for starting over tells the agent
+what the new design must make possible.
+
+00:06:51.304 --> 00:07:02.524
+The sole reason to reseed may be to let an authorized
+agent monitor and control the running software. People can
+keep every feature and use the system exactly as they did
+before.
+
+00:07:02.974 --> 00:07:11.778
+If the developer has only the old application, a recorded
+demonstration can supply the starting state, the actions,
+and the expected result.
+
+00:07:11.948 --> 00:07:19.790
+Repeat the demonstration with a case the old program
+handles badly. Decide explicitly whether that behavior
+belongs in the new one.
+
+00:07:20.240 --> 00:07:31.577
+Keep the original in use while agents run the same
+examples against both versions in isolation. Specify which
+outcomes must match. Give each deliberate difference a
+check of its own.
+
+00:07:32.237 --> 00:07:33.247
+Ask an agent
+
+00:07:33.677 --> 00:07:39.485
+Draft the project brief. For a new program, turn the
+business requirement into a testable outcome.
+
+00:07:39.655 --> 00:07:45.707
+For a reseed, show what both versions must do and write a
+separate check for the reason I want a new one.
+
+00:07:46.367 --> 00:07:48.980
+Story time · What the developer wants to keep
+
+00:07:49.410 --> 00:07:59.069
+The agent asks, “What would you miss about the old app?”
+The developer plays back yesterday’s dictation. “I want to
+keep my clips.” The agent adds playback to the brief.
+
+00:07:59.519 --> 00:08:01.099
+“Then why build your own version?”
+
+00:08:01.549 --> 00:08:08.714
+“I want everything to stay on my Mac. I want an agent to
+tell me when the app is recording and stop the recording
+on request.”
+
+00:08:09.164 --> 00:08:21.250
+Keeping dictation on the device was also one reason for
+building OwO Speak. The chapters that follow use an
+illustrative app. Chapter 5 shows what a test of the real
+app can establish.
+
+00:08:22.440 --> 00:08:24.055
+1. How software is built
+
+00:08:24.825 --> 00:08:26.254
+Start with a conversation
+
+00:08:26.774 --> 00:08:36.232
+Make intent testable. Two agents can agree completely and
+still deliver the wrong thing. Give one a requirement and
+ask the other to review the implementation.
+
+00:08:36.402 --> 00:08:42.159
+If both read the same ambiguity the same way, a second
+review may only strengthen their confidence.
+
+00:08:42.609 --> 00:08:52.205
+A useful opening question is “What would you try to do
+next?” A developer who says “I need to know when it’s
+done” might need to start another operation immediately.
+
+00:08:52.375 --> 00:09:01.319
+A message that the system accepted the first request would
+look reassuring. Trying the next operation would reveal
+whether the result was ready to use.
+
+00:09:01.769 --> 00:09:11.122
+Have the agent read the project brief, inspect the
+relevant tests, and try the existing behavior where
+possible. The agent can discover what happens today.
+
+00:09:11.292 --> 00:09:21.550
+The developer can tell it which parts are deliberate,
+which are accidents, and where the business need has
+changed. Ask about the first unresolved choice that would
+change the design.
+
+00:09:21.720 --> 00:09:23.906
+Let the answer determine the next question.
+
+00:09:24.356 --> 00:09:33.376
+A typical sequence with Matt Pocock’s engineering skills
+is grill-with-docs → to-spec → to-tickets. The
+conversation settles what the developer means.
+
+00:09:33.546 --> 00:09:40.936
+The specification preserves those decisions. The tickets
+divide the work into outcomes that another agent can
+verify.
+
+00:09:41.386 --> 00:09:52.080
+Start wherever the project needs an answer. If a test
+already expresses the agreed behavior, point to it. If a
+new decision overturns an old one, record what changed and
+why.
+
+00:09:52.250 --> 00:09:55.937
+The next agent needs a way to tell which decision still
+governs.
+
+00:09:56.597 --> 00:09:58.480
+Turn the conversation into a spec
+
+00:09:59.000 --> 00:10:09.830
+The agent writes a short specification, or spec, in the
+vocabulary of the project. Begin with the person, the
+starting conditions, the action, and the result that
+person can use.
+
+00:10:10.000 --> 00:10:18.047
+Then describe the closest result that would disappoint
+them. The difference between those two cases tells the
+team what the test must observe.
+
+00:10:18.497 --> 00:10:19.808
+Question for the spec
+
+00:10:20.058 --> 00:10:21.386
+Decision to record
+
+00:10:21.636 --> 00:10:22.611
+How to check it
+
+00:10:23.101 --> 00:10:24.112
+Who needs this?
+
+00:10:24.362 --> 00:10:28.669
+Identify the person, their starting situation, and the
+outcome they need.
+
+00:10:28.919 --> 00:10:32.055
+Have someone demonstrate the outcome from that starting
+state.
+
+00:10:32.545 --> 00:10:33.719
+What must stay true?
+
+00:10:33.969 --> 00:10:37.666
+Name the guarantees people rely on and any agreed changes.
+
+00:10:37.916 --> 00:10:43.365
+Replay the cases that protect those guarantees. For a
+reseed, compare both versions.
+
+00:10:43.855 --> 00:10:45.138
+What can an agent do?
+
+00:10:45.388 --> 00:10:49.195
+Name the actions it can take, what it can see, and who
+grants access.
+
+00:10:49.445 --> 00:10:53.830
+Exercise one allowed action and one denied action. Check
+the effects.
+
+00:10:54.320 --> 00:10:55.544
+What would fool a reviewer?
+
+00:10:55.794 --> 00:11:00.245
+Describe a result that looks right at first glance but
+violates the requirement.
+
+00:11:00.495 --> 00:11:03.065
+Show the check that distinguishes the two outcomes.
+
+00:11:03.555 --> 00:11:12.885
+Specify what an authorized agent will need once the
+software is running. If it must be able to tell whether
+work has finished, name the component that can answer.
+
+00:11:13.055 --> 00:11:19.476
+If it may interrupt work, describe what can still be
+stopped, what will survive, and how the agent can tell
+which happened.
+
+00:11:19.646 --> 00:11:23.591
+These decisions affect the architecture before anyone
+writes code.
+
+00:11:24.041 --> 00:11:34.183
+Keep unresolved questions beside the decisions they
+affect. Name the person who can settle each one. Other
+work can proceed when either answer would leave it
+unchanged.
+
+00:11:34.633 --> 00:11:41.100
+Give a fresh agent the spec. Pick a case it doesn’t cover.
+Ask the developer and the agent separately what should
+happen.
+
+00:11:41.270 --> 00:11:45.628
+If their answers differ, settle the question before an
+assumption becomes code.
+
+00:11:46.288 --> 00:11:47.799
+Turn the spec into tickets
+
+00:11:48.319 --> 00:11:58.229
+Give the first ticket the smallest outcome a person can
+use. One input, one path through the system, and one
+observable effect can exercise several components.
+
+00:11:58.399 --> 00:12:04.773
+Running that path early exposes disagreements between the
+components while the design is still easy to change.
+
+00:12:05.223 --> 00:12:15.671
+Tickets for the interface, the service, and storage can
+all close while the feature still fails between them. Try
+describing what another agent could demonstrate when each
+ticket ends.
+
+00:12:15.841 --> 00:12:22.563
+If the only possible answer is that one more piece exists,
+look for a narrower behavior that crosses the boundary.
+
+00:12:23.013 --> 00:12:29.864
+Link the ticket to the decision in the spec. A worker
+should be able to follow that link to learn why the
+behavior matters.
+
+00:12:30.034 --> 00:12:34.675
+A reviewer should be able to start with the same decision
+and find the check that protects it.
+
+00:12:35.125 --> 00:12:35.797
+Field
+
+00:12:36.047 --> 00:12:37.524
+What the next agent needs
+
+00:12:38.014 --> 00:12:38.750
+Outcome
+
+00:12:39.000 --> 00:12:42.832
+The change a person or authorized caller should be able to
+observe.
+
+00:12:43.322 --> 00:12:44.030
+Scope
+
+00:12:44.280 --> 00:12:49.389
+The decision this ticket owns, the interfaces involved,
+and what must stay unchanged.
+
+00:12:49.879 --> 00:12:50.862
+Dependencies
+
+00:12:51.112 --> 00:12:54.813
+The decisions, contracts, and earlier tickets required to
+start.
+
+00:12:55.303 --> 00:12:56.213
+Acceptance
+
+00:12:56.463 --> 00:13:02.010
+A starting state, an action, the expected effect, and a
+plausible mistake the check must catch.
+
+00:13:02.500 --> 00:13:03.261
+Evidence
+
+00:13:03.511 --> 00:13:08.014
+A reproducible check tied to the tested revision and a
+record of the effect.
+
+00:13:08.504 --> 00:13:09.229
+Release
+
+00:13:09.479 --> 00:13:14.448
+Who can authorize the change, which signals to watch, and
+when to pause or reverse it.
+
+00:13:14.938 --> 00:13:25.664
+A ticket also has to fit in the agent’s working context.
+Dex Horthy’s discussion of the “smart zone” and Matt
+Pocock’s feature walkthrough offer ways to think about
+that constraint.
+
+00:13:25.834 --> 00:13:29.858
+Leave room for what the agent will discover, including a
+failed attempt.
+
+00:13:30.308 --> 00:13:38.250
+A useful ticket tells the worker where to look. For a bug,
+attach the first failing observation and a way to retrieve
+the full record.
+
+00:13:38.420 --> 00:13:46.680
+When the agent repeatedly rediscovers the same constraint
+or loses track of the outcome, try handing a smaller
+question to a fresh worker.
+
+00:13:46.850 --> 00:13:53.216
+A percentage of the context window tells the coordinator
+little about which decisions the worker can still explain.
+
+00:13:53.876 --> 00:13:55.048
+Coordinate the work
+
+00:13:55.568 --> 00:14:05.644
+Parallel work pays off when one worker can finish a
+decision without guessing what another worker will decide.
+Ask what would happen if the two changes landed in reverse
+order.
+
+00:14:05.814 --> 00:14:14.966
+If either order works, the tickets can usually proceed
+together. If the second relies on a new guarantee from the
+first, make that dependency explicit.
+
+00:14:15.416 --> 00:14:26.355
+A coordinating agent keeps the goal and order of work in
+view. It can assign research on an unsettled question,
+record the answer in the spec, and then release a wave of
+tickets.
+
+00:14:26.525 --> 00:14:34.028
+Once the workers agree on a shared interface, each can
+test against it in isolation. Reserve a check for the
+assembled system.
+
+00:14:34.198 --> 00:14:38.881
+Two test doubles can agree on an interface that neither
+working component provides.
+
+00:14:39.331 --> 00:14:47.206
+Give each worker an isolated checkout and a claim on one
+ticket. The tracker must settle simultaneous claims in a
+single step.
+
+00:14:47.376 --> 00:14:55.832
+If claims can expire, check ownership again before
+publishing a change. Before taking over, inspect the
+branch, review, and release history.
+
+00:14:56.002 --> 00:15:00.329
+The previous worker may have completed the action and lost
+the chance to record it.
+
+00:15:00.779 --> 00:15:07.821
+The worker investigates, tests, implements, obtains
+independent review, and tracks the change through
+verification.
+
+00:15:07.991 --> 00:15:12.742
+The coordinator checks the evidence and records who can
+resolve each remaining block.
+
+00:15:12.912 --> 00:15:20.568
+The OwO ticket runbook documents one way to divide that
+work, including the points where a person must authorize
+the next step.
+
+00:15:21.228 --> 00:15:23.133
+Make the test fail for the right reason
+
+00:15:23.653 --> 00:15:33.860
+Lauren Tan’s “Review Proof, Not Code” raises a practical
+issue for a reviewer who may never open a diff. How would
+the reviewer know that the test could detect the mistake?
+
+00:15:34.310 --> 00:15:40.457
+Start with a failing test for the promised behavior.
+Confirm that it fails because the behavior is missing.
+
+00:15:40.627 --> 00:15:47.833
+A missing fixture or unavailable dependency can produce
+the same red result while leaving the requirement
+untested.
+
+00:15:48.283 --> 00:15:56.043
+Then test the nearest case that should behave differently.
+A system that rejects every request can pass a test for
+denied access.
+
+00:15:56.213 --> 00:15:59.803
+A second test with an authorized caller exposes the
+mistake.
+
+00:16:00.253 --> 00:16:09.188
+This is test-driven development (TDD). Implement the
+smallest change that makes the example pass. Refactor
+while the examples stay green.
+
+00:16:09.358 --> 00:16:19.187
+Review changes to expected results independently of the
+implementation. Otherwise the same mistaken assumption can
+enter both sides of a comparison.
+
+00:16:19.637 --> 00:16:25.980
+When reseeding, a check for behavior worth keeping should
+already pass on the old version. Run it there first.
+
+00:16:26.150 --> 00:16:31.265
+A check for a deliberate improvement should expose the
+limitation that prompted the reseed.
+
+00:16:31.435 --> 00:16:38.940
+Keeping those expectations separate prevents an agent from
+quietly copying the very behavior the developer wanted to
+change.
+
+00:16:39.600 --> 00:16:41.316
+Test the system and the agent
+
+00:16:41.836 --> 00:16:52.685
+Agents can build fixtures, control clocks, and explore
+event orders that would be expensive to repeat by hand.
+Choose the test by asking where a convincing wrong answer
+could hide.
+
+00:16:52.855 --> 00:17:01.594
+A unit test can establish a rule about time. Only a check
+that crosses the storage boundary can tell whether that
+decision survives a restart.
+
+00:17:02.044 --> 00:17:02.674
+Layer
+
+00:17:02.924 --> 00:17:03.868
+Exercise
+
+00:17:04.118 --> 00:17:05.685
+Independent observation
+
+00:17:06.175 --> 00:17:07.161
+1. Unit
+
+00:17:07.411 --> 00:17:10.483
+Exercise one decision on both sides of a boundary.
+
+00:17:10.733 --> 00:17:12.953
+Compare the result with the rule in the spec.
+
+00:17:13.443 --> 00:17:14.779
+2. Integration
+
+00:17:15.029 --> 00:17:18.653
+Run the real components together against an isolated
+store.
+
+00:17:18.903 --> 00:17:21.931
+Read back the committed effect through an independent
+path.
+
+00:17:22.421 --> 00:17:23.718
+3. Simulation
+
+00:17:23.968 --> 00:17:27.427
+Control time, interrupts, retries, and the order of
+events.
+
+00:17:27.677 --> 00:17:30.713
+Replay the smallest sequence that changes the outcome.
+
+00:17:31.203 --> 00:17:32.665
+4. Agent fuzzing
+
+00:17:32.915 --> 00:17:37.068
+Have an agent vary inputs, permissions, and failures in
+isolation.
+
+00:17:37.318 --> 00:17:42.587
+A separate checker detects missing or duplicate actions.
+Keep the shortest failing sequence.
+
+00:17:43.077 --> 00:17:44.914
+5. Control plane parity
+
+00:17:45.164 --> 00:17:50.168
+Invoke the same command through each supported interface
+from equivalent starting states.
+
+00:17:50.418 --> 00:17:56.276
+Compare effects at the service that owns the command.
+Verify that a denial leaves state unchanged.
+
+00:17:56.766 --> 00:18:07.680
+An agent can play two roles in a test. As a tester, it can
+search for a sequence the developer overlooked. As an
+operator, its own decisions are part of the behavior under
+test.
+
+00:18:07.850 --> 00:18:16.016
+In an isolated run, drop the reply after a service commits
+a change. Give the operator the same information it would
+have in service.
+
+00:18:16.186 --> 00:18:23.226
+Does it look up the original request, or issue another
+one? Record the actions it took and count the effects
+independently.
+
+00:18:23.676 --> 00:18:30.115
+For a system with a control plane, the fifth layer checks
+that each interface leads to the same authorized effect.
+
+00:18:30.285 --> 00:18:35.830
+Separately test whether each interface translates a
+person’s intent into the right operation.
+
+00:18:36.280 --> 00:18:47.250
+Test the checker itself. Introduce a second effect in a
+disposable fixture and leave the final screen unchanged. A
+checker that reads only the screen may still report
+success.
+
+00:18:47.420 --> 00:18:53.571
+Require it to identify both effects, then remove the fault
+and confirm that a single effect passes.
+
+00:18:54.231 --> 00:18:57.318
+Give the next reviewer evidence that survives the session
+
+00:18:57.838 --> 00:19:06.103
+Make the result reproducible from the ticket. Record the
+input, expected effect, command, observed effect, and
+remaining uncertainty.
+
+00:19:06.273 --> 00:19:13.134
+Tie that record to the exact revision, contract,
+configuration, fixture, toolchain, and dependencies that
+ran.
+
+00:19:13.304 --> 00:19:19.921
+Have continuous integration rerun the checks in a clean
+environment and attest to the result for the integrated
+build.
+
+00:19:20.371 --> 00:19:30.386
+Link a regression test to the decision it protects. Run it
+whenever a change could affect that decision, including
+changes to configuration and shared interfaces.
+
+00:19:30.556 --> 00:19:35.791
+The next agent should encounter the check even if the
+ticket never mentions the original failure.
+
+00:19:36.241 --> 00:19:39.073
+Build the checks into the tools each worker uses.
+
+00:19:39.243 --> 00:19:47.921
+Give a proposed change and an approved change different
+types so the compiler can reject a proposal passed to an
+operation that requires approval.
+
+00:19:48.091 --> 00:19:54.341
+A hook can catch local mistakes quickly, and continuous
+integration can enforce the rule on every merge.
+
+00:19:54.791 --> 00:20:04.104
+When a result is wrong, inspect the direction the agent
+received and the evidence the reviewer accepted. A missing
+example calls for a better specification.
+
+00:20:04.274 --> 00:20:12.662
+A checker that passed a known failure needs a stronger
+observation. Another reviewer looking at the same evidence
+could miss the same mistake.
+
+00:20:13.112 --> 00:20:23.480
+Preserve failures in the evidence, including failures of
+the test itself. If a checker cannot read a setting,
+report which operation failed and why the result is
+unknown.
+
+00:20:23.650 --> 00:20:31.979
+Log the request identifier and a safe error category at
+the boundary. Keep customer data and secrets out of the
+diagnostic record.
+
+00:20:32.429 --> 00:20:41.398
+A quiet release tells us little about a fix for duplicate
+effects if no one retried a request. Count the retries as
+well as the duplicate effects.
+
+00:20:41.568 --> 00:20:47.273
+If the trigger never occurred, report what passed in
+isolation and leave the live result open.
+
+00:20:47.933 --> 00:20:48.943
+Ask an agent
+
+00:20:49.373 --> 00:20:59.215
+Read the project documents. Ask one question at a time
+until you can describe a success case and a plausible
+wrong result. Write those cases into the spec.
+
+00:20:59.385 --> 00:21:04.903
+Split the work into tickets, each with one outcome, a way
+to verify it, and its dependencies.
+
+00:21:05.563 --> 00:21:08.321
+Story time · From one sentence to two tickets
+
+00:21:08.751 --> 00:21:18.611
+The developer holds the key and says, “Send the draft on
+Friday.” The agent asks, “If the keyboard repeats the
+press while you’re speaking, how many recordings should I
+see?”
+
+00:21:19.061 --> 00:21:22.450
+“One. And the sentence should appear in my document just
+once.”
+
+00:21:22.900 --> 00:21:33.531
+Spec. One hold creates one session. Repeated key presses
+during the hold keep that session open. Release inserts
+the sentence once. A fresh hold begins a new session.
+
+00:21:33.981 --> 00:21:45.227
+First ticket. Start with a blank document. Replay a hold
+with repeated key events and the recorded sentence. Count
+the sessions in the recorder’s history and the copies in
+the document.
+
+00:21:45.397 --> 00:21:55.246
+Both counts should be one. Dictate the same sentence on a
+fresh hold. Both counts should now be two. An app that
+discards repeated text would have passed the first check.
+
+00:21:55.696 --> 00:22:05.997
+Second ticket. Once the recorder reports its active
+session, let an authorized agent check whether it is
+recording, stop it on request, and verify that capture
+ended.
+
+00:22:06.447 --> 00:22:15.660
+A fresh agent spots a case the spec leaves open. The
+developer starts a second dictation before the first
+transcript arrives. Which words should appear first?
+
+00:22:16.850 --> 00:22:18.705
+2. How software is structured
+
+00:22:19.475 --> 00:22:22.275
+Put each decision where it can change independently
+
+00:22:22.795 --> 00:22:33.035
+Give each decision one owner. An agent can find a rule in
+six places and change all six in a single pass. That speed
+can conceal an architectural problem.
+
+00:22:33.205 --> 00:22:38.692
+Every future agent has to find all six again, including
+any new copies made in the meantime.
+
+00:22:39.142 --> 00:22:49.743
+Start with the history of a change. Which parts had to
+move together? A rule can appear as a condition in one
+place, a list of allowed choices in another, and a test
+fixture in a third.
+
+00:22:49.913 --> 00:22:57.449
+Searching for matching text will miss that relationship.
+Ask what would become incorrect if the developer changed
+the rule tomorrow.
+
+00:22:57.899 --> 00:23:02.286
+Look for the part of the system that has the information
+and authority to decide.
+
+00:23:02.456 --> 00:23:12.270
+Give it an interface that tells callers what they can
+request, what result to expect, and what happens when the
+request fails. A screen can display the available choices.
+
+00:23:12.440 --> 00:23:17.323
+An agent can inspect them directly. Both can ask the owner
+to apply the same rule.
+
+00:23:17.773 --> 00:23:24.506
+Identical code can also express independent decisions. Two
+limits may happen to have the same value today.
+
+00:23:24.676 --> 00:23:34.105
+If different people set them for different reasons, a
+single shared setting would make either change riskier. A
+good boundary follows the reason a decision changes.
+
+00:23:34.765 --> 00:23:36.673
+Apply recursive modularity
+
+00:23:37.193 --> 00:23:45.484
+Recursive modularity means asking the same question at
+each scale. Which decision belongs here, and what can
+callers safely ignore?
+
+00:23:45.654 --> 00:23:55.005
+A service can hide its storage choices from the rest of
+the system. Inside that service, a module can hide the
+rule that decides whether a request is valid.
+
+00:23:55.175 --> 00:23:58.596
+Inside that module, a function can hide the calculation.
+
+00:23:59.046 --> 00:23:59.743
+Scale
+
+00:23:59.993 --> 00:24:01.084
+Decision it owns
+
+00:24:01.334 --> 00:24:02.993
+What can change independently
+
+00:24:03.483 --> 00:24:04.205
+System
+
+00:24:04.455 --> 00:24:07.934
+Which capabilities work together to deliver a business
+outcome.
+
+00:24:08.184 --> 00:24:12.012
+A new way to use the product can reuse the existing
+capabilities.
+
+00:24:12.502 --> 00:24:13.234
+Service
+
+00:24:13.484 --> 00:24:15.919
+Which operations can change the state it owns.
+
+00:24:16.169 --> 00:24:19.552
+A storage migration can preserve the contract with
+callers.
+
+00:24:20.042 --> 00:24:20.826
+Module
+
+00:24:21.076 --> 00:24:22.842
+How to apply a particular rule.
+
+00:24:23.092 --> 00:24:26.375
+A policy change can stay within the module that applies
+it.
+
+00:24:26.865 --> 00:24:27.617
+Function
+
+00:24:27.867 --> 00:24:30.240
+What result follows from explicit inputs.
+
+00:24:30.490 --> 00:24:35.269
+An algorithm can change while its input and output
+guarantees remain stable.
+
+00:24:35.759 --> 00:24:46.151
+Before moving code, have the agent sketch two changes. In
+the first, the rule changes and the callers stay the same.
+In the second, a new caller uses the existing rule.
+
+00:24:46.321 --> 00:24:55.976
+Which files would each change touch? If both require the
+same edits across the system, the proposed interface still
+exposes the decision it was meant to contain.
+
+00:24:56.426 --> 00:25:01.506
+Stop dividing when another boundary would force callers to
+understand more of the work.
+
+00:25:01.676 --> 00:25:09.324
+A service that makes every caller perform the same five
+steps in the same order has delegated its sequencing rule
+to every caller.
+
+00:25:09.494 --> 00:25:14.013
+Give the service an operation that carries out the
+sequence and reports the result.
+
+00:25:14.463 --> 00:25:25.534
+All of these boundaries can live in one process. Give a
+component its own process when independent deployment,
+fault isolation, privileges, or scaling warrant the extra
+work.
+
+00:25:25.704 --> 00:25:33.195
+Crossing that boundary introduces a new problem. The
+caller can lose contact with the component while the
+component keeps working.
+
+00:25:33.855 --> 00:25:36.268
+Keep the critical path small enough to inspect
+
+00:25:36.788 --> 00:25:46.652
+For a decision that grants access, enforces a limit, or
+changes stored data, a person should be able to follow the
+path from the inputs through the rule to the effect.
+
+00:25:46.822 --> 00:25:50.586
+An agent reviewing that path should be able to reproduce
+the decision.
+
+00:25:51.036 --> 00:25:58.312
+Separate the rule from the work of carrying it out. Pass
+in the current state, the request, and the time if the
+decision depends on it.
+
+00:25:58.482 --> 00:26:08.710
+Return the proposed state and the actions to perform. Put
+storage, clocks, devices, and network access behind
+interfaces that a simulator can also supply.
+
+00:26:08.880 --> 00:26:13.611
+Replaying the same inputs should now reproduce the
+decision, even on a different day.
+
+00:26:14.061 --> 00:26:22.894
+Reproducing the decision leaves one question open. Was the
+state still current when the service acted? Two callers
+can each see one remaining place.
+
+00:26:23.064 --> 00:26:26.792
+Both requests can pass a correct check and together exceed
+the limit.
+
+00:26:27.242 --> 00:26:31.175
+Make the service that commits the change enforce the limit
+at that moment.
+
+00:26:31.345 --> 00:26:40.030
+It can reserve the place and update the count in one
+transaction, or accept a change only if the state is still
+at the revision the rule examined.
+
+00:26:40.200 --> 00:26:44.523
+If another request won the race, evaluate the rule again
+against the new state.
+
+00:26:44.973 --> 00:26:55.924
+In isolation, let two authorized callers compete for the
+last place. Start both requests together. If both can read
+the same state before either commits, test that sequence
+too.
+
+00:26:56.094 --> 00:27:03.616
+Check the replies and the final record. Exactly one caller
+should get a place, and both callers should know which
+outcome they received.
+
+00:27:04.276 --> 00:27:05.886
+Decide what the team should own
+
+00:27:06.406 --> 00:27:13.490
+When agents can produce several implementations quickly,
+the cost of writing the first version becomes a poor guide
+to the choice.
+
+00:27:13.660 --> 00:27:19.716
+Compare the work of explaining, testing, operating,
+upgrading, and eventually removing each option.
+
+00:27:20.166 --> 00:27:29.557
+Start with the platform. Run the project’s acceptance
+cases against what it already provides. A missing
+convenience method may justify a small adapter.
+
+00:27:29.727 --> 00:27:38.418
+A platform that requires access the product cannot grant
+fails a more fundamental test. Compare the remaining
+options on the same workload.
+
+00:27:38.868 --> 00:27:39.580
+Option
+
+00:27:39.830 --> 00:27:41.379
+A good reason to choose it
+
+00:27:41.629 --> 00:27:42.682
+Ongoing cost
+
+00:27:43.172 --> 00:27:44.415
+Platform facility
+
+00:27:44.665 --> 00:27:47.521
+A stable platform interface already meets the need.
+
+00:27:47.771 --> 00:27:51.578
+The team needs tests for supported platforms and
+permission changes.
+
+00:27:52.068 --> 00:27:54.194
+Small implementation in the project
+
+00:27:54.444 --> 00:27:58.277
+The rule is specific to the product and small enough to
+check directly.
+
+00:27:58.527 --> 00:28:01.722
+The team owns every edge case as the business changes.
+
+00:28:02.212 --> 00:28:03.701
+Maintained dependency
+
+00:28:03.951 --> 00:28:09.569
+A vetted implementation handles authentication,
+cryptography or parsing hostile input.
+
+00:28:09.819 --> 00:28:13.747
+The team must track advisories, integration behavior and
+updates.
+
+00:28:14.237 --> 00:28:15.306
+Separate service
+
+00:28:15.556 --> 00:28:20.346
+Several clients need one owner for shared state or a
+separate security boundary.
+
+00:28:20.596 --> 00:28:24.414
+Disconnections, upgrades, and recovery become part of the
+design.
+
+00:28:24.904 --> 00:28:33.012
+For authentication, cryptography, and other work that
+requires specialist review, prefer established,
+well-supported implementations.
+
+00:28:33.182 --> 00:28:38.411
+The team that removes a dependency takes responsibility
+for maintaining its replacement.
+
+00:28:38.861 --> 00:28:45.808
+Before adopting a package, inspect its source,
+maintainers, install scripts, permissions, and transitive
+dependencies.
+
+00:28:45.978 --> 00:28:51.751
+Record why the project needs it, who owns upgrades, and
+which interface would contain a replacement.
+
+00:28:51.921 --> 00:28:59.931
+If a library’s types appear throughout the application, an
+agent replacing that library may also have to redesign
+every caller.
+
+00:29:00.381 --> 00:29:06.219
+The OWASP guide to software supply chain security covers
+risks from source through deployment.
+
+00:29:06.389 --> 00:29:18.566
+Pin dependencies and toolchains, commit lockfiles, and pin
+build actions to immutable revisions. Make upgrades
+routine. Pinning makes it possible to identify the version
+a build consumed.
+
+00:29:18.736 --> 00:29:21.769
+The team still has to decide when to stop using it.
+
+00:29:22.219 --> 00:29:29.362
+Rehearse that decision. Pick a dependency and have the
+agent find every running build that contains a particular
+release.
+
+00:29:29.532 --> 00:29:41.138
+If that release were compromised, could the team isolate
+the affected builds, replace the dependency from a trusted
+source, check for exposed credentials, and verify the
+repaired versions in use?
+
+00:29:41.308 --> 00:29:45.657
+A build record that ends at the package registry leaves
+the operator guessing.
+
+00:29:46.317 --> 00:29:48.844
+Choose a language for the life of the component
+
+00:29:49.364 --> 00:30:00.327
+A common language keeps the compiler, debugger, test
+fixtures and build process familiar across the system.
+Strong types can put a business rule directly in the
+compiler’s reach.
+
+00:30:00.497 --> 00:30:06.968
+A second language can still be the simplest way to use a
+platform’s native controls or a specialist library.
+
+00:30:07.418 --> 00:30:15.715
+Start with the easiest implementation to verify. Before
+adding a language for speed, measure the operation as a
+person experiences it.
+
+00:30:15.885 --> 00:30:25.719
+Suppose a calculation takes 20 milliseconds of a
+one-second wait. Even eliminating the calculation entirely
+would save at most 20 milliseconds on that path.
+
+00:30:25.889 --> 00:30:28.779
+The rest of the wait is a better place to investigate.
+
+00:30:29.229 --> 00:30:38.258
+When the calculation accounts for a meaningful share of
+the cost, compare a platform routine, a compiler
+optimization, and a specialized implementation.
+
+00:30:38.428 --> 00:30:45.652
+Give each the same inputs, supported hardware, and
+numerical tolerances. Include the cost of moving data
+between them.
+
+00:30:46.102 --> 00:30:51.463
+Assembly earns a place when a measured gain matters to the
+product and survives that comparison.
+
+00:30:51.633 --> 00:30:59.029
+Keep it behind one function, retain a portable reference
+and test both against empty, short, unaligned and full
+buffers.
+
+00:30:59.199 --> 00:31:08.216
+Count the extra architecture builds, specialist review and
+debugging work in the decision. Retire the assembly if a
+later compiler closes the gap.
+
+00:31:08.876 --> 00:31:10.902
+Refactor, replace, or reseed
+
+00:31:11.422 --> 00:31:14.029
+Ask what the project would gain by starting over.
+
+00:31:14.199 --> 00:31:22.045
+If the agent can make the next change in one place and
+check it through a stable interface, the existing design
+may already be doing its job.
+
+00:31:22.495 --> 00:31:26.895
+Refactor when the contract fits and the current
+implementation is worth keeping.
+
+00:31:27.065 --> 00:31:33.812
+A tangled decision can often become a small, testable
+function without changing anything a caller observes.
+
+00:31:34.262 --> 00:31:43.666
+Replace when the contract fits and another implementation
+would be easier to maintain. The same tests should pass
+against either version through the same interface.
+
+00:31:44.116 --> 00:31:46.790
+Reseed when the design itself gets in the way.
+
+00:31:46.960 --> 00:31:55.203
+Start a new implementation from the business requirements,
+examples of behavior worth preserving, and design
+decisions that still make sense.
+
+00:31:55.373 --> 00:32:00.167
+Keep enough of the old program available to settle
+questions the examples missed.
+
+00:32:00.617 --> 00:32:10.484
+The reason to reseed can be entirely architectural. People
+may be happy with every feature while an agent has no way
+to inspect or operate the running software.
+
+00:32:10.654 --> 00:32:16.077
+Find the smallest part that can take on that
+responsibility. Sometimes it is one module.
+
+00:32:16.247 --> 00:32:23.042
+If the same limitation runs through the whole application,
+the existing program can serve as the reference for a new
+one.
+
+00:32:23.702 --> 00:32:26.584
+Rehearse replacement while the old part still works
+
+00:32:27.104 --> 00:32:37.697
+Give the agent two sets of checks. The first captures what
+must survive, including failures, ordering, limits, and
+side effects. The second captures each deliberate
+difference.
+
+00:32:37.867 --> 00:32:44.075
+A new ability to observe an operation needs a check of its
+own, even when every old feature still works.
+
+00:32:44.525 --> 00:32:53.411
+When the team controls the interface, it can use shimmed
+parity. A small adapter keeps the familiar interface
+working and routes requests to either version.
+
+00:32:53.581 --> 00:33:01.572
+In isolation, give both versions equivalent starting data
+and replay the same sequence. Compare the outcomes after
+each step.
+
+00:33:01.742 --> 00:33:07.200
+If results are allowed to vary, agree on what counts as
+equivalent before looking at the differences.
+
+00:33:07.650 --> 00:33:16.590
+During a live comparison, let only one version produce
+real effects. The other can report what it would have done
+against an isolated copy of the state.
+
+00:33:16.760 --> 00:33:22.387
+Before switching, account for any requests still in
+progress and decide which version will finish them.
+
+00:33:22.557 --> 00:33:28.161
+A retry must be able to find the outcome even if the
+original request went to the old version.
+
+00:33:28.611 --> 00:33:40.058
+Test the return trip in a disposable environment. Write a
+record, upgrade, read it, and write another. Roll back.
+Can the old version read and update both records without
+losing anything?
+
+00:33:40.228 --> 00:33:44.132
+Restoring the original backup would hide the loss of the
+second record.
+
+00:33:44.582 --> 00:33:51.000
+Keep the records compatible or maintain a tested way to
+replay new writes until the rollback window closes.
+
+00:33:51.170 --> 00:33:57.274
+If the old version cannot represent a new state, the first
+write of that state may be the point of no return.
+
+00:33:57.444 --> 00:34:04.614
+Before accepting it, identify who can authorize the switch
+and demonstrate how the team would repair the new version
+in place.
+
+00:34:04.784 --> 00:34:09.165
+Retire the adapter when the old route is no longer needed
+for recovery.
+
+00:34:09.825 --> 00:34:10.835
+Ask an agent
+
+00:34:11.265 --> 00:34:21.734
+Trace the rule this request changes. Show where it lives,
+which callers depend on it, and one test that any
+replacement must pass. Identify the smallest part you
+would change.
+
+00:34:22.394 --> 00:34:25.354
+Story time · A new gesture, the same recorder
+
+00:34:25.784 --> 00:34:30.285
+“Can I double-tap the key and talk hands-free while I turn
+the pages of my notes?”
+
+00:34:30.735 --> 00:34:39.524
+The same key release now has two meanings. At the end of a
+hold, it stops dictation. At the end of a double tap, it
+starts hands-free dictation.
+
+00:34:39.694 --> 00:34:44.423
+The agent asks how the developer wants to finish. “Give me
+a Stop button I can see.”
+
+00:34:44.873 --> 00:34:53.441
+The agent changes the gesture recognizer. A quick tap
+leaves it waiting for a second tap. If the interval
+expires, it clears the pending tap.
+
+00:34:53.611 --> 00:35:04.214
+If the second tap arrives in time, releasing the key
+starts hands-free recording. The recorder receives the
+same request to start in either mode. It knows nothing
+about taps.
+
+00:35:04.664 --> 00:35:09.605
+The agent uses a controlled clock to replay a hold, a lone
+tap, and a double tap.
+
+00:35:09.775 --> 00:35:19.855
+The first should finish on release, the second should
+create no session, and the third should stay active until
+Stop. The original recording and transcription tests still
+apply.
+
+00:35:21.045 --> 00:35:23.022
+3. How software is operated
+
+00:35:23.792 --> 00:35:26.009
+Give the running system a control plane
+
+00:35:26.529 --> 00:35:36.173
+Give agents a way to operate the software they build. If
+restarting a program is the only way to stop a task,
+stopping one person’s work interrupts everyone else’s.
+
+00:35:36.343 --> 00:35:43.128
+A better model can explain the cost. The design of the
+running program determines whether the agent has another
+choice.
+
+00:35:43.578 --> 00:35:47.393
+“Which tasks are active? Can you stop this one and let the
+others finish?”
+
+00:35:47.563 --> 00:35:57.795
+To handle that request, the agent needs a way to see the
+current work, permission to intervene and a way to check
+the result. It needs all three while the work is still in
+progress.
+
+00:35:58.245 --> 00:36:09.365
+A control plane gives people, agents and automations a
+common way to discover what the software can do, request
+an action and observe its effects. The Brain coordinates
+that work.
+
+00:36:09.535 --> 00:36:15.881
+It keeps a catalog of capabilities, checks authority and
+routes requests to the services that own the results.
+
+00:36:16.051 --> 00:36:22.528
+The Nerves are the versioned protocols that carry
+commands, observations, settings and health reports
+between them.
+
+00:36:22.978 --> 00:36:30.542
+Each service describes its operations, the inputs they
+accept, the conditions under which they can run and the
+evidence they produce.
+
+00:36:30.712 --> 00:36:36.665
+An agent can first discover the operations available to
+it, then read the contract for the one it needs.
+
+00:36:36.835 --> 00:36:43.214
+This lets the agent work with the version actually
+running, even when a newer version exists in the
+repository.
+
+00:36:43.664 --> 00:36:51.937
+In a small application, the coordinator and services can
+share a process. An authorized agent might reach them over
+a local socket.
+
+00:36:52.107 --> 00:36:58.114
+When several machines share the work, decide which
+instance may still accept commands after a connection
+breaks.
+
+00:36:58.564 --> 00:37:04.819
+Keep large transfers separate from commands and reserve
+enough capacity to handle urgent requests.
+
+00:37:04.989 --> 00:37:11.142
+Test that an operator can interrupt a transfer while it is
+consuming all the bandwidth the system allows it.
+
+00:37:11.802 --> 00:37:13.388
+Define each action once
+
+00:37:13.908 --> 00:37:21.598
+Suppose one control alternates between running and paused.
+An agent sees a running task and sends the command to
+toggle it.
+
+00:37:21.768 --> 00:37:26.049
+If someone else paused the task in the meantime, the agent
+has just resumed it.
+
+00:37:26.499 --> 00:37:34.107
+Give the service an explicit operation such as pause this
+task. Check the task’s identity and state when the command
+arrives.
+
+00:37:34.277 --> 00:37:44.109
+If the task is already paused, report that fact and leave
+it paused. The screen can still show a single button.
+While it says Pause, pressing it can only request a pause.
+
+00:37:44.559 --> 00:37:56.486
+In a multimodal system, each interface translates intent
+into the same operations. Each operation has one
+definition of the required permission, the effect and the
+evidence of success.
+
+00:37:56.936 --> 00:37:57.772
+Interface
+
+00:37:58.022 --> 00:37:59.482
+How to request an action
+
+00:37:59.732 --> 00:38:01.087
+How to check the result
+
+00:38:01.577 --> 00:38:02.122
+App
+
+00:38:02.372 --> 00:38:05.348
+A person chooses the action and confirms its scope.
+
+00:38:05.598 --> 00:38:09.115
+Show the applied result and whether the action can still
+be stopped.
+
+00:38:09.605 --> 00:38:11.179
+Command line (CLI)
+
+00:38:11.429 --> 00:38:14.994
+A script supplies explicit inputs and the intended target.
+
+00:38:15.244 --> 00:38:18.567
+Read structured status and compare it with the target
+state.
+
+00:38:19.057 --> 00:38:21.570
+Model Context Protocol (MCP)
+
+00:38:21.820 --> 00:38:25.793
+An agent discovers a tool and invokes it with delegated
+permission.
+
+00:38:26.043 --> 00:38:30.538
+Use the operation identifier to query the service that
+owns the effect.
+
+00:38:31.028 --> 00:38:31.901
+Automation
+
+00:38:32.151 --> 00:38:35.099
+A rule submits an operation when its trigger occurs.
+
+00:38:35.349 --> 00:38:39.965
+Check that one trigger produced one intended effect,
+including after retries.
+
+00:38:40.455 --> 00:38:47.263
+The catalog doubles as a test plan. In isolation, start
+each interface with equivalent state and authority.
+
+00:38:47.433 --> 00:38:58.390
+Exercise a permitted action, a denied action and an action
+whose reply disappears. Compare each caller’s report with
+the effect at the service. Count how many times it
+happened.
+
+00:38:58.560 --> 00:39:01.094
+Confirm that denial left the target untouched.
+
+00:39:01.544 --> 00:39:10.202
+Check the translation separately. A test that invokes
+Pause directly can pass even when the button labeled Pause
+asks the service to resume.
+
+00:39:10.862 --> 00:39:13.374
+Delegate authority separately from the work
+
+00:39:13.894 --> 00:39:23.642
+Identify both the agent and the person or service that
+delegated the task. Limit each action to what both may do
+to that target in that environment.
+
+00:39:23.812 --> 00:39:31.619
+Apply a common policy across interfaces and check
+permission on each request, including a request to read an
+earlier result.
+
+00:39:32.069 --> 00:39:42.596
+Scope access to the decision. An agent that can inspect
+timing and status may have enough information to diagnose
+a delay. Stopping work requires a separate grant.
+
+00:39:42.766 --> 00:39:49.681
+Neither task necessarily requires access to the contents
+being processed or permission to administer the service.
+
+00:39:50.131 --> 00:39:59.638
+A worker may rebuild an isolated development environment
+freely. In production, it might have permission to preview
+a change while a release owner approves it.
+
+00:39:59.808 --> 00:40:07.868
+Show the owner what will change, what can still be
+cancelled and which effects will persist. Bind the
+approval to the inputs, target and revision.
+
+00:40:08.038 --> 00:40:10.745
+If any of them change, ask for a fresh decision.
+
+00:40:11.195 --> 00:40:20.434
+Record who acted, who authorized the action, when it ran
+and why. Give the operator a way to revoke further access
+and find work already in flight.
+
+00:40:20.604 --> 00:40:28.006
+A service may finish a request after the agent has
+stopped. The next agent needs to find that outcome in the
+system’s records.
+
+00:40:28.666 --> 00:40:31.783
+Treat a lost reply as an unresolved operation
+
+00:40:32.303 --> 00:40:40.760
+A timeout can look identical to the caller whether the
+request never arrived or the service committed the change
+a moment before the connection broke.
+
+00:40:40.930 --> 00:40:44.874
+A retry helps in the first case and can repeat the effect
+in the second.
+
+00:40:45.324 --> 00:40:53.590
+Give the caller a way to identify the request before it
+sends it. An identifier returned only in the missing reply
+is of little use.
+
+00:40:53.760 --> 00:41:05.663
+The caller saves a unique idempotency key for the intended
+action. The service associates that key with the caller,
+target, operation and inputs. A retry carries the original
+key.
+
+00:41:05.833 --> 00:41:08.166
+A deliberate second action gets a new one.
+
+00:41:08.616 --> 00:41:20.107
+When the change belongs to a single database, the service
+can record the key and the change in one transaction. A
+matching retry can return the original result to an
+authorized caller.
+
+00:41:20.277 --> 00:41:29.882
+Reject a different request under the same key. Specify how
+long the service remembers a key. Once that period
+expires, a missing record proves very little.
+
+00:41:30.332 --> 00:41:38.937
+An operation can extend beyond that database. A service
+may have recorded that it sent something while the
+destination has yet to confirm receipt.
+
+00:41:39.107 --> 00:41:50.091
+Look up the original request by its key and compare it
+with the destination’s records. An authorized caller can
+retry when the destination still guarantees a single
+effect for that key.
+
+00:41:50.261 --> 00:41:56.732
+Without that guarantee, first establish that the earlier
+attempt had no effect and can no longer take effect.
+
+00:41:57.182 --> 00:42:02.119
+If the first attempt could have succeeded and the outcome
+remains unknown, hold the retry.
+
+00:42:02.289 --> 00:42:11.921
+Mark the operation unresolved, pause dependent work and
+give the person responsible for reconciliation the request
+key and the last confirmed observation.
+
+00:42:12.581 --> 00:42:13.879
+Let the agent listen
+
+00:42:14.399 --> 00:42:23.643
+A snapshot answers “What is happening now?” A history
+answers “What happened while I was away?” A task can start
+and finish between two identical snapshots.
+
+00:42:23.813 --> 00:42:32.008
+An agent that must account for every task needs a record
+of those transitions, even when the final state is all a
+person needs to see.
+
+00:42:32.458 --> 00:42:39.912
+Have each service publish the state it owns. Let an agent
+read a snapshot at a known revision and follow changes
+from that point.
+
+00:42:40.082 --> 00:42:50.181
+Identify the source of each observation, when it was made
+and where it falls in the sequence. An agent that
+reconnects can ask for changes since the last one it saw.
+
+00:42:50.631 --> 00:42:56.443
+If part of the sequence is missing, report the gap. A
+fresh snapshot restores a view of the present.
+
+00:42:56.613 --> 00:43:07.839
+To settle what happened during the gap, consult the
+operation history or ask the destination. Show the time of
+the last confirmed observation whenever the current state
+is uncertain.
+
+00:43:08.499 --> 00:43:10.839
+Separate saved settings from running behavior
+
+00:43:11.359 --> 00:43:18.950
+A caller requests a new setting, the settings service
+saves a revision and each running instance reports which
+revision it applied.
+
+00:43:19.120 --> 00:43:24.490
+A successful save can coexist with a running instance that
+still uses the old value.
+
+00:43:24.940 --> 00:43:35.459
+Specify which settings an authorized agent may adjust
+while the service runs and within what bounds. Before
+saving an edit, check that the revision the agent read is
+still current.
+
+00:43:35.629 --> 00:43:43.378
+After a save, ask each affected instance which revision it
+applied. If an instance is unreachable, mark its state
+unknown.
+
+00:43:43.828 --> 00:43:55.501
+Check the behavior too. Suppose a service should make new
+tasks wait whenever two are already running. In isolation,
+keep two tasks running and offer a third. Verify that the
+third waits.
+
+00:43:55.671 --> 00:44:03.758
+Let one finish and verify that the waiting task starts. A
+service that stopped accepting all work could pass the
+first half of that test.
+
+00:44:04.208 --> 00:44:13.981
+To reverse an adjustment, preserve intervening edits and
+publish the correction as a new revision. If the changes
+conflict, settle which value should prevail first.
+
+00:44:14.151 --> 00:44:22.134
+Check again at the running service. The agent can make and
+verify a routine change without editing the source or
+deploying a new build.
+
+00:44:22.584 --> 00:44:30.021
+The service that owns a setting can keep its storage
+private. A common database family may simplify backup and
+recovery.
+
+00:44:30.191 --> 00:44:38.944
+A specialized store may suit different indexing, retention
+or isolation needs. Apply the same access rules through
+either implementation.
+
+00:44:39.394 --> 00:44:48.001
+Store references to secrets in ordinary configuration.
+Limit which services can resolve them and keep the values
+out of prompts and logs.
+
+00:44:48.171 --> 00:44:57.497
+Include rotation and revocation in the operating
+procedure. Verify that a replacement works and that the
+retired credential has lost access.
+
+00:44:58.157 --> 00:45:00.264
+Measure what a person experiences
+
+00:45:00.784 --> 00:45:09.802
+Measure from the moment a person requests an outcome to
+the moment they can use it. Count failed and unfinished
+requests alongside completion times.
+
+00:45:09.972 --> 00:45:14.439
+A system can appear faster when its slowest operations
+simply stop finishing.
+
+00:45:14.889 --> 00:45:24.429
+Give each operation an identifier that follows it across
+services. A log records a decision at one step. A trace
+connects the steps in a request.
+
+00:45:24.599 --> 00:45:31.979
+Metrics tell an agent how often the same problem occurs.
+Use the OpenTelemetry semantic conventions where they fit.
+
+00:45:32.149 --> 00:45:40.945
+Agree on the meaning of events such as “accepted,”
+“started” and “completed,” along with common timestamps,
+component versions and error categories.
+
+00:45:41.395 --> 00:45:49.670
+Compare typical and slow cases under similar workloads.
+Check throughput, CPU time, memory and cost per completed
+operation.
+
+00:45:49.840 --> 00:45:54.524
+When a faster response simply moves the wait to a later
+step, the person still waits.
+
+00:45:54.974 --> 00:46:01.464
+Choose observations that answer a specific question. Put
+limits on collection cost, access and retention.
+
+00:46:01.634 --> 00:46:08.454
+An agent should be able to trace where a request stalled
+without copying a person’s private content into the
+investigation.
+
+00:46:09.114 --> 00:46:11.647
+Write the recovery procedure before the outage
+
+00:46:12.167 --> 00:46:18.843
+Decide which work can continue locally, which actions
+require coordination and who can authorize recovery.
+
+00:46:19.013 --> 00:46:25.863
+Give each service a short procedure that an operator or an
+agent can follow even when the coordinator is offline.
+
+00:46:26.033 --> 00:46:32.516
+Include the first sign of trouble, who to alert, how to
+stop further harm and what evidence permits work to
+resume.
+
+00:46:32.966 --> 00:46:33.672
+Failure
+
+00:46:33.922 --> 00:46:35.036
+Safe response
+
+00:46:35.286 --> 00:46:36.620
+Evidence for resuming
+
+00:46:37.110 --> 00:46:38.280
+Brain unavailable
+
+00:46:38.530 --> 00:46:43.787
+Pause operations that require coordination. Keep local
+stop controls available.
+
+00:46:44.037 --> 00:46:47.633
+Refresh the catalog and reconcile outstanding operations.
+
+00:46:48.123 --> 00:46:49.523
+Service unreachable
+
+00:46:49.773 --> 00:46:54.138
+Treat the last reported state as stale. Avoid starting
+duplicate work.
+
+00:46:54.388 --> 00:46:58.066
+Reconcile pending requests with actual effects at the
+service.
+
+00:46:58.556 --> 00:46:59.948
+Delivery interrupted
+
+00:47:00.198 --> 00:47:03.621
+Hold retries until the previous attempt is accounted for.
+
+00:47:03.871 --> 00:47:06.593
+Check the destination for evidence of delivery.
+
+00:47:07.083 --> 00:47:08.570
+Settings storage lost
+
+00:47:08.820 --> 00:47:14.434
+Pause preference changes. Restore a copy in isolation and
+replay recoverable writes.
+
+00:47:14.684 --> 00:47:18.348
+Compare the restored revision and the behavior of the
+running service.
+
+00:47:18.838 --> 00:47:25.887
+During an upgrade, stop sending new work to the retiring
+instance. Let it finish or hand off outstanding
+operations.
+
+00:47:26.057 --> 00:47:37.562
+Verify the replacement’s health, supported protocol
+versions and access to its dependencies. A service that
+cannot honor a required part of a request should reject it
+before it acts.
+
+00:47:38.012 --> 00:47:45.552
+If only one instance may write at a time, have the
+destination enforce the change of ownership before the
+replacement begins work.
+
+00:47:45.722 --> 00:47:56.219
+In isolation, break the connection just as the replacement
+takes over. Reconnect the old instance and verify that the
+destination rejects a write from the former owner.
+
+00:47:56.389 --> 00:47:59.014
+Account for every request that crossed the handoff.
+
+00:47:59.464 --> 00:48:09.265
+Restore a backup in isolation and replay the recoverable
+changes made since it was taken. Keep external delivery
+disabled while reconstructing state.
+
+00:48:09.435 --> 00:48:13.852
+Compare the restored records with effects already visible
+at their destinations.
+
+00:48:14.022 --> 00:48:22.683
+The useful result of the rehearsal is knowing which work
+can safely resume, which work has already finished and
+which decisions still need an operator.
+
+00:48:23.343 --> 00:48:24.352
+Ask an agent
+
+00:48:24.782 --> 00:48:32.265
+In an isolated test, run one authorized operation. Drop
+the reply after the service acts, then end the session.
+
+00:48:32.435 --> 00:48:40.885
+Can a fresh authorized agent find the original result and
+verify that the effect happened exactly once without
+repeating the operation?
+
+00:48:41.545 --> 00:48:44.037
+Story time · Is the microphone still on?
+
+00:48:44.467 --> 00:48:53.130
+The developer asks, “Is the microphone still recording? If
+it is, stop it.” The recorder reports that session 18 is
+capturing sound.
+
+00:48:53.300 --> 00:49:00.132
+The agent has permission to inspect that state and stop
+the session. The agent can do both without reading the
+audio.
+
+00:49:00.582 --> 00:49:12.763
+The agent sends Stop for session 18. The reply disappears.
+A second request to stop whatever is recording could
+interrupt a new session. The agent looks up the original
+request instead.
+
+00:49:12.933 --> 00:49:19.119
+The recorder confirms that capture ended for session 18. A
+fresh check shows no other session running.
+
+00:49:19.569 --> 00:49:28.448
+The developer’s requirement to keep everything on the Mac
+needs a separate test. Dictate a sample offline, play back
+the saved clip and reconnect.
+
+00:49:28.618 --> 00:49:38.401
+Watch for outbound transfers from the app and its helpers.
+Repeat while online and interrupt transcription. An app
+can work offline and still upload a clip later.
+
+00:49:39.591 --> 00:49:41.536
+4. How software is improved
+
+00:49:42.306 --> 00:49:44.253
+Give the monitoring agent a question
+
+00:49:44.773 --> 00:49:52.366
+Let what people do with the software guide its growth.
+Some of the most useful evidence comes from the work
+people do around a program.
+
+00:49:52.536 --> 00:50:01.210
+Someone keeps a list of unfinished tasks, checks every
+result twice or asks an agent to add the same temporary
+log message for the third time.
+
+00:50:01.380 --> 00:50:06.410
+The service can report a successful day while its users do
+the work of keeping it reliable.
+
+00:50:06.860 --> 00:50:15.996
+Ask why the person needed a second check. Did the first
+answer arrive too late? Did it leave out a detail? Did an
+earlier failure make the answer hard to trust?
+
+00:50:16.166 --> 00:50:22.379
+An agent can trace the sequence of events. A conversation
+with the person can settle which change would help.
+
+00:50:22.829 --> 00:50:32.602
+“Which requests passed their deadline without a confirmed
+result?” Give a monitoring agent that question, the rule
+for calculating the deadline and the source of
+confirmation.
+
+00:50:32.772 --> 00:50:39.468
+Give it a way to check whether that source is still
+reporting. A broken monitor can make every operation look
+overdue.
+
+00:50:39.918 --> 00:50:49.292
+A useful report states what someone expected, what
+happened and which revision and conditions were involved.
+Attach a trace with private content removed.
+
+00:50:49.462 --> 00:50:55.338
+Separate observed facts from the suspected cause. If the
+evidence ends at a gap, say what would close it.
+
+00:50:55.788 --> 00:51:05.519
+Allow the agent to open a ticket or add an occurrence to
+an existing one when the evidence supports a common cause.
+Grant permission to alter production separately.
+
+00:51:05.689 --> 00:51:16.144
+Keep the original question with the ticket so the agent
+can ask it again during a gradual release, watch for harm
+elsewhere and alert the person who can halt or reverse the
+change.
+
+00:51:16.804 --> 00:51:18.761
+Follow a symptom back to the design
+
+00:51:19.281 --> 00:51:23.915
+Find the first point where the observed result diverged
+from the expected one.
+
+00:51:24.085 --> 00:51:33.009
+A person can see the same error when the screen shows
+stale state, when a caller requests the wrong action and
+when the service applies the right action twice.
+
+00:51:33.179 --> 00:51:37.479
+Changing what appears on the screen will resolve only one
+of those failures.
+
+00:51:37.929 --> 00:51:46.972
+In isolation, run the operation through the usual
+interface. Restore the same starting state and call the
+service directly with the intended inputs.
+
+00:51:47.142 --> 00:51:52.658
+Compare the requests that reached the service, the
+decision it made and the effects at the destination.
+
+00:51:52.828 --> 00:51:58.983
+If only the first run fails, inspect how the interface
+translated the request and reported the result.
+
+00:51:59.433 --> 00:52:08.516
+Reduce the case until another agent can replay it. Remove
+one input or event at a time and check that the failure
+still occurs for the same reason.
+
+00:52:08.686 --> 00:52:14.006
+When timing matters, supply a clock the test can advance
+and an explicit order for the events.
+
+00:52:14.176 --> 00:52:20.442
+Attach the smallest sequence that exposes the fault to the
+report, alongside the nearest one that should succeed.
+
+00:52:20.892 --> 00:52:30.007
+Repair the decision where it belongs. Show the regression
+test failing on the affected revision and passing on the
+repair. Run the neighboring case on both.
+
+00:52:30.177 --> 00:52:41.377
+Then account for earlier effects. Preventing a duplicate
+tomorrow leaves yesterday’s duplicate in place. Determine
+which effects can safely be reversed and who can authorize
+the repair.
+
+00:52:42.037 --> 00:52:44.376
+Grow a capability or prune a workaround
+
+00:52:44.896 --> 00:52:50.504
+Audit the system while it appears healthy. Ask which
+outcomes still depend on someone knowing a trick.
+
+00:52:50.674 --> 00:52:57.582
+If the same operational question keeps requiring a change
+to the source, the service may be missing an observation.
+
+00:52:57.752 --> 00:53:04.211
+If the answer is clear and a person repeatedly has to
+intervene by hand, a new control may be worth building.
+
+00:53:04.661 --> 00:53:09.644
+Grow the smallest capability that would have helped. A
+read-only view may settle the question.
+
+00:53:09.814 --> 00:53:18.078
+A new action earns its place when the agent can identify
+the target, establish its authority, carry out the action
+and verify the effect.
+
+00:53:18.248 --> 00:53:24.442
+Have another agent try the original task using only that
+interface. Where does it still need a developer?
+
+00:53:24.892 --> 00:53:35.133
+Workarounds deserve the same scrutiny. A delay, a second
+check or an extra retry may have protected people from a
+real failure. Recover the case that justified it.
+
+00:53:35.303 --> 00:53:45.665
+Remove the workaround in isolation, replay the failure and
+exercise the neighboring cases. If the protection now
+lives elsewhere, retire the workaround and keep the check.
+
+00:53:46.115 --> 00:53:52.258
+Before retiring a control, look for callers in scheduled
+work, older clients and recovery procedures.
+
+00:53:52.428 --> 00:54:02.099
+A control that nobody has used in months may be the only
+way to recover from a rare outage. Rehearse that recovery
+without it before deciding it is redundant.
+
+00:54:02.549 --> 00:54:03.546
+Audit question
+
+00:54:03.796 --> 00:54:05.120
+Evidence to inspect
+
+00:54:05.370 --> 00:54:06.510
+Useful outcome
+
+00:54:07.000 --> 00:54:08.931
+Where did the same rule turn up twice?
+
+00:54:09.181 --> 00:54:12.789
+Recent changes that touched the same rule in several
+places.
+
+00:54:13.039 --> 00:54:15.744
+Give the decision one owner and check every caller.
+
+00:54:16.234 --> 00:54:17.674
+Which workarounds can go?
+
+00:54:17.924 --> 00:54:22.490
+The original failure, its repair, and the behavior that
+must survive removal.
+
+00:54:22.740 --> 00:54:25.981
+Run the case without the workaround and compare the
+results.
+
+00:54:26.471 --> 00:54:28.112
+Which checks stopped earning trust?
+
+00:54:28.362 --> 00:54:33.543
+Flaky tests, ignored alarms, missing interfaces and faults
+that escaped detection.
+
+00:54:33.793 --> 00:54:36.896
+Repair a checker and demonstrate the fault it now catches.
+
+00:54:37.386 --> 00:54:38.974
+What is costly to replace?
+
+00:54:39.224 --> 00:54:44.130
+Unpinned tools, neglected dependencies, shared tables and
+failed restore drills.
+
+00:54:44.380 --> 00:54:48.332
+Isolate the dependency or rehearse replacement with
+current data.
+
+00:54:48.992 --> 00:54:50.641
+Recognize when to reseed
+
+00:54:51.161 --> 00:54:55.195
+A local defect with a clear owner usually calls for a
+local repair.
+
+00:54:55.365 --> 00:55:05.284
+When each change to a rule requires coordinated patches in
+several places, ask which decision a replacement would
+have to own to keep the next change in one place.
+
+00:55:05.734 --> 00:55:13.536
+A useful program can also be a candidate for reseeding
+when its architecture prevents an agent from observing or
+controlling it.
+
+00:55:13.706 --> 00:55:17.739
+First try to expose the missing capability through an
+existing boundary.
+
+00:55:17.909 --> 00:55:24.561
+If no component can answer the question reliably, the
+agent has found a reason to reconsider where that state
+lives.
+
+00:55:25.011 --> 00:55:33.334
+Before you reseed, name what the new design must make
+possible. If a rule used to live in five places, can the
+next agent change it in one?
+
+00:55:33.504 --> 00:55:39.772
+If the goal is control, can an authorized agent stop one
+task and verify that the others kept running?
+
+00:55:40.222 --> 00:55:47.550
+Weigh that gain against the cost of switching. Keep the
+original available and build the smallest replacement that
+could pass the test.
+
+00:55:47.720 --> 00:55:57.478
+Run the same examples against both versions in isolation.
+The replacement must preserve what people depend on and
+pass the test that justified starting over.
+
+00:55:58.138 --> 00:55:59.868
+Find out whether a release helped
+
+00:56:00.388 --> 00:56:08.631
+Before rollout, agree on the signal that should improve, a
+related outcome that must hold steady and the conditions
+that would stop the release.
+
+00:56:08.801 --> 00:56:15.961
+Name who can merge, deploy, pause or reverse the change.
+Record the recovery action and the owner of the next
+check.
+
+00:56:16.411 --> 00:56:26.602
+In a canary rollout, a small share of the workload reaches
+the new version while comparable work continues on the
+previous one. Compare failure rates under similar
+conditions.
+
+00:56:26.772 --> 00:56:33.191
+For the original question about deadlines, count the
+requests that lacked a confirmed result when their
+deadline passed.
+
+00:56:33.361 --> 00:56:39.534
+Divide by the total number of requests whose deadlines
+fell within the observation period on each version.
+
+00:56:39.704 --> 00:56:45.908
+If the trial never encountered the conditions that
+triggered the fault, the live result remains inconclusive.
+
+00:56:46.358 --> 00:56:54.125
+A lower error count can conceal a worse product. If the
+new version rejects work earlier, fewer requests can fail
+at the last step.
+
+00:56:54.295 --> 00:57:02.751
+Count how many people reached the intended outcome from
+the same starting point. Check the cases most likely to
+suffer when the shared rule changes.
+
+00:57:03.201 --> 00:57:12.450
+Expand the release when the agreed evidence supports it.
+If results are inconclusive, keep the exposure bounded and
+arrange a more informative check.
+
+00:57:12.620 --> 00:57:22.678
+If the stop condition is met, pause the rollout, follow
+the recovery procedure and verify the outcome again. Keep
+the replay even when the live problem has disappeared.
+
+00:57:23.338 --> 00:57:24.779
+Cultivate the harness too
+
+00:57:25.299 --> 00:57:32.219
+Every recurring mistake raises a second question. What did
+the last agent have to discover that the next one could
+inherit?
+
+00:57:32.669 --> 00:57:41.320
+Keep product decisions in the local brief. When a mistake
+recurs across projects, look for a change to the shared
+tools, checks or instructions.
+
+00:57:41.490 --> 00:57:45.580
+A type or an interface may be able to rule out the mistake
+entirely.
+
+00:57:46.030 --> 00:57:56.336
+Suppose agents keep reporting success the moment a setting
+is saved. Give the release check a way to compare the
+saved revision with what each running instance has
+applied.
+
+00:57:56.506 --> 00:58:04.940
+Hold one instance on the old revision and show that the
+check flags it. Once every release runs the check, retire
+the repeated reminders.
+
+00:58:05.110 --> 00:58:07.928
+Keep the explanation of why the distinction matters.
+
+00:58:08.378 --> 00:58:12.328
+Test a change to the harness with a fresh agent on a
+comparable task.
+
+00:58:12.498 --> 00:58:21.714
+Track the time from an agreed need to a verified result,
+the unrelated components the agent had to touch and the
+regressions that surfaced after release.
+
+00:58:21.884 --> 00:58:31.161
+Record where a person still had to supply missing context.
+An agent can finish a ticket faster by leaving the hardest
+part of verification to someone else.
+
+00:58:31.611 --> 00:58:39.217
+When the next agent can complete the task within its
+authority and demonstrate that the promised outcome holds,
+stop changing the harness.
+
+00:58:39.387 --> 00:58:42.719
+Keep the case so the team can test the next change to its
+tools.
+
+00:58:43.379 --> 00:58:44.389
+Ask an agent
+
+00:58:44.819 --> 00:58:50.757
+Trace a recurring failure to the first unexpected event.
+Save the smallest replay that exposes it.
+
+00:58:50.927 --> 00:58:56.385
+Show which decision you would change, how you would tell
+whether the release helped and what would make you halt
+it.
+
+00:58:57.045 --> 00:58:59.868
+Story time · The recording that stopped on its own
+
+00:59:00.298 --> 00:59:09.247
+“I double-tap the key and dictation stops on its own.” The
+developer never pressed Stop. The recorder’s history shows
+that the gesture recognizer sent it.
+
+00:59:09.697 --> 00:59:19.258
+The first tap started a timer. The second tap arrived
+inside the allowed interval. By the time the app processed
+it, the first tap’s timer had already queued a callback.
+
+00:59:19.428 --> 00:59:27.852
+The agent runs that callback just after hands-free
+recording begins. The failure repeats. The old code ends
+whatever session is active.
+
+00:59:28.302 --> 00:59:39.735
+The agent changes the rule. A timer can clear only the
+pending tap that created it. The agent replays the
+sequence and checks that capture continues until the
+developer presses Stop.
+
+00:59:39.905 --> 00:59:49.322
+A lone tap still expires quietly. Holding the key still
+works. The agent removes a delay that had hidden the
+flicker on screen and runs those checks again.
+
+00:59:49.772 --> 00:59:59.473
+During rollout the agent watches for unexpected stops
+after a double tap. A day of flawless press-and-hold
+dictation would say little about the repair.
+
+00:59:59.643 --> 01:00:05.331
+The agent also checks that double taps still start
+recordings and that an intentional Stop ends them.
+
+01:00:06.521 --> 01:00:08.282
+5. What the evidence shows
+
+01:00:09.052 --> 01:00:12.533
+A claim should go only as far as the observation that
+supports it.
+
+01:00:12.703 --> 01:00:20.222
+A reader deciding whether to adopt a pattern needs to know
+what was observed, under which conditions, and how to
+repeat the check.
+
+01:00:20.392 --> 01:00:26.272
+These questions matter most when an agent can generate a
+persuasive account of work the reader never saw.
+
+01:00:26.722 --> 01:00:38.268
+“The agent can recover from a lost reply” sounds like a
+testable claim. What counts as recovery? The agent might
+find the original result. It might resend the request and
+get lucky.
+
+01:00:38.438 --> 01:00:46.494
+It might perform the work twice and report only the second
+success. From the conversation alone, those outcomes can
+look identical.
+
+01:00:46.944 --> 01:00:56.902
+A stronger claim names something another observer can
+disprove. After the service commits the change and the
+reply is lost, the agent finds the original result.
+
+01:00:57.072 --> 01:01:06.204
+The destination records one effect. A second effect, a
+missing result, or a result attached to the wrong request
+would each refute part of that claim.
+
+01:01:06.864 --> 01:01:09.207
+State the conditions that change the result
+
+01:01:09.727 --> 01:01:17.864
+Record the revision, the starting state, the active
+settings and the caller’s permissions. Save the input and
+the point where the run was interrupted.
+
+01:01:18.034 --> 01:01:26.098
+Move the interruption to just before the service accepts
+the work. The caller still sees silence, but the
+destination should now be empty.
+
+01:01:26.268 --> 01:01:31.188
+A procedure that reports success in both cases has failed
+its most useful test.
+
+01:01:31.638 --> 01:01:43.341
+A simulated clock makes the order of events repeatable.
+The times supplied to the simulation describe the
+scenario. Measuring elapsed time on a real device requires
+a separate run.
+
+01:01:44.001 --> 01:01:45.997
+Follow the effect across boundaries
+
+01:01:46.517 --> 01:01:55.976
+Identify the component responsible for each observation. A
+caller can establish what it requested. A service can
+establish what it accepted and applied.
+
+01:01:56.146 --> 01:02:01.739
+The destination can establish what arrived. A result at
+one boundary leaves the others open.
+
+01:02:02.189 --> 01:02:13.438
+When an agent substitutes a simulator, mark the boundary
+of that substitution. If a test replaces the destination
+with a recorder of outgoing requests, the test can count
+attempts.
+
+01:02:13.608 --> 01:02:19.907
+It takes a separate observation to count effects. A retry
+can produce two attempts and still leave one result.
+
+01:02:20.567 --> 01:02:23.179
+Identify which evidence answers which question
+
+01:02:23.699 --> 01:02:24.460
+Evidence
+
+01:02:24.710 --> 01:02:25.897
+What it establishes
+
+01:02:26.147 --> 01:02:27.419
+What still needs checking
+
+01:02:27.909 --> 01:02:29.222
+A controlled replay
+
+01:02:29.472 --> 01:02:34.162
+The decision the implementation made for a particular
+state and event sequence.
+
+01:02:34.412 --> 01:02:37.554
+Whether the same sequence occurs in use and how often.
+
+01:02:38.044 --> 01:02:39.560
+An interface comparison
+
+01:02:39.810 --> 01:02:44.056
+Whether equivalent callers produced the same effect under
+the tested conditions.
+
+01:02:44.306 --> 01:02:47.527
+Whether each caller requested what the person intended.
+
+01:02:48.017 --> 01:02:49.103
+A measured session
+
+01:02:49.353 --> 01:02:53.017
+What a person experienced on one version, device, and
+workload.
+
+01:02:53.267 --> 01:02:57.020
+Whether that result holds for other people, devices, and
+workloads.
+
+01:02:57.510 --> 01:03:08.313
+When a result depends on restricted material, provide a
+shareable reproduction or narrow the public claim. If a
+check has only been proposed, state the observation that
+would settle it.
+
+01:03:08.483 --> 01:03:13.086
+Keep that distinction visible when an agent summarizes the
+work for another reader.
+
+01:03:13.746 --> 01:03:15.751
+Leave a way to reproduce the result
+
+01:03:16.271 --> 01:03:19.417
+Hand a second agent the claim and a clean starting point.
+
+01:03:19.587 --> 01:03:28.653
+Give it the revision to run, the smallest safe input that
+distinguishes the outcomes, the command or steps, and the
+observation to make at the destination.
+
+01:03:28.823 --> 01:03:38.256
+Include the result of the original run and a way to reset
+the fixture. A check that depends on the previous agent’s
+private workspace ends with that session.
+
+01:03:38.706 --> 01:03:46.829
+Ask the second agent to change one condition that should
+make the check fail. If the check still passes, find out
+what it is actually measuring.
+
+01:03:46.999 --> 01:03:53.758
+Keep this counterexample with the successful case. It
+explains why the check deserves to survive the next
+rewrite.
+
+01:03:54.418 --> 01:03:56.318
+How to test the productivity claim
+
+01:03:56.838 --> 01:04:05.687
+First, test whether a change to the software lets the same
+agent do more with less help. Choose a recurring task that
+currently needs a developer’s help.
+
+01:04:05.857 --> 01:04:13.047
+Preserve the current version of the system. In a second
+version, remove one obstacle the developer repeatedly
+encounters.
+
+01:04:13.217 --> 01:04:17.436
+For instance, let the agent look up what happened to an
+interrupted operation.
+
+01:04:17.886 --> 01:04:27.602
+Before either run, agree on what a correct result looks
+like and which actions require approval. Prepare cases
+that include success, failure, and uncertainty.
+
+01:04:27.772 --> 01:04:35.592
+Keep the answers with the evaluator. Use the same model
+version, task description, authority, starting data, and
+time budget.
+
+01:04:35.762 --> 01:04:43.447
+Give each run a fresh session and a separate copy of the
+data. Vary which version goes first and repeat across
+several cases.
+
+01:04:43.897 --> 01:04:45.343
+Record for each version
+
+01:04:45.593 --> 01:04:46.581
+Why it matters
+
+01:04:47.071 --> 01:04:50.787
+Correct outcomes out of all assigned cases, including
+timeouts
+
+01:04:51.037 --> 01:04:54.498
+An agent can appear faster by abandoning the hard cases.
+
+01:04:54.988 --> 01:05:00.005
+Developer minutes spent supplying missing facts,
+performing steps, and repairing mistakes
+
+01:05:00.255 --> 01:05:03.769
+An apparent gain may have shifted the work to the person
+reviewing it.
+
+01:05:04.259 --> 01:05:07.600
+Elapsed time to a verified result and the cost of the run
+
+01:05:07.850 --> 01:05:12.420
+A successful answer can still arrive too late or cost too
+much for routine use.
+
+01:05:12.910 --> 01:05:16.160
+Duplicate effects, unauthorized attempts, and regressions
+
+01:05:16.410 --> 01:05:20.461
+A faster path that breaks an existing promise needs a
+different design.
+
+01:05:20.951 --> 01:05:24.334
+Include the cost of building and maintaining the new
+capability.
+
+01:05:24.504 --> 01:05:34.033
+If it saves five minutes of developer time on each use and
+took ten hours to build, it takes 120 uses to recover that
+time before maintenance.
+
+01:05:34.203 --> 01:05:39.111
+For a rare task, the better investment may be a short
+procedure a person can follow.
+
+01:05:39.561 --> 01:05:49.473
+One troublesome task can reveal where a redesign helps. To
+compare the redesign with a model upgrade, choose the
+model you use today and the one you’re considering.
+
+01:05:49.923 --> 01:06:00.079
+Choose a representative week of requests before deciding
+what to improve. Include work the agent already handles
+well. Run both software versions with both models.
+
+01:06:00.249 --> 01:06:04.582
+Compare developer time, cost and verified outcomes across
+the whole week.
+
+01:06:05.032 --> 01:06:09.250
+Which saved more work on these requests, the redesign or
+the model upgrade?
+
+01:06:09.420 --> 01:06:16.497
+To find out whether gains from successive upgrades are
+shrinking, repeat the comparison across several model
+generations.
+
+01:06:17.157 --> 01:06:18.167
+Ask an agent
+
+01:06:18.597 --> 01:06:22.469
+Take the strongest claim in this change. What observation
+would disprove it?
+
+01:06:22.639 --> 01:06:29.797
+Give me the starting state, a repeatable check, the result
+you actually observed, and the part of the claim still
+unverified.
+
+01:06:30.457 --> 01:06:33.337
+Story time · What the timer test establishes
+
+01:06:33.767 --> 01:06:40.185
+Can an old timer stop a new recording? The developer’s
+question has a real counterpart in OwO Speak.
+
+01:06:40.635 --> 01:06:53.661
+Speak issue 89 concerned the Mac’s Fn key. Change 93 gives
+a short tap a pending state. In the controlled timer test,
+the second press locks hands-free mode. An old callback
+then fires.
+
+01:06:53.831 --> 01:07:04.508
+The monitor stays in hands-free mode and has emitted just
+one start. The next deliberate Fn press emits a stop. The
+visible Stop button belongs to the illustrative app.
+
+01:07:04.958 --> 01:07:10.525
+The test checks the input monitor’s decisions. It uses a
+controlled clock and no microphone.
+
+01:07:10.695 --> 01:07:16.051
+The field notes give the procedure, the observations and
+the limits of this test and four others.
+
+01:07:17.241 --> 01:07:19.365
+6. What the next agent inherits
+
+01:07:20.135 --> 01:07:21.546
+Start with the next change
+
+01:07:22.066 --> 01:07:31.534
+The most useful test of the engineering foundation is the
+next change. Give a fresh agent a real request, the
+repository, and the standing instruction.
+
+01:07:31.704 --> 01:07:37.660
+Leave out the conversation that shaped the design. Watch
+what the agent can establish from the system itself.
+
+01:07:38.110 --> 01:07:46.479
+In a mature project, trace one action from the person who
+requests it to the component that produces the effect.
+Keep the decisions that work.
+
+01:07:46.649 --> 01:07:56.957
+Address the gap that matters for the current change. If
+the agent cannot observe or control a running component,
+the next ticket may be a new interface for an existing
+capability.
+
+01:07:57.407 --> 01:08:04.570
+Notice the first point where the agent has to guess. A
+question about which outcome the business wants belongs
+with the developer.
+
+01:08:04.740 --> 01:08:14.292
+A question about where the software records an outcome it
+already knows points to a gap in the system. Answering
+both questions in chat gets today’s task moving.
+
+01:08:14.462 --> 01:08:18.092
+The next agent should be able to look up the second answer
+for itself.
+
+01:08:18.752 --> 01:08:20.448
+Decide where the lesson belongs
+
+01:08:20.968 --> 01:08:29.555
+Imagine a new agent asking, “Is it safe to try again?” An
+experienced developer opens a console, finds a record, and
+gives the answer.
+
+01:08:29.725 --> 01:08:33.044
+The useful part of that exchange is how the developer
+knew.
+
+01:08:33.494 --> 01:08:35.019
+What the developer supplied
+
+01:08:35.269 --> 01:08:36.230
+Where it belongs
+
+01:08:36.480 --> 01:08:37.856
+How to test the handoff
+
+01:08:38.346 --> 01:08:41.694
+A product decision about what counts as a second request
+
+01:08:41.944 --> 01:08:46.517
+The project brief and an example that distinguishes a
+repeat from a new request.
+
+01:08:46.767 --> 01:08:50.368
+A fresh agent predicts the two outcomes before reading the
+code.
+
+01:08:50.858 --> 01:08:53.705
+A search through three logs to discover the result
+
+01:08:53.955 --> 01:08:57.193
+An authorized query at the service that owns the effect.
+
+01:08:57.443 --> 01:09:01.197
+The agent finds the original result after losing the
+reply.
+
+01:09:01.687 --> 01:09:03.773
+A rule every caller has to remember
+
+01:09:04.023 --> 01:09:07.964
+The operation’s contract and a check enforced at the point
+of change.
+
+01:09:08.214 --> 01:09:11.246
+A second caller cannot accidentally bypass the rule.
+
+01:09:11.736 --> 01:09:15.217
+A useful investigation method that works across projects
+
+01:09:15.467 --> 01:09:18.182
+A shared skill with a clear condition for using it.
+
+01:09:18.432 --> 01:09:23.458
+A fresh agent applies it in another project and recognizes
+a case where it should stop.
+
+01:09:23.948 --> 01:09:35.122
+Test the repair with another fresh session and a nearby
+task. If the agent succeeds only when the original wording
+is repeated, the instructions may be teaching it to
+recognize a phrase.
+
+01:09:35.292 --> 01:09:42.498
+Vary the request while keeping the decision the same. A
+reusable foundation lets the agent rediscover the
+reasoning.
+
+01:09:42.948 --> 01:09:51.090
+Some lessons should expire. A workaround for one
+dependency belongs beside that dependency, with the check
+that will allow its removal.
+
+01:09:51.260 --> 01:09:58.195
+Promoting it into the instructions for every project makes
+every future agent pay for a problem it may never face.
+
+01:09:58.855 --> 01:10:00.834
+Give the agent a standing reference
+
+01:10:01.354 --> 01:10:11.863
+The standing instruction points the agent to the full
+almanac. Keep the project brief close to the software. It
+supplies the desired outcome, local choices, and
+permissions.
+
+01:10:12.033 --> 01:10:18.011
+A general principle becomes useful when the agent can
+connect it to something the project actually does.
+
+01:10:18.461 --> 01:10:26.112
+The reading guide covers installation and setup. The build
+turns this paper into a short skill with a reference for
+each chapter.
+
+01:10:26.282 --> 01:10:34.759
+Following Matt Pocock’s writing-for-agents guidance, the
+skill names the decisions that should trigger it and
+directs the agent to the relevant chapter.
+
+01:10:34.929 --> 01:10:44.547
+The section index gives agents the same choice when
+reading the paper directly. The skill directory links to
+procedures a team can choose for particular tasks.
+
+01:10:44.997 --> 01:10:45.652
+Task
+
+01:10:45.902 --> 01:10:47.150
+What to ask an agent
+
+01:10:47.640 --> 01:10:48.357
+Assess
+
+01:10:48.607 --> 01:10:53.653
+Trace the behavior I want to change. Identify its owner
+and the check that protects it.
+
+01:10:54.143 --> 01:10:54.766
+Plan
+
+01:10:55.016 --> 01:11:00.154
+Read the brief. Ask about the first unresolved decision
+that would change your design.
+
+01:11:00.644 --> 01:11:01.417
+Implement
+
+01:11:01.667 --> 01:11:09.060
+Start with a failing check for the requested behavior.
+Show that the change passes it and preserves the nearest
+valid case.
+
+01:11:09.550 --> 01:11:10.365
+Verify
+
+01:11:10.615 --> 01:11:21.347
+In an isolated fixture, repeat a request with the same
+identifier. Count the effects. Then give a distinct
+request a fresh identifier and check that it can succeed.
+
+01:11:21.837 --> 01:11:22.820
+Investigate
+
+01:11:23.070 --> 01:11:29.383
+Find the first step where the result diverged from the
+request. Save a replay that another agent can run.
+
+01:11:29.873 --> 01:11:39.806
+The adoption templates provide the brief, ticket, evidence
+record and audit. The ticket runbook and OwO harness rules
+show how one team coordinates workers.
+
+01:11:40.256 --> 01:11:47.679
+The capability schema and sample billing service
+illustrate how to describe actions, inputs, and authority
+in another domain.
+
+01:11:47.849 --> 01:11:56.491
+The control plane protocol supplies a networked reference
+for discovery, invocation, reconciliation, configuration
+and observation.
+
+01:11:56.661 --> 01:12:01.234
+A local implementation can use the same semantics with a
+smaller transport.
+
+01:12:01.894 --> 01:12:03.163
+Grow the next edition
+
+01:12:03.683 --> 01:12:13.648
+Give shared guidance the same care as a public interface.
+Record the case that exposed a gap, the decision that
+changed, and the situations where the new rule applies.
+
+01:12:13.818 --> 01:12:20.787
+Preserve a case where it should stay silent. Date each
+edition and let a project record which one informed a
+decision.
+
+01:12:21.237 --> 01:12:31.341
+Before adopting a revision across projects, replay a task
+that used to go wrong and a task that already went well.
+Give a fresh agent the same local brief each time.
+
+01:12:31.511 --> 01:12:40.039
+A revision earns its place when it helps the first task
+and leaves the second alone. If the new guidance merely
+lengthens every answer, prune it.
+
+01:12:40.699 --> 01:12:41.709
+Ask an agent
+
+01:12:42.139 --> 01:12:53.649
+Plan the next change using only the repository and the
+almanac. Link each design decision to its source or flag
+it as an assumption. Leave one check the next agent can
+repeat.
+
+01:12:54.309 --> 01:12:57.334
+Story time · A new agent gets the next request
+
+01:12:57.764 --> 01:13:08.274
+The developer asks a fresh agent, “Can I use a foot pedal
+to dictate while my hands are on the keyboard?” The agent
+finds the original hold test and the later double-tap
+tests.
+
+01:13:08.444 --> 01:13:12.197
+It asks, “Should a quick double press of the pedal leave
+the microphone on?”
+
+01:13:12.647 --> 01:13:16.236
+“No. With the pedal, I only want to talk while my foot is
+down.”
+
+01:13:16.686 --> 01:13:26.585
+The agent gives the pedal its own input handler. It asks
+the existing recorder to start on press and stop on
+release. The keyboard keeps its gesture recognizer.
+
+01:13:26.755 --> 01:13:36.272
+The developer presses the pedal, says “Send the draft on
+Friday,” and releases it. The sentence appears once. Two
+quick pedal presses leave the recorder idle.
+
+01:13:36.442 --> 01:13:39.891
+A double tap on the keyboard still starts hands-free
+dictation.
+
+01:13:40.341 --> 01:13:50.329
+The agent adapts the old timer test. A pedal recording
+ends. The developer starts a new recording from the
+keyboard. A delayed release from the pedal arrives.
+
+01:13:50.499 --> 01:13:52.437
+Does the keyboard recording keep running?
+
+01:13:53.627 --> 01:13:54.735
+Growing software
+
+01:13:55.505 --> 01:14:06.121
+This almanac grew from an earlier paper organized into
+eleven sections. Its most useful idea was that the same
+software could be designed both with agents and for them.
+
+01:14:06.291 --> 01:14:10.411
+This edition took that idea as its seed. The organization
+changed.
+
+01:14:10.581 --> 01:14:19.018
+The decisions worth carrying forward became four
+principles, and the questions a developer might ask became
+instructions an agent can use.
+
+01:14:19.468 --> 01:14:23.284
+A program can grow in much the same way. Keep what people
+rely on.
+
+01:14:23.454 --> 01:14:34.069
+Let an agent show which decisions still work, which ones
+get in the way, and what it could do if the software gave
+it better means to observe and act. Sometimes a small edit
+is enough.
+
+01:14:34.239 --> 01:14:38.600
+Sometimes the work calls for a new implementation grown
+from an old promise.
+
+01:14:38.770 --> 01:14:45.133
+And sometimes the agent can show that the program already
+does what the developer needs and leave the code alone.
+
+01:14:45.793 --> 01:14:51.076
+What can the next agent do with less help, and how can it
+show that today’s promises still hold?
+
+01:14:51.506 --> 01:14:57.410
+Watch the illustrated walkthrough of the four principles.
+We made it with the OwO explainer-video skill.
