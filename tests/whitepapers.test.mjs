@@ -47,7 +47,7 @@ function reader() {
     navigator: { clipboard },
     getSelection: () => ({ selectAllChildren: element => selected.push(element) }),
     innerWidth: 390, innerHeight: 800, scrollY: 0,
-    addEventListener() {}, setTimeout(callback) { context.reset = callback; },
+    addEventListener() {}, setTimeout(callback) { context.reset = callback; }, clearTimeout() { context.reset = undefined; },
   };
   vm.runInNewContext(read("reader.js"), context);
   return { button, paragraph, clipboard, copied, selected, context, player, link, message };
@@ -173,7 +173,7 @@ test("audio chapter links seek in place, preserve modified clicks and handle den
 });
 
 test("the unabridged audio preserves every visible word and links to each section", () => {
-  assert.deepEqual(fs.readdirSync(new URL("audio/", page)).sort(), ["almanac.m4a", "almanac.vtt"]);
+  assert.deepEqual(fs.readdirSync(new URL("audio/", page)).sort(), ["almanac.m4a", "almanac.vtt", "words.js"]);
   const index = JSON.parse(read("sections.json"));
   const spoken = read("WHITEPAPER.md").split("\n").filter(line => !line.startsWith("| ---"))
     .map(line => line.replace(/^[#>]+ */, "").replaceAll("*", "").replaceAll("|", " ").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"))
@@ -214,4 +214,119 @@ test("the section index points at each chapter and identifies the full manuscrip
     assert.ok(reader.startsWith("index.html#"), reader);
     assert.ok(html.includes('<h2 id="' + reader.split("#")[1] + '">'), reader);
   }
+});
+
+test("all printed words line up with the measured intervals inside their 724 captions", () => {
+  const html = read("reader.html").split("<main>")[1].split('id="listen"')[0];
+  const blocks = [...html.matchAll(/<(h[123]|p|th|td|strong(?= id="install-title"))\b[^>]*>([^]*?)<\/\1>/g)];
+  const words = blocks.flatMap(([, , text]) => text.replace(/<[^>]+>/g, "").trim().split(/\s+/));
+  assert.equal(words.length, 11877);
+  const script = read("audio/words.js");
+  const times = JSON.parse(script.match(/^const almanacTimes = (\[[\d,\s\[\]]+\]);\s*$/)?.[1]);
+  assert.equal(times.length, words.length);
+  const ms = stamp => {
+    const [h, m, s] = stamp.split(":").map(Number);
+    return (h * 3600 + m * 60) * 1000 + Math.round(s * 1000);
+  };
+  let i = 0;
+  for (const cue of read("audio/almanac.vtt").trim().split("\n\n").slice(1)) {
+    const [range, ...lines] = cue.split("\n");
+    const [start, end] = range.split(" --> ").map(ms);
+    let previous = start;
+    for (const token of lines.join(" ").split(/\s+/)) {
+      assert.equal(words[i], token, "word " + i);
+      const [from, to] = times[i++];
+      assert.ok(previous <= from && from < to && to <= end, token + " at " + range);
+      previous = to;
+    }
+  }
+  assert.equal(i, words.length);
+});
+
+test("the keyboard-accessible dock defaults to main text and keeps the native fallback", () => {
+  const html = read("reader.html");
+  assert.match(html, /<script src="\/whitepapers\/audio\/words\.js" defer><\/script>/);
+  const dock = html.split('id="audio-dock"')[1];
+  assert.ok(dock?.includes("hidden"));
+  for (const id of ["include-stories", "include-prompts"]) {
+    const input = dock.match(new RegExp('<input [^>]*id="' + id + '"[^>]*>'))?.[0];
+    assert.ok(input?.includes('type="checkbox"'));
+    assert.doesNotMatch(input, /\bchecked\b/);
+  }
+  for (const id of ["play-toggle", "pick-word", "follow", "speed", "audio-section", "seek"]) {
+    assert.match(dock, new RegExp('<(?:button|select|input) [^>]*id="' + id + '"'));
+  }
+  assert.equal(html.match(/<section class="ask">/g).length, 8);
+  assert.equal(html.match(/data-prompts/g).length, 1);
+  assert.match(html, /<table data-prompts>\s*<thead>\s*<tr>\s*<th>Task<\/th>\s*<th>What to ask an agent<\/th>/);
+});
+
+test("time lookup handles pauses, exact boundaries and the last spoken word", () => {
+  const { wordAt } = reader().context;
+  const times = [[270, 665], [665, 1300], [1305, 1410]];
+  for (const [ms, result] of [[0,0], [664,0], [665,1], [1301,1], [1305,2], [2667,2]]) {
+    assert.equal(wordAt(times, ms), result);
+  }
+});
+
+test("consecutive optional passages skip together or independently and allow direct seeks", () => {
+  const { includedTime } = reader().context;
+  const prompts = { checked: false }, stories = { checked: false };
+  const skips = [{ from: 90, to: 190, control: prompts }, { from: 180, to: 400, control: stories }];
+  assert.equal(includedTime(skips, 89), 89);
+  assert.equal(includedTime(skips, 90), 400);
+  assert.equal(includedTime(skips, 362), 400);
+  assert.equal(includedTime(skips, 401), 401);
+  stories.checked = true;
+  assert.equal(includedTime(skips, 120), 190);
+  assert.equal(includedTime(skips, 211), 211);
+  prompts.checked = true;
+  stories.checked = false;
+  assert.equal(includedTime(skips, 120), 120);
+  assert.equal(includedTime(skips, 182), 400);
+});
+
+test("rapid scrubbing settles on the last request after the previous seek completes", () => {
+  const { seekQueue } = reader().context;
+  const media = {
+    seeking: true, currentTime: 330.751,
+    addEventListener(name, handler) { this[name] = handler; },
+  };
+  const seek = seekQueue(media);
+  seek(123);
+  seek(279.586);
+  assert.equal(media.currentTime, 330.751);
+  media.seeking = false;
+  media.seeked();
+  assert.equal(media.currentTime, 279.586);
+  seek(0);
+  assert.equal(media.currentTime, 0);
+  media.currentTime = 18;
+  media.seeked();
+  assert.equal(media.currentTime, 18);
+});
+
+test("a stale native seek retries once and yields to a newer position", () => {
+  const { context } = reader();
+  const media = {
+    currentTime: 2, addEventListener(name, handler) { this[name + "Event"] = handler; },
+  };
+  const seek = context.seekQueue(media);
+  seek(32);
+  media.seekingEvent();
+  media.currentTime = 2;
+  media.seekedEvent();
+  context.reset();
+  assert.equal(media.currentTime, 32);
+  media.seekingEvent();
+  media.currentTime = 2;
+  media.seekedEvent();
+  assert.equal(context.reset, undefined);
+  seek(52);
+  media.seekingEvent();
+  media.seekedEvent();
+  assert.equal(typeof context.reset, "function");
+  seek(89);
+  media.seekingEvent();
+  assert.equal(context.reset, undefined);
 });
