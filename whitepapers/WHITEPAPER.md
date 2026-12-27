@@ -22,9 +22,11 @@ An agent can write every line of a program and still be unable to tell whether i
 
 Give the same agent a way to inspect the process, permission to intervene, and a way to check the result. A question that once required a release can now be answered while the evidence is still there. The model has stayed the same. The engineering has changed what it can accomplish.
 
-**As returns from better models diminish, we expect the next large gains in productivity to come from how fully we use the capabilities agents already have.** That is a prediction engineers can test. Hold the model constant. Change the conditions it works in. See whether it can carry a request further, with less help, while preserving what people depend on.
+**We expect each new generation of models to bring smaller gains. Our bet is that the next leap in productivity will come from how well we use the agents we already have.**
 
-Four design decisions shape those conditions.
+Give the same agent the same task before and after a change to the software. What can it now do with less help? How can it show that the result is right?
+
+Four design principles guide how we build, structure, operate and improve software.
 
 | Pillar | Design principle | One way to apply it |
 | --- | --- | --- |
@@ -75,7 +77,7 @@ The sole reason to reseed may be to let an authorized agent monitor and control 
 
 If the developer has only the old application, a recorded demonstration can supply the starting state, the actions, and the expected result. Repeat the demonstration with a case the old program handles badly. Decide explicitly whether that behavior belongs in the new one.
 
-When the team controls the interface, it can use *shimmed parity*. A small adapter keeps the familiar interface working and routes requests to either implementation. People can keep using the original while agents run the same examples against both versions in isolation. Specify which outcomes must match. Give each deliberate difference a check of its own. Retire the adapter when the new implementation has earned the work and the old route is no longer needed for recovery.
+Keep the original in use while agents run the same examples against both versions in isolation. Specify which outcomes must match. Give each deliberate difference a check of its own.
 
 > **Ask an agent**
 >
@@ -89,7 +91,7 @@ When the team controls the interface, it can use *shimmed parity*. A small adapt
 >
 > “I want everything to stay on my Mac. I want an agent to tell me when the app is recording and stop the recording on request.”
 >
-> Keeping dictation on the device was also one reason for building [OwO Speak](https://github.com/OwO-Workshop/owo-speak). The chapters that follow use an illustrative app. Chapter 5 identifies the parts a reader can check against the real software.
+> Keeping dictation on the device was also one reason for building [OwO Speak](https://github.com/OwO-Workshop/owo-speak). The chapters that follow use an illustrative app. Chapter 5 shows what a test of the real app can establish.
 
 ## 1. How software is built
 
@@ -120,7 +122,7 @@ Specify what an authorized agent will need once the software is running. If it m
 
 Keep unresolved questions beside the decisions they affect. Name the person who can settle each one. Other work can proceed when either answer would leave it unchanged.
 
-Try the handoff. Give a fresh agent the spec and ask it to describe a case the developer would reject. An unexpected answer is cheap to resolve here. After implementation, the same assumption may have become a test, an interface, and a promise to another team.
+Give a fresh agent the spec. Pick a case it doesn’t cover. Ask the developer and the agent separately what should happen. If their answers differ, settle the question before an assumption becomes code.
 
 ### Turn the spec into tickets
 
@@ -195,9 +197,7 @@ When a result is wrong, inspect the direction the agent received and the evidenc
 
 Preserve failures in the evidence, including failures of the test itself. If a checker cannot read a setting, report which operation failed and why the result is unknown. Log the request identifier and a safe error category at the boundary. Keep customer data and secrets out of the diagnostic record.
 
-Agree on the release decision before the rollout. Who can merge the change? Who can deploy it? Which observation would stop the rollout, and who can reverse it? A successful merge answers none of the questions about what people are experiencing.
-
-A quiet release can be particularly misleading. A change meant to prevent duplicate effects during retries might encounter no retries at all. Count the opportunities for the failure as well as the failures. If the trigger never occurred, report what passed in isolation and leave the live result open with an owner and a way to observe it.
+A quiet release tells us little about a fix for duplicate effects if no one retried a request. Count the retries as well as the duplicate effects. If the trigger never occurred, report what passed in isolation and leave the live result open.
 
 > **Ask an agent**
 >
@@ -214,6 +214,8 @@ A quiet release can be particularly misleading. A change meant to prevent duplic
 > **First ticket.** Start with a blank document. Replay a hold with repeated key events and the recorded sentence. Count the sessions in the recorder’s history and the copies in the document. Both counts should be one. Dictate the same sentence on a fresh hold. Both counts should now be two. An app that discards repeated text would have passed the first check.
 >
 > **Second ticket.** Once the recorder reports its active session, let an authorized agent check whether it is recording, stop it on request, and verify that capture ended.
+>
+> A fresh agent spots a case the spec leaves open. The developer starts a second dictation before the first transcript arrives. Which words should appear first?
 
 ## 2. How software is structured
 
@@ -254,7 +256,7 @@ Reproducing the decision leaves one question open. Was the state still current w
 
 Make the service that commits the change enforce the limit at that moment. It can reserve the place and update the count in one transaction, or accept a change only if the state is still at the revision the rule examined. If another request won the race, evaluate the rule again against the new state.
 
-In an isolated test, have two authorized callers compete for the last place. Hold the requests until both callers have read the same state, then let them proceed. Exactly one should succeed. Inspect the committed state and count the effects. Two callers can each receive a success message even when the final count looks right.
+In isolation, let two authorized callers compete for the last place. Start both requests together. If both can read the same state before either commits, test that sequence too. Check the replies and the final record. Exactly one caller should get a place, and both callers should know which outcome they received.
 
 ### Decide what the team should own
 
@@ -303,13 +305,13 @@ The reason to reseed can be entirely architectural. People may be happy with eve
 
 Give the agent two sets of checks. The first captures what must survive, including failures, ordering, limits, and side effects. The second captures each deliberate difference. A new ability to observe an operation needs a check of its own, even when every old feature still works.
 
-Keep the existing interface available through a small adapter that can route a request to either version. In isolation, give both versions equivalent starting data and replay the same sequence. Compare the outcomes after each step. If results are allowed to vary, agree on what counts as equivalent before looking at the differences.
+When the team controls the interface, it can use *shimmed parity*. A small adapter keeps the familiar interface working and routes requests to either version. In isolation, give both versions equivalent starting data and replay the same sequence. Compare the outcomes after each step. If results are allowed to vary, agree on what counts as equivalent before looking at the differences.
 
 During a live comparison, let only one version produce real effects. The other can report what it would have done against an isolated copy of the state. Before switching, account for any requests still in progress and decide which version will finish them. A retry must be able to find the outcome even if the original request went to the old version.
 
 Test the return trip in a disposable environment. Write a record, upgrade, read it, and write another. Roll back. Can the old version read and update both records without losing anything? Restoring the original backup would hide the loss of the second record.
 
-Keep the records compatible or maintain a tested way to replay new writes until the rollback window closes. If the old version cannot represent a new state, the first write of that state may be the point of no return. Before accepting it, identify who can authorize the switch and demonstrate how the team would repair the new version in place.
+Keep the records compatible or maintain a tested way to replay new writes until the rollback window closes. If the old version cannot represent a new state, the first write of that state may be the point of no return. Before accepting it, identify who can authorize the switch and demonstrate how the team would repair the new version in place. Retire the adapter when the old route is no longer needed for recovery.
 
 > **Ask an agent**
 >
@@ -433,7 +435,7 @@ Restore a backup in isolation and replay the recoverable changes made since it w
 
 > **Ask an agent**
 >
-> In an isolated session, choose an operation I’ve authorized. Record the target and starting state. Run it once and verify the effect at its destination. Show how you would check that same request if its reply never arrived.
+> In an isolated test, run one authorized operation. Drop the reply after the service acts, then end the session. Can a fresh authorized agent find the original result and verify that the effect happened exactly once without repeating the operation?
 
 > **Story time · Is the microphone still on?**
 >
@@ -490,13 +492,13 @@ A local defect with a clear owner usually calls for a local repair. When each ch
 
 A useful program can also be a candidate for reseeding when its architecture prevents an agent from observing or controlling it. First try to expose the missing capability through an existing boundary. If no component can answer the question reliably, the agent has found a reason to reconsider where that state lives.
 
-Keep the working version available. Seed the smallest viable replacement with the business requirement, the examples people rely on and the design decisions that held up. Run the same cases against both versions in isolation. Give the new capability a separate test and try a likely follow-up change on each design.
+Before you reseed, name what the new design must make possible. If a rule used to live in five places, can the next agent change it in one? If the goal is control, can an authorized agent stop one task and verify that the others kept running?
 
-Estimate how often that change will recur. Compare the likely cost of continued repair with the cost of moving data, keeping callers working, verifying the result and recovering from a failed switch. If the replacement still requires the same coordinated edits, keep the existing version and revisit the boundary.
+Weigh that gain against the cost of switching. Keep the original available and build the smallest replacement that could pass the test. Run the same examples against both versions in isolation. The replacement must preserve what people depend on and pass the test that justified starting over.
 
 ### Find out whether a release helped
 
-Before rollout, agree on the signal that should improve, a related outcome that must hold steady and the conditions that would stop the release. Name the person or service authorized to pause it, the recovery action and the owner of the next check.
+Before rollout, agree on the signal that should improve, a related outcome that must hold steady and the conditions that would stop the release. Name who can merge, deploy, pause or reverse the change. Record the recovery action and the owner of the next check.
 
 In a [canary rollout](https://sre.google/workbook/canarying-releases/), a small share of the workload reaches the new version while comparable work continues on the previous one. Compare failure rates under similar conditions. For the original question about deadlines, count the requests that lacked a confirmed result when their deadline passed. Divide by the total number of requests whose deadlines fell within the observation period on each version. If the trial never encountered the conditions that triggered the fault, the live result remains inconclusive.
 
@@ -568,7 +570,7 @@ Ask the second agent to change one condition that should make the check fail. If
 
 ### How to test the productivity claim
 
-The opening of this paper makes a prediction. A team can test one part of it with work it already understands. Choose a recurring task that currently needs a developer’s help. Preserve the current version of the system. In a second version, remove one obstacle the developer repeatedly encounters. For instance, let the agent look up what happened to an interrupted operation.
+First, test whether a change to the software lets the same agent do more with less help. Choose a recurring task that currently needs a developer’s help. Preserve the current version of the system. In a second version, remove one obstacle the developer repeatedly encounters. For instance, let the agent look up what happened to an interrupted operation.
 
 Before either run, agree on what a correct result looks like and which actions require approval. Prepare cases that include success, failure, and uncertainty. Keep the answers with the evaluator. Use the same model version, task description, authority, starting data, and time budget. Give each run a fresh session and a separate copy of the data. Vary which version goes first and repeat across several cases.
 
@@ -581,25 +583,23 @@ Before either run, agree on what a correct result looks like and which actions r
 
 Include the cost of building and maintaining the new capability. If it saves five minutes of developer time on each use and took ten hours to build, it takes 120 uses to recover that time before maintenance. For a rare task, the better investment may be a short procedure a person can follow.
 
-A comparison like this can show whether one engineering decision helped on the tasks tested. To compare that gain with a model upgrade, repeat both versions with the other model. If the advantage disappears, record that too. A result that holds across several model versions and several kinds of work gives a team a stronger basis for investing in its engineering practices.
+One troublesome task can reveal where a redesign helps. To compare the redesign with a model upgrade, choose the model you use today and the one you’re considering.
+
+Choose a representative week of requests before deciding what to improve. Include work the agent already handles well. Run both software versions with both models. Compare developer time, cost and verified outcomes across the whole week.
+
+Which saved more work on these requests, the redesign or the model upgrade? To find out whether gains from successive upgrades are shrinking, repeat the comparison across several model generations.
 
 > **Ask an agent**
 >
 > Take the strongest claim in this change. What observation would disprove it? Give me the starting state, a repeatable check, the result you actually observed, and the part of the claim still unverified.
 
-> **Story time · What the OwO tests establish**
+> **Story time · What the timer test establishes**
 >
-> The developer’s question has a real counterpart in [OwO Speak](https://github.com/OwO-Workshop/owo-speak). Why did dictation stop? Five tests from Speak and OwO Macros were run for this edition. All five passed. The [field notes](spec/field-notes.md) give the revisions, commands, observations, and limits of each check.
+> Can an old timer stop a new recording? The developer’s question has a real counterpart in [OwO Speak](https://github.com/OwO-Workshop/owo-speak).
 >
-> **The old timer.** [Speak issue 89](https://github.com/OwO-Workshop/owo-speak/issues/89) concerned the Mac’s Fn key. [Change 93](https://github.com/OwO-Workshop/owo-speak/commit/a1d580acb84ca70a5ed123b04bf18364d42a5076) gives a short tap a pending state. In the [controlled timer test](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakSkinAndHeadlessTests.swift#L1114-L1140), the second press locks hands-free mode. An old callback then fires. The monitor stays in hands-free mode and has emitted just one start. A deliberate Fn press ends the session. The visible Stop button in the earlier story belongs to the illustrative app.
+> [Speak issue 89](https://github.com/OwO-Workshop/owo-speak/issues/89) concerned the Mac’s Fn key. [Change 93](https://github.com/OwO-Workshop/owo-speak/commit/a1d580acb84ca70a5ed123b04bf18364d42a5076) gives a short tap a pending state. In the [controlled timer test](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakSkinAndHeadlessTests.swift#L1114-L1140), the second press locks hands-free mode. An old callback then fires. The monitor stays in hands-free mode and has emitted just one start. The next deliberate Fn press emits a stop. The visible Stop button belongs to the illustrative app.
 >
-> **The missing reply.** The [Speak routing test](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakStudioAndMenuBarTests.swift#L90-L132) tackles another question. Did an operation fail, or did the reply disappear? The interface requests a deletion. The first attempt is rejected. On the second attempt, the service deletes the record and the reply is lost. The interface reports failure both times. Only a check of the service’s own store reveals the difference.
->
-> **The local recording.** Speak asks Apple’s speech recognizer to [transcribe on the Mac](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Sources/OwoSpeakCore/AudioCaptureAndASR.swift#L2159-L2169). A [test of the request](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Tests/OwoSpeakCoreTests/SpeakGlossaryTests.swift#L187-L205) checks that setting. A [recovery test](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Tests/OwoSpeakCoreTests/StreamingASRChunkingTests.swift#L646-L708) forces a transcription failure and finds one audio file containing the expected number of samples, including those delivered after the failure. Speak also keeps [saved transcripts](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/README.md#L55-L66). Whether a person can replay every clip, or whether any data leaves the Mac, still requires separate checks.
->
-> **The key.** [OwO Macros issue 28](https://github.com/OwO-Workshop/owo-macros/issues/28) and [change 29](https://github.com/OwO-Workshop/owo-macros/commit/9c544668e8413a0374c007ee6870cacf9a2630b4) concern a different input device. The [test added with the change](https://github.com/OwO-Workshop/owo-macros/blob/9c544668e8413a0374c007ee6870cacf9a2630b4/Tests/OwoMacrosTests/StudioUIAndWootingPresetTests.swift#L254-L312) supplies repeated key events to a simulated keypad. With only a single tap assigned, each release produces one action. The active bindings matter. A double tap can mean start in the [Wooting UwU preset](https://github.com/OwO-Workshop/owo-macros/blob/86fef76a80dd3b97ea3fe83ccfecb5bf49859bda/Sources/OwoMacros/Core/MacroDispatcher.swift#L540-L566) and cancel for K1 in the [default virtual Pad bindings](https://github.com/OwO-Workshop/owo-macros/blob/86fef76a80dd3b97ea3fe83ccfecb5bf49859bda/Sources/OwoMacros/Core/MacroDispatcher.swift#L622-L635).
->
-> The [listening indicator](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/docs/feature-map.md#L1-L12), [OwO Control parity record](https://github.com/OwO-Workshop/owo-core/blob/a00b170556a2515e0f3fba0bbc92bab1fdefca73/spec/control-parity/README.md#L25-L29), and [Macros replay record](https://github.com/OwO-Workshop/owo-core/blob/a00b170556a2515e0f3fba0bbc92bab1fdefca73/spec/control-parity/README.md#L62) document other parts of the system. Measuring the trip from a physical key to text in a document would require observing those parts together, on the same device and configuration.
+> The test checks the input monitor’s decisions. It uses a controlled clock and no microphone. The [field notes](spec/field-notes.md) give the procedure, the observations and the limits of this test and four others.
 
 ## 6. What the next agent inherits
 
@@ -662,14 +662,14 @@ Before adopting a revision across projects, replay a task that used to go wrong 
 >
 > The agent gives the pedal its own input handler. It asks the existing recorder to start on press and stop on release. The keyboard keeps its gesture recognizer. The developer presses the pedal, says “Send the draft on Friday,” and releases it. The sentence appears once. Two quick pedal presses leave the recorder idle. A double tap on the keyboard still starts hands-free dictation.
 >
-> The developer supplied one decision about the pedal. The project supplied everything the agent needed to keep the keyboard working.
+> The agent adapts the old timer test. A pedal recording ends. The developer starts a new recording from the keyboard. A delayed release from the pedal arrives. Does the keyboard recording keep running?
 
 ## Growing software
 
 This almanac grew from an earlier paper organized into eleven sections. Its most useful idea was that the same software could be designed both *with* agents and *for* them. This edition took that idea as its seed. The organization changed. The decisions worth carrying forward became four principles, and the questions a developer might ask became instructions an agent can use.
 
-A program can grow in much the same way. Keep what people rely on. Let an agent show which decisions still work, which ones get in the way, and what it could do if the software gave it better means to observe and act. Sometimes the answer is a small edit. Sometimes it is a new implementation grown from an old promise.
+A program can grow in much the same way. Keep what people rely on. Let an agent show which decisions still work, which ones get in the way, and what it could do if the software gave it better means to observe and act. Sometimes a small edit is enough. Sometimes the work calls for a new implementation grown from an old promise. And sometimes the agent can show that the program already does what the developer needs and leave the code alone.
 
-**Can the next agent find the decision, change it safely, and show that the result helped?**
+**What can the next agent do with less help, and how can it show that today’s promises still hold?**
 
-The lasting measure of a system is how readily it can meet the next business need while keeping today’s promises.
+Watch [the illustrated walkthrough](https://owoworkshop.dev/whitepapers#explainer) of the four principles. We made it with the [OwO explainer-video skill](https://github.com/OwO-Workshop/owo-harness/blob/f7d800c33f9dd306fb19d857878cc7a27ed60215/skills/explainer-video/SKILL.md).

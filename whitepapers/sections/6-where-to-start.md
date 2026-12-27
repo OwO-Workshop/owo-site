@@ -59,5 +59,5 @@ Before adopting a revision across projects, replay a task that used to go wrong 
 >
 > The agent gives the pedal its own input handler. It asks the existing recorder to start on press and stop on release. The keyboard keeps its gesture recognizer. The developer presses the pedal, says “Send the draft on Friday,” and releases it. The sentence appears once. Two quick pedal presses leave the recorder idle. A double tap on the keyboard still starts hands-free dictation.
 >
-> The developer supplied one decision about the pedal. The project supplied everything the agent needed to keep the keyboard working.
+> The agent adapts the old timer test. A pedal recording ends. The developer starts a new recording from the keyboard. A delayed release from the pedal arrives. Does the keyboard recording keep running?
 

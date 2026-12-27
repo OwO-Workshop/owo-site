@@ -45,13 +45,13 @@ A local defect with a clear owner usually calls for a local repair. When each ch
 
 A useful program can also be a candidate for reseeding when its architecture prevents an agent from observing or controlling it. First try to expose the missing capability through an existing boundary. If no component can answer the question reliably, the agent has found a reason to reconsider where that state lives.
 
-Keep the working version available. Seed the smallest viable replacement with the business requirement, the examples people rely on and the design decisions that held up. Run the same cases against both versions in isolation. Give the new capability a separate test and try a likely follow-up change on each design.
+Before you reseed, name what the new design must make possible. If a rule used to live in five places, can the next agent change it in one? If the goal is control, can an authorized agent stop one task and verify that the others kept running?
 
-Estimate how often that change will recur. Compare the likely cost of continued repair with the cost of moving data, keeping callers working, verifying the result and recovering from a failed switch. If the replacement still requires the same coordinated edits, keep the existing version and revisit the boundary.
+Weigh that gain against the cost of switching. Keep the original available and build the smallest replacement that could pass the test. Run the same examples against both versions in isolation. The replacement must preserve what people depend on and pass the test that justified starting over.
 
 ### Find out whether a release helped
 
-Before rollout, agree on the signal that should improve, a related outcome that must hold steady and the conditions that would stop the release. Name the person or service authorized to pause it, the recovery action and the owner of the next check.
+Before rollout, agree on the signal that should improve, a related outcome that must hold steady and the conditions that would stop the release. Name who can merge, deploy, pause or reverse the change. Record the recovery action and the owner of the next check.
 
 In a [canary rollout](https://sre.google/workbook/canarying-releases/), a small share of the workload reaches the new version while comparable work continues on the previous one. Compare failure rates under similar conditions. For the original question about deadlines, count the requests that lacked a confirmed result when their deadline passed. Divide by the total number of requests whose deadlines fell within the observation period on each version. If the trial never encountered the conditions that triggered the fault, the live result remains inconclusive.
 

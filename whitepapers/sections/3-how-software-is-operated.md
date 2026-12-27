@@ -106,7 +106,7 @@ Restore a backup in isolation and replay the recoverable changes made since it w
 
 > **Ask an agent**
 >
-> In an isolated session, choose an operation I’ve authorized. Record the target and starting state. Run it once and verify the effect at its destination. Show how you would check that same request if its reply never arrived.
+> In an isolated test, run one authorized operation. Drop the reply after the service acts, then end the session. Can a fresh authorized agent find the original result and verify that the effect happened exactly once without repeating the operation?
 
 > **Story time · Is the microphone still on?**
 >

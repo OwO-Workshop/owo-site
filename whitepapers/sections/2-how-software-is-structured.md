@@ -37,7 +37,7 @@ Reproducing the decision leaves one question open. Was the state still current w
 
 Make the service that commits the change enforce the limit at that moment. It can reserve the place and update the count in one transaction, or accept a change only if the state is still at the revision the rule examined. If another request won the race, evaluate the rule again against the new state.
 
-In an isolated test, have two authorized callers compete for the last place. Hold the requests until both callers have read the same state, then let them proceed. Exactly one should succeed. Inspect the committed state and count the effects. Two callers can each receive a success message even when the final count looks right.
+In isolation, let two authorized callers compete for the last place. Start both requests together. If both can read the same state before either commits, test that sequence too. Check the replies and the final record. Exactly one caller should get a place, and both callers should know which outcome they received.
 
 ### Decide what the team should own
 
@@ -86,13 +86,13 @@ The reason to reseed can be entirely architectural. People may be happy with eve
 
 Give the agent two sets of checks. The first captures what must survive, including failures, ordering, limits, and side effects. The second captures each deliberate difference. A new ability to observe an operation needs a check of its own, even when every old feature still works.
 
-Keep the existing interface available through a small adapter that can route a request to either version. In isolation, give both versions equivalent starting data and replay the same sequence. Compare the outcomes after each step. If results are allowed to vary, agree on what counts as equivalent before looking at the differences.
+When the team controls the interface, it can use *shimmed parity*. A small adapter keeps the familiar interface working and routes requests to either version. In isolation, give both versions equivalent starting data and replay the same sequence. Compare the outcomes after each step. If results are allowed to vary, agree on what counts as equivalent before looking at the differences.
 
 During a live comparison, let only one version produce real effects. The other can report what it would have done against an isolated copy of the state. Before switching, account for any requests still in progress and decide which version will finish them. A retry must be able to find the outcome even if the original request went to the old version.
 
 Test the return trip in a disposable environment. Write a record, upgrade, read it, and write another. Roll back. Can the old version read and update both records without losing anything? Restoring the original backup would hide the loss of the second record.
 
-Keep the records compatible or maintain a tested way to replay new writes until the rollback window closes. If the old version cannot represent a new state, the first write of that state may be the point of no return. Before accepting it, identify who can authorize the switch and demonstrate how the team would repair the new version in place.
+Keep the records compatible or maintain a tested way to replay new writes until the rollback window closes. If the old version cannot represent a new state, the first write of that state may be the point of no return. Before accepting it, identify who can authorize the switch and demonstrate how the team would repair the new version in place. Retire the adapter when the old route is no longer needed for recovery.
 
 > **Ask an agent**
 >

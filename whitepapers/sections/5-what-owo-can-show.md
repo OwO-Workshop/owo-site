@@ -36,7 +36,7 @@ Ask the second agent to change one condition that should make the check fail. If
 
 ### How to test the productivity claim
 
-The opening of this paper makes a prediction. A team can test one part of it with work it already understands. Choose a recurring task that currently needs a developer’s help. Preserve the current version of the system. In a second version, remove one obstacle the developer repeatedly encounters. For instance, let the agent look up what happened to an interrupted operation.
+First, test whether a change to the software lets the same agent do more with less help. Choose a recurring task that currently needs a developer’s help. Preserve the current version of the system. In a second version, remove one obstacle the developer repeatedly encounters. For instance, let the agent look up what happened to an interrupted operation.
 
 Before either run, agree on what a correct result looks like and which actions require approval. Prepare cases that include success, failure, and uncertainty. Keep the answers with the evaluator. Use the same model version, task description, authority, starting data, and time budget. Give each run a fresh session and a separate copy of the data. Vary which version goes first and repeat across several cases.
 
@@ -49,23 +49,21 @@ Before either run, agree on what a correct result looks like and which actions r
 
 Include the cost of building and maintaining the new capability. If it saves five minutes of developer time on each use and took ten hours to build, it takes 120 uses to recover that time before maintenance. For a rare task, the better investment may be a short procedure a person can follow.
 
-A comparison like this can show whether one engineering decision helped on the tasks tested. To compare that gain with a model upgrade, repeat both versions with the other model. If the advantage disappears, record that too. A result that holds across several model versions and several kinds of work gives a team a stronger basis for investing in its engineering practices.
+One troublesome task can reveal where a redesign helps. To compare the redesign with a model upgrade, choose the model you use today and the one you’re considering.
+
+Choose a representative week of requests before deciding what to improve. Include work the agent already handles well. Run both software versions with both models. Compare developer time, cost and verified outcomes across the whole week.
+
+Which saved more work on these requests, the redesign or the model upgrade? To find out whether gains from successive upgrades are shrinking, repeat the comparison across several model generations.
 
 > **Ask an agent**
 >
 > Take the strongest claim in this change. What observation would disprove it? Give me the starting state, a repeatable check, the result you actually observed, and the part of the claim still unverified.
 
-> **Story time · What the OwO tests establish**
+> **Story time · What the timer test establishes**
 >
-> The developer’s question has a real counterpart in [OwO Speak](https://github.com/OwO-Workshop/owo-speak). Why did dictation stop? Five tests from Speak and OwO Macros were run for this edition. All five passed. The [field notes](../spec/field-notes.md) give the revisions, commands, observations, and limits of each check.
+> Can an old timer stop a new recording? The developer’s question has a real counterpart in [OwO Speak](https://github.com/OwO-Workshop/owo-speak).
 >
-> **The old timer.** [Speak issue 89](https://github.com/OwO-Workshop/owo-speak/issues/89) concerned the Mac’s Fn key. [Change 93](https://github.com/OwO-Workshop/owo-speak/commit/a1d580acb84ca70a5ed123b04bf18364d42a5076) gives a short tap a pending state. In the [controlled timer test](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakSkinAndHeadlessTests.swift#L1114-L1140), the second press locks hands-free mode. An old callback then fires. The monitor stays in hands-free mode and has emitted just one start. A deliberate Fn press ends the session. The visible Stop button in the earlier story belongs to the illustrative app.
+> [Speak issue 89](https://github.com/OwO-Workshop/owo-speak/issues/89) concerned the Mac’s Fn key. [Change 93](https://github.com/OwO-Workshop/owo-speak/commit/a1d580acb84ca70a5ed123b04bf18364d42a5076) gives a short tap a pending state. In the [controlled timer test](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakSkinAndHeadlessTests.swift#L1114-L1140), the second press locks hands-free mode. An old callback then fires. The monitor stays in hands-free mode and has emitted just one start. The next deliberate Fn press emits a stop. The visible Stop button belongs to the illustrative app.
 >
-> **The missing reply.** The [Speak routing test](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/Tests/SpeakSkinTests/SpeakStudioAndMenuBarTests.swift#L90-L132) tackles another question. Did an operation fail, or did the reply disappear? The interface requests a deletion. The first attempt is rejected. On the second attempt, the service deletes the record and the reply is lost. The interface reports failure both times. Only a check of the service’s own store reveals the difference.
->
-> **The local recording.** Speak asks Apple’s speech recognizer to [transcribe on the Mac](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Sources/OwoSpeakCore/AudioCaptureAndASR.swift#L2159-L2169). A [test of the request](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Tests/OwoSpeakCoreTests/SpeakGlossaryTests.swift#L187-L205) checks that setting. A [recovery test](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/Tests/OwoSpeakCoreTests/StreamingASRChunkingTests.swift#L646-L708) forces a transcription failure and finds one audio file containing the expected number of samples, including those delivered after the failure. Speak also keeps [saved transcripts](https://github.com/OwO-Workshop/owo-speak/blob/1344eb595a8a992c3998609ecd7e565e3dc54bf7/README.md#L55-L66). Whether a person can replay every clip, or whether any data leaves the Mac, still requires separate checks.
->
-> **The key.** [OwO Macros issue 28](https://github.com/OwO-Workshop/owo-macros/issues/28) and [change 29](https://github.com/OwO-Workshop/owo-macros/commit/9c544668e8413a0374c007ee6870cacf9a2630b4) concern a different input device. The [test added with the change](https://github.com/OwO-Workshop/owo-macros/blob/9c544668e8413a0374c007ee6870cacf9a2630b4/Tests/OwoMacrosTests/StudioUIAndWootingPresetTests.swift#L254-L312) supplies repeated key events to a simulated keypad. With only a single tap assigned, each release produces one action. The active bindings matter. A double tap can mean start in the [Wooting UwU preset](https://github.com/OwO-Workshop/owo-macros/blob/86fef76a80dd3b97ea3fe83ccfecb5bf49859bda/Sources/OwoMacros/Core/MacroDispatcher.swift#L540-L566) and cancel for K1 in the [default virtual Pad bindings](https://github.com/OwO-Workshop/owo-macros/blob/86fef76a80dd3b97ea3fe83ccfecb5bf49859bda/Sources/OwoMacros/Core/MacroDispatcher.swift#L622-L635).
->
-> The [listening indicator](https://github.com/OwO-Workshop/owo-speak/blob/a1d580acb84ca70a5ed123b04bf18364d42a5076/docs/feature-map.md#L1-L12), [OwO Control parity record](https://github.com/OwO-Workshop/owo-core/blob/a00b170556a2515e0f3fba0bbc92bab1fdefca73/spec/control-parity/README.md#L25-L29), and [Macros replay record](https://github.com/OwO-Workshop/owo-core/blob/a00b170556a2515e0f3fba0bbc92bab1fdefca73/spec/control-parity/README.md#L62) document other parts of the system. Measuring the trip from a physical key to text in a document would require observing those parts together, on the same device and configuration.
+> The test checks the input monitor’s decisions. It uses a controlled clock and no microphone. The [field notes](../spec/field-notes.md) give the procedure, the observations and the limits of this test and four others.
 

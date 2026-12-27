@@ -27,7 +27,7 @@ Specify what an authorized agent will need once the software is running. If it m
 
 Keep unresolved questions beside the decisions they affect. Name the person who can settle each one. Other work can proceed when either answer would leave it unchanged.
 
-Try the handoff. Give a fresh agent the spec and ask it to describe a case the developer would reject. An unexpected answer is cheap to resolve here. After implementation, the same assumption may have become a test, an interface, and a promise to another team.
+Give a fresh agent the spec. Pick a case it doesn’t cover. Ask the developer and the agent separately what should happen. If their answers differ, settle the question before an assumption becomes code.
 
 ### Turn the spec into tickets
 
@@ -102,9 +102,7 @@ When a result is wrong, inspect the direction the agent received and the evidenc
 
 Preserve failures in the evidence, including failures of the test itself. If a checker cannot read a setting, report which operation failed and why the result is unknown. Log the request identifier and a safe error category at the boundary. Keep customer data and secrets out of the diagnostic record.
 
-Agree on the release decision before the rollout. Who can merge the change? Who can deploy it? Which observation would stop the rollout, and who can reverse it? A successful merge answers none of the questions about what people are experiencing.
-
-A quiet release can be particularly misleading. A change meant to prevent duplicate effects during retries might encounter no retries at all. Count the opportunities for the failure as well as the failures. If the trigger never occurred, report what passed in isolation and leave the live result open with an owner and a way to observe it.
+A quiet release tells us little about a fix for duplicate effects if no one retried a request. Count the retries as well as the duplicate effects. If the trigger never occurred, report what passed in isolation and leave the live result open.
 
 > **Ask an agent**
 >
@@ -121,4 +119,6 @@ A quiet release can be particularly misleading. A change meant to prevent duplic
 > **First ticket.** Start with a blank document. Replay a hold with repeated key events and the recorded sentence. Count the sessions in the recorder’s history and the copies in the document. Both counts should be one. Dictate the same sentence on a fresh hold. Both counts should now be two. An app that discards repeated text would have passed the first check.
 >
 > **Second ticket.** Once the recorder reports its active session, let an authorized agent check whether it is recording, stop it on request, and verify that capture ended.
+>
+> A fresh agent spots a case the spec leaves open. The developer starts a second dictation before the first transcript arrives. Which words should appear first?
 

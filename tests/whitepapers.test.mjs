@@ -30,7 +30,7 @@ test("one visible installation prompt includes the public link without any termi
   }
 });
 
-test("copy sends the visible installation prompt once and selects it in place on denial", async () => {
+function reader(elements = {}, jumps = []) {
   const paragraph = { textContent: prompt };
   const button = { hidden: true, addEventListener(name, callback) { this[name] = callback; } };
   const copied = [];
@@ -39,8 +39,9 @@ test("copy sends the visible installation prompt once and selects it in place on
   const context = {
     document: {
       documentElement: { scrollHeight: 1000 },
-      getElementById: id => ({ "copy-prompt": button, "install-prompt": paragraph })[id],
-      querySelectorAll: () => [], querySelector: () => ({}),
+      getElementById: id => ({ "copy-prompt": button, "install-prompt": paragraph, ...elements })[id],
+      querySelectorAll: selector => selector === "#transcript a" ? jumps : [],
+      querySelector: () => ({}),
     },
     navigator: { clipboard },
     getSelection: () => ({ selectAllChildren: element => selected.push(element) }),
@@ -48,6 +49,11 @@ test("copy sends the visible installation prompt once and selects it in place on
     addEventListener() {}, setTimeout(callback) { context.reset = callback; },
   };
   vm.runInNewContext(read("reader.js"), context);
+  return { button, paragraph, clipboard, copied, selected, context };
+}
+
+test("copy sends the visible installation prompt once and selects it in place on denial", async () => {
+  const { button, paragraph, clipboard, copied, selected, context } = reader();
   assert.equal(button.hidden, false);
   await button.click();
   assert.deepEqual(copied, [prompt]);
@@ -83,21 +89,89 @@ test("the almanac resolves local links under the site CSP", () => {
   assert.doesNotMatch(read("reader.css"), /@import|url\(\s*['"]?(?:https?:)?\/\//i);
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
-  for (const [, link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+  for (const [, link] of html.matchAll(/(?:src|href|poster)="([^"]+)"/g)) {
     if (link === "/" || link === "/control-design" || link === "#" || link.startsWith("https://") || icon.includes('href="' + link + '"')) continue;
     if (link.startsWith("#")) assert.ok(ids.includes(link.slice(1)), link);
     else {
       assert.ok(link.startsWith("/whitepapers/"), link);
-      assert.ok(file(link.slice("/whitepapers/".length)).length > 0, link);
+      assert.ok(fs.statSync(new URL(link.slice("/whitepapers/".length), page)).size > 0, link);
     }
   }
+});
+
+test("the opening links to a captioned film after the closing question, with no autoplay", () => {
+  const html = read("reader.html");
+  const header = html.match(/<header>([^]*?)<\/header>/)?.[1];
+  assert.match(header, /href="#explainer"[^>]*>Watch the explainer<\/a>/);
+  const question = html.indexOf("What can the next agent do with less help, and how can it show that today’s promises still hold?");
+  const start = html.indexOf('id="explainer"');
+  assert.ok(question > 0 && start > question);
+  const film = html.slice(start, html.indexOf("<footer>"));
+  const video = film.match(/<video\b[^>]*>/)?.[0];
+  assert.ok(video);
+  for (const attr of ["controls", "playsinline", 'preload="none"', 'poster="/whitepapers/video/poster.jpg"']) {
+    assert.ok(video.includes(attr), attr);
+  }
+  assert.doesNotMatch(video, /\bautoplay\b/);
+  const track = film.match(/<track\b[^>]*>/)?.[0];
+  assert.match(track, /kind="captions"/);
+  assert.match(track, /srclang="en"/);
+  assert.doesNotMatch(track, /\bdefault\b/);
+  assert.ok(film.includes('src="/whitepapers/video/almanac_walkthrough.mp4"'));
+  assert.ok(track.includes('src="/whitepapers/video/almanac_walkthrough.vtt"'));
+  for (const name of ["almanac_walkthrough.mp4", "almanac_walkthrough.vtt", "transcript.md"]) {
+    assert.ok(film.includes('href="/whitepapers/video/' + name + '" download'), name);
+  }
+  assert.ok(film.includes('>OwO explainer-video skill</a>'));
+  assert.ok(!film.includes('href="https://owoworkshop.dev/whitepapers#explainer"'));
+});
+
+test("transcript links seek on request, keep browser shortcuts and recover from playback denial", async () => {
+  const starts = [];
+  const player = { focus() {}, scrollIntoView() {}, async play() { starts.push(this.currentTime); } };
+  const message = {};
+  const jump = { hash: "#t=65", addEventListener(name, handler) { this[name] = handler; } };
+  reader({ "explainer-player": player, "playback-message": message }, [jump]);
+  await jump.click({ button: 0, ctrlKey: true, preventDefault: assert.fail });
+  assert.deepEqual(starts, []);
+  const click = { button: 0, preventDefault() { this.prevented = true; } };
+  await jump.click(click);
+  assert.ok(click.prevented);
+  assert.deepEqual(starts, [65]);
+  player.play = async () => { throw new Error("denied"); };
+  await jump.click(click);
+  assert.match(message.textContent, /download the MP4/);
+});
+
+test("the film ships only its playable files and the transcript matches all eight scenes", () => {
+  assert.deepEqual(fs.readdirSync(new URL("video/", page)).sort(),
+    ["almanac_walkthrough.mp4", "almanac_walkthrough.vtt", "poster.jpg", "transcript.md"]);
+  assert.equal(file("video/almanac_walkthrough.mp4").subarray(4, 8).toString(), "ftyp");
+  assert.equal(file("video/poster.jpg").readUInt16BE(), 0xffd8);
+  const transcript = read("reader.html").match(/<details id="transcript">([^]*?)<\/details>/)?.[1];
+  assert.ok(transcript);
+  const [, ...scenes] = read("video/transcript.md").trim().split(/^## /m);
+  assert.equal(scenes.length, 8);
+  const spoken = scenes.flatMap(scene => {
+    const [heading, ...paragraphs] = scene.trim().split("\n\n");
+    const [stamp, title] = heading.split(" · ");
+    const [minutes, seconds] = stamp.split(":").map(Number);
+    const link = 'href="/whitepapers/video/almanac_walkthrough.mp4#t=' + (minutes * 60 + seconds) + '"';
+    assert.ok(transcript.includes(link), stamp);
+    assert.ok(transcript.includes(">" + stamp + "</a> " + title), title);
+    for (const text of paragraphs) assert.ok(transcript.includes("<p>" + text + "</p>"), text);
+    return paragraphs;
+  });
+  const [header, ...cues] = read("video/almanac_walkthrough.vtt").trim().split("\n\n");
+  assert.equal(header, "WEBVTT");
+  assert.deepEqual(cues.map(cue => cue.split("\n").slice(1).join(" ")), spoken);
 });
 
 test("the reader links to the original PDF and plugin ZIP before the first chapter", () => {
   const opening = read("reader.html").split("<h2")[0];
   for (const [name, sha256] of [
-    ["A-Programmers-Almanac.pdf", "4c32ee312ca7197e2a6e07d47fa476d42c6d08d9994066c5cc19fcc36cf0b49d"],
-    ["programmers-almanac-v3.zip", "8e294d16755de7aa95ea0f8ccce92408cc07327dbb123339d0aaa3c1a583403c"],
+    ["A-Programmers-Almanac.pdf", "74590a6491b430954e30fe5db25659fa9a42e942729e08a7c1455cb68835044a"],
+    ["programmers-almanac-v3.zip", "72237f66114cc3b185b585ef034492ebfbb9c7f9841b7b88550e5da4746905b3"],
   ]) {
     assert.ok(opening.includes('href="/whitepapers/' + name + '" download'), name);
     assert.equal(digest(name), sha256, name);

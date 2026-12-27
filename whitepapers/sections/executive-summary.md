@@ -12,9 +12,11 @@ An agent can write every line of a program and still be unable to tell whether i
 
 Give the same agent a way to inspect the process, permission to intervene, and a way to check the result. A question that once required a release can now be answered while the evidence is still there. The model has stayed the same. The engineering has changed what it can accomplish.
 
-**As returns from better models diminish, we expect the next large gains in productivity to come from how fully we use the capabilities agents already have.** That is a prediction engineers can test. Hold the model constant. Change the conditions it works in. See whether it can carry a request further, with less help, while preserving what people depend on.
+**We expect each new generation of models to bring smaller gains. Our bet is that the next leap in productivity will come from how well we use the agents we already have.**
 
-Four design decisions shape those conditions.
+Give the same agent the same task before and after a change to the software. What can it now do with less help? How can it show that the result is right?
+
+Four design principles guide how we build, structure, operate and improve software.
 
 | Pillar | Design principle | One way to apply it |
 | --- | --- | --- |
@@ -65,7 +67,7 @@ The sole reason to reseed may be to let an authorized agent monitor and control 
 
 If the developer has only the old application, a recorded demonstration can supply the starting state, the actions, and the expected result. Repeat the demonstration with a case the old program handles badly. Decide explicitly whether that behavior belongs in the new one.
 
-When the team controls the interface, it can use *shimmed parity*. A small adapter keeps the familiar interface working and routes requests to either implementation. People can keep using the original while agents run the same examples against both versions in isolation. Specify which outcomes must match. Give each deliberate difference a check of its own. Retire the adapter when the new implementation has earned the work and the old route is no longer needed for recovery.
+Keep the original in use while agents run the same examples against both versions in isolation. Specify which outcomes must match. Give each deliberate difference a check of its own.
 
 > **Ask an agent**
 >
@@ -79,5 +81,5 @@ When the team controls the interface, it can use *shimmed parity*. A small adapt
 >
 > “I want everything to stay on my Mac. I want an agent to tell me when the app is recording and stop the recording on request.”
 >
-> Keeping dictation on the device was also one reason for building [OwO Speak](https://github.com/OwO-Workshop/owo-speak). The chapters that follow use an illustrative app. Chapter 5 identifies the parts a reader can check against the real software.
+> Keeping dictation on the device was also one reason for building [OwO Speak](https://github.com/OwO-Workshop/owo-speak). The chapters that follow use an illustrative app. Chapter 5 shows what a test of the real app can establish.
 

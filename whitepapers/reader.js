@@ -1,7 +1,7 @@
 const links = [...document.querySelectorAll("nav a")];
 const headings = links.map(link => document.getElementById(link.hash.slice(1)));
 const progress = document.querySelector("progress");
-const menu = document.querySelector("details");
+const menu = document.querySelector("aside details");
 if (innerWidth <= 800) menu.open = false;
 
 function syncReadingPosition() {
@@ -43,3 +43,21 @@ button.addEventListener("click", async () => {
   }
   setTimeout(() => { button.textContent = "Copy prompt"; }, 2500);
 });
+
+for (const jump of document.querySelectorAll("#transcript a")) {
+  jump.addEventListener("click", async event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    const player = document.getElementById("explainer-player");
+    const message = document.getElementById("playback-message");
+    message.textContent = "";
+    player.scrollIntoView({ block: "center" });
+    player.focus({ preventScroll: true });
+    try {
+      player.currentTime = Number(jump.hash.slice("#t=".length));
+      await player.play();
+    } catch {
+      message.textContent = "Choose Play in the video controls or download the MP4.";
+    }
+  });
+}
