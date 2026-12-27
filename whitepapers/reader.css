@@ -14,8 +14,6 @@ small,summary,#print-index>strong{font:720 12px/1.5 var(--sans);text-transform:u
 .downloads a:first-child,.downloads a:hover{color:white;background:var(--ink)}
 .downloads a:first-child:hover{background:#145e4c}
 .downloads span{font-size:18px;line-height:1}
-.install blockquote p:first-child{padding-right:145px}
-#manual-copy{width:100%;font:15px/1.5 var(--sans);padding:10px;color:var(--ink);background:var(--paper);border:1px solid var(--rule)}
 summary{cursor:pointer;margin:30px 0 12px}
 nav a{display:block;padding:8px 9px;text-decoration:none;border-left:2px solid transparent;color:#3d5451}
 nav a:hover,nav a.on{background:#e5eee1;border-color:#157363;color:#07524a}
@@ -53,17 +51,17 @@ figure .brain{background:#174c48;color:white}
 figure .services{background:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0}
 figcaption{font:italic 1em/1.4 Georgia,serif;margin:12px auto;max-width:470px}
 main section{position:relative;margin:25px 0}
-blockquote{font:18px/1.54 Georgia,serif;margin:0;padding:19px clamp(16px,3vw,25px);border-radius:0 5px 5px 0}
-blockquote p{margin:0}
+blockquote,.install{font:18px/1.54 Georgia,serif;padding:19px clamp(16px,3vw,25px);border-radius:0 5px 5px 0}
+blockquote,blockquote p{margin:0}
 blockquote p+p{margin-top:12px}
-blockquote p:first-child{font:730 12px/1.5 var(--sans);letter-spacing:.095em;text-transform:uppercase}
+blockquote p:first-child,#install-title{font:730 12px/1.5 var(--sans);letter-spacing:.095em;text-transform:uppercase}
 .story blockquote{background:#e7f1f7;border-left:3px solid #487794;color:#1c3949}
 .story blockquote p:first-child,.story a{color:#23506b}
-.ask blockquote,.install blockquote{background:#e9eddd;color:var(--ink);border-left:3px solid #658557;font:16px/1.53 var(--sans)}
-.ask blockquote p:first-child,.install blockquote p:first-child{color:#305b42}
-.install blockquote p:nth-child(2){font:18px/1.5 Georgia,serif}
-.install blockquote p:last-child{font-size:14px;border-top:1px solid #c1cdb4;padding-top:11px}
-.install code{font-size:13px}
+.ask blockquote,.install{background:#e9eddd;color:var(--ink);border-left:3px solid #658557}
+.ask blockquote{font:16px/1.53 var(--sans)}
+.ask blockquote p:first-child,#install-title{color:#305b42}
+#install-title{display:block;padding-right:125px}
+#install-prompt{margin:12px 0 0;user-select:all}
 #copy-prompt{font:600 12px/1.2 var(--sans);background:var(--ink);color:white;padding:8px 11px;border:0;border-radius:4px;position:absolute;top:13px;right:18px;cursor:pointer}
 #copy-prompt:hover{background:#145e4c}
 #print-index{display:none}
@@ -95,17 +93,13 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font:1
  h2{margin-top:36px;padding-top:22px}
  figure{font-size:14px}
  figure div{padding:10px}
- blockquote,.install blockquote p:nth-child(2){font-size:17px}
+ blockquote,.install{font-size:17px}
  .downloads{gap:8px;margin-top:18px;font-size:14px}
  .downloads a{flex:auto;gap:6px;padding:11px 8px}
- .install blockquote p:first-child{padding-right:0}
- .install{background:#e9eddd;border-radius:0 5px 5px 0;border-left:3px solid #658557}
- .install blockquote{border:0;padding-bottom:13px}
- .install code{font-size:12px}
- #copy-prompt{position:static;margin:0 16px 16px;padding:11px 12px}
+ #install-title{padding-right:0}
+ #copy-prompt{position:static;margin-top:14px;padding:11px 12px}
 }
 td a{overflow-wrap:normal}
-.install code{display:inline-block;background:#f5f7ed;padding:0 .25em;border-radius:.15em;max-width:100%}
 @page{
  size:letter;margin:.86in .94in .9in;
  @top-left{content:"A PROGRAMMER’S ALMANAC";font:680 8pt system-ui;letter-spacing:1.1pt;color:#295b49}
@@ -121,8 +115,8 @@ td a{overflow-wrap:normal}
 }
 @media print{
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
- aside,progress,#copy-prompt,#manual-copy,.downloads,footer{display:none}
- .install blockquote p:first-child{padding-right:0}
+ aside,progress,#copy-prompt,.downloads,footer{display:none}
+ #install-title{padding-right:0}
  body{display:block;background:white;font-size:11.18pt;line-height:1.41}
  main{padding:0;max-width:none}
  header small{font-size:9pt;letter-spacing:1pt}
@@ -145,12 +139,8 @@ td a{overflow-wrap:normal}
  blockquote{font-size:10.6pt;line-height:1.38;padding:11pt 15pt}
  blockquote p+p{margin-top:.65em}
  blockquote p:first-child{font-size:8.6pt}
- .ask blockquote,.install blockquote{font-size:10pt;line-height:1.42}
- .install{margin:24pt 0}
- .install blockquote{padding:14pt 17pt}
- .install blockquote p:nth-child(2){font-size:12pt}
- .install blockquote p:last-child{font-size:10pt}
- .install code{font-size:8.8pt}
+ .ask blockquote{font-size:10pt;line-height:1.42}
+ .install{margin:24pt 0;padding:14pt 17pt;font-size:12pt}
  #print-index{display:block;border-top:3px double var(--ink);padding-top:12pt}
  #print-index div{column-count:2;margin-top:8pt;column-gap:17pt}
  #print-index a{display:block;padding:5pt 0;border-bottom:1px solid var(--rule);text-decoration:none;color:var(--ink);break-inside:avoid;font:11.5pt/1.38 Georgia,serif}

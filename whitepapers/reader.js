@@ -31,24 +31,15 @@ addEventListener("beforeprint", () => {
 });
 
 const button = document.getElementById("copy-prompt");
+const prompt = document.getElementById("install-prompt");
 button.hidden = false;
 button.addEventListener("click", async () => {
-  const prompt = document.querySelector(".install blockquote p:nth-child(2)");
-  const paper = prompt.querySelector("a");
-  const canonical = document.querySelector('link[rel="canonical"]');
-  const target = new URL(paper.getAttribute("href"), canonical.href);
-  const text = prompt.textContent.replace(paper.textContent, paper.textContent + " at " + target.href);
-  const manual = document.getElementById("manual-copy");
   try {
-    await navigator.clipboard.writeText(text);
-    manual.hidden = true;
+    await navigator.clipboard.writeText(prompt.textContent);
     button.textContent = "Copied";
   } catch {
-    manual.value = text;
-    manual.hidden = false;
-    manual.focus();
-    manual.select();
+    getSelection().selectAllChildren(prompt);
     button.textContent = "Text selected";
   }
-  setTimeout(() => { button.textContent = "Copy instruction"; }, 2500);
+  setTimeout(() => { button.textContent = "Copy prompt"; }, 2500);
 });

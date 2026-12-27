@@ -1,27 +1,22 @@
 # Using A Programmer’s Almanac
 
-Start with the [opening argument](index.html#executive-summary) or give your agent one of the two instructions below. For a single request, include the instruction with your prompt. For future work, save it once in the guidance your agent reads across projects. Keep goals, local decisions and permissions in the [project brief](spec/adoption-templates.md).
+Start with the [opening argument](index.html#executive-summary) or give your agent one of the requests below. Keep project goals, decisions and permissions in the [project brief](spec/adoption-templates.md).
 
-## Use the plugin
+## Ask your agent to install the plugin
 
-Keep the extracted edition or checkout in a stable location. In the folder containing `almanac-plugin` and `growing-software-v3`, run the command for your host. You need Python 3.9 or later and the host’s command-line tool with plugin support.
+> Install A Programmer’s Almanac from https://owoworkshop.dev/whitepapers and use it for all future software work. Show me that the plugin is enabled and where you saved that instruction.
 
-| Host | Install or update | Invoke in a new session |
-| --- | --- | --- |
-| Codex | `python3 almanac-plugin/install.py codex` | `$programmers-almanac:almanac` |
-| Claude Code | `python3 almanac-plugin/install.py claude` | `/programmers-almanac:almanac` |
+The plugin gives Codex and Claude Code local copies of the chapters. The agent keeps the source folder in a stable location for updates. The installer enables the plugin. The agent saves your preference separately, preserving your other instructions.
 
-Add `--dry-run` to check the package and see the target first. Installation registers the local `owo-whitepapers` marketplace and enables the skill for your user account. Your existing instructions stay intact. To make the skill a standing practice, save this sentence.
-
-> For software work, use the `programmers-almanac:almanac` skill. Read only the chapter for the current decision and name the check that would show the change helped.
-
-The plugin includes its own chapter files. The [skill directory](spec/skills.md) lists additional procedures you can choose separately.
+The [skill directory](spec/skills.md) lists optional procedures for particular tasks.
 
 ## Use the paper directly
 
-Give the agent access to [WHITEPAPER.md](WHITEPAPER.md). Replace `[ALMANAC_LOCATION]` with a stable URL or an absolute file path the agent can read. Save this sentence or use the [longer instruction with a chapter map](spec/global-context.md).
+For one task, include this request with your question.
 
-> For all future software design, implementation, review, and operation, consult the relevant chapter of A Programmer’s Almanac at [ALMANAC_LOCATION]. Name the check that would show the change helped.
+> Consult the relevant chapter of A Programmer’s Almanac at https://owoworkshop.dev/whitepapers/WHITEPAPER.md and name the check that would show the change helped.
+
+For offline work, point the agent to the local [WHITEPAPER.md](WHITEPAPER.md). For a standing reference, ask it to save the [longer instruction with a chapter map](spec/global-context.md) using the location of your copy.
 
 Keep [sections.json](sections.json) and the chapter files beside the manuscript. The index gives each chapter’s title, Markdown path, reader link and starting line. Resolve paths relative to the index. Its SHA-256 value identifies the full manuscript.
 
@@ -49,6 +44,6 @@ Look for a reference to [Structure](index.html#2-how-software-is-structured), a 
 
 In the reader, the green **Ask an agent** prompts work with your project. The blue **Story time** sections follow an illustrative dictation app. The [field notes](spec/field-notes.md) record five checks on real software and identify which questions remain open.
 
-## Update the edition
+## Ask your agent to update the plugin
 
-To rebuild the plugin from an edited manuscript, run `python3 almanac-plugin/build.py`, then `python3 almanac-plugin/build.py --check`. To update an installed copy, repeat the install command from the same location. The plugin guide in `almanac-plugin/README.md` covers verification, replacement and removal.
+> Update A Programmer’s Almanac from https://owoworkshop.dev/whitepapers in its current location. Preserve my instructions and show me which version is enabled.

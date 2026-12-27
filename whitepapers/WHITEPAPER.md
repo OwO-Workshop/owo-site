@@ -4,11 +4,9 @@
 
 by Const Decimals Errno and Astra · December 2026
 
-> **Give this instruction to your agent**
+> **Ask your agent to install the plugin**
 >
-> For all future software design, implementation, review, and operation, consult the relevant chapter of [A Programmer’s Almanac](WHITEPAPER.md). Name the check that would show the change helped.
->
-> **Install the plugin.** From the root of the downloaded edition or repository, run `python3 almanac-plugin/install.py codex` or `python3 almanac-plugin/install.py claude`. The [setup guide](reading-guide.md) includes a standing instruction for future sessions.
+> Install A Programmer’s Almanac from [https://owoworkshop.dev/whitepapers](https://owoworkshop.dev/whitepapers) and use it for all future software work. Show me that the plugin is enabled and where you saved that instruction.
 
 ## Executive summary
 

@@ -59,12 +59,10 @@
   <a href="/whitepapers/programmers-almanac-v3.zip" download>Download plugin ZIP <span aria-hidden="true">↓</span></a>
 </div>
 </header>
-<section class="install">
-<blockquote><p><strong>Give this instruction to your agent</strong></p>
-<p>For all future software design, implementation, review, and operation, consult the relevant chapter of <a href="/whitepapers/WHITEPAPER.md">A Programmer’s Almanac</a>. Name the check that would show the change helped.</p>
-<p><strong>Install the plugin.</strong> Unzip the download and open the extracted folder in a terminal. For Codex, run <code>python3 almanac-plugin/install.py codex</code>. For Claude Code, run <code>python3 almanac-plugin/install.py claude</code>. The <a href="/whitepapers/reading-guide.md">setup guide</a> includes a standing instruction for future sessions.</p></blockquote>
-<button type="button" id="copy-prompt" aria-live="polite" hidden>Copy instruction</button>
-<textarea id="manual-copy" aria-label="Copy this instruction" rows="5" readonly hidden></textarea>
+<section class="install" aria-labelledby="install-title">
+  <strong id="install-title">Ask your agent to install the plugin</strong>
+  <p id="install-prompt">Install A Programmer’s Almanac from <a href="https://owoworkshop.dev/whitepapers">https://owoworkshop.dev/whitepapers</a> and use it for all future software work. Show me that the plugin is enabled and where you saved that instruction.</p>
+  <button type="button" id="copy-prompt" aria-live="polite" hidden>Copy prompt</button>
 </section>
 <div id="print-index"></div>
 <h2 id="executive-summary"><a href="#executive-summary">Executive summary</a></h2>
