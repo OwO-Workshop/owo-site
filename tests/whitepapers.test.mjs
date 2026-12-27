@@ -30,7 +30,8 @@ test("one visible installation prompt includes the public link without any termi
   }
 });
 
-function reader(sections = []) {
+function reader() {
+  const { player, link, message } = recording();
   const paragraph = { textContent: prompt };
   const button = { hidden: true, addEventListener(name, callback) { this[name] = callback; } };
   const copied = [];
@@ -39,9 +40,9 @@ function reader(sections = []) {
   const context = {
     document: {
       documentElement: { scrollHeight: 1000 },
-      getElementById: id => ({ "copy-prompt": button, "install-prompt": paragraph })[id],
-      querySelectorAll: selector => selector === ".recording" ? sections : [],
-      querySelector: () => ({}),
+      getElementById: id => ({ "copy-prompt": button, "install-prompt": paragraph, "listen-player": player })[id],
+      querySelectorAll: selector => selector === "#audio-chapters a" ? [link] : [],
+      querySelector: selector => selector === ".playback-message" ? message : {},
     },
     navigator: { clipboard },
     getSelection: () => ({ selectAllChildren: element => selected.push(element) }),
@@ -49,7 +50,7 @@ function reader(sections = []) {
     addEventListener() {}, setTimeout(callback) { context.reset = callback; },
   };
   vm.runInNewContext(read("reader.js"), context);
-  return { button, paragraph, clipboard, copied, selected, context };
+  return { button, paragraph, clipboard, copied, selected, context, player, link, message };
 }
 
 test("copy sends the visible installation prompt once and selects it in place on denial", async () => {
@@ -89,7 +90,7 @@ test("the almanac resolves local links under the site CSP", () => {
   assert.doesNotMatch(read("reader.css"), /@import|url\(\s*['"]?(?:https?:)?\/\//i);
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
-  for (const [, link] of html.matchAll(/(?:src|href|poster)="([^"]+)"/g)) {
+  for (const [, link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
     if (link === "/" || link === "/control-design" || link === "#" || link.startsWith("https://") || icon.includes('href="' + link + '"')) continue;
     if (link.startsWith("#")) assert.ok(ids.includes(link.slice(1)), link);
     else {
@@ -98,12 +99,6 @@ test("the almanac resolves local links under the site CSP", () => {
     }
   }
 });
-
-const recordings = [
-  { id: "listen", dir: "audio", stem: "almanac", ext: "m4a", chapters: 9, cues: 725, duration: "PT1H14M58S" },
-  { id: "story", dir: "video/story", stem: "story_walkthrough", ext: "mp4", chapters: 6, cues: 29, duration: "PT1M19S" },
-  { id: "explainer", dir: "video", stem: "almanac_walkthrough", ext: "mp4", chapters: 9, cues: 242, duration: "PT12M10S" },
-];
 
 function cueWords(track, count) {
   const [header, ...cues] = read(track).trim().split("\n\n");
@@ -119,91 +114,62 @@ function cueWords(track, count) {
   }).join(" ");
 }
 
-test("the opening and sidebar offer the three recordings on demand, with direct downloads", () => {
+test("the reader preserves the written stories and removes all film downloads and referrals", () => {
   const html = read("reader.html");
-  const header = html.split("<header>")[1].split("</header>")[0];
-  const menu = html.split("<aside>")[1].split("</aside>")[0];
-  const closing = html.indexOf("What can the next agent do with less help, and how can it show that today’s promises still hold?");
-  assert.ok(closing > 0 && html.includes(">OwO explainer-video skill</a>"));
-  for (const { id, dir, stem, ext, duration } of recordings) {
-    const path = "/whitepapers/" + dir + "/";
-    for (const group of [header, menu]) assert.ok(group.includes('href="#' + id + '"'), id);
-    const start = html.indexOf('id="' + id + '"');
-    assert.ok(start > closing, id);
-    const section = html.slice(start, html.indexOf("</section>", start));
-    const player = section.match(/<(?:video|audio)\b[^>]*>/)?.[0];
-    assert.ok(player);
-    for (const attr of ["controls", 'preload="none"', 'id="' + id + '-player"']) assert.ok(player.includes(attr), attr);
-    assert.doesNotMatch(player, /\bautoplay\b/);
-    assert.ok(section.includes('datetime="' + duration + '"'));
-    assert.ok(section.includes('src="' + path + stem + "." + ext + '"'));
-    assert.ok(section.includes('src="' + path + stem + '.vtt"'));
-    assert.ok(section.includes('kind="captions"') && section.includes('srclang="en"'));
-    const downloads = [stem + "." + ext, stem + ".vtt"];
-    if (ext === "mp4") {
-      assert.ok(player.includes("playsinline") && player.includes('poster="' + path + 'poster.jpg"'));
-      downloads.push("transcript.md");
-    }
-    for (const name of downloads) assert.ok(section.includes('href="' + path + name + '" download'), name);
-    assert.equal(file(dir + "/" + stem + "." + ext).subarray(4, 8).toString(), "ftyp");
+  assert.equal(html.match(/<section class="story">/g)?.length, 8);
+  assert.ok(html.includes("What can the next agent do with less help, and how can it show that today’s promises still hold?"));
+  assert.equal(fs.existsSync(new URL("video/", page)), false);
+  const retired = /<video\b|#(?:story|explainer|transcript)\b|\/whitepapers\/video\/|\.mp4\b|illustrated walkthrough|explainer-video|film-credit/i;
+  for (const name of ["../index.html", "reader.html", "reader.css", "reader.js", "WHITEPAPER.md", "sections/growing-software.md", "audio/almanac.vtt"]) {
+    assert.doesNotMatch(read(name), retired, name);
   }
 });
 
-function recording(hash) {
+test("the opening and sidebar lead to one on-demand audio player with accessible downloads", () => {
+  const html = read("reader.html");
+  for (const tag of ["header", "aside"]) {
+    const part = html.split("<" + tag + ">")[1].split("</" + tag + ">")[0];
+    assert.ok(part.includes('href="#listen"'), tag);
+  }
+  const section = html.split('id="listen"')[1].split("</section>")[0];
+  assert.equal(html.match(/<audio\b/g)?.length, 1);
+  const player = section.match(/<audio\b[^>]*>/)?.[0];
+  for (const attr of ["controls", 'preload="none"', 'id="listen-player"', 'aria-labelledby="listen-title"']) {
+    assert.ok(player.includes(attr), attr);
+  }
+  assert.doesNotMatch(player, /\bautoplay\b/);
+  assert.ok(section.includes('datetime="PT1H14M52S"'));
+  assert.ok(section.includes('kind="captions"') && section.includes('srclang="en"'));
+  assert.ok(section.includes('href="#growing-software-in-the-age-of-agents">Read along'));
+  for (const name of ["almanac.m4a", "almanac.vtt"]) {
+    assert.ok(section.includes('src="/whitepapers/audio/' + name + '"'), name);
+    assert.ok(section.includes('href="/whitepapers/audio/' + name + '" download'), name);
+  }
+  assert.equal(file("audio/almanac.m4a").subarray(4, 8).toString(), "ftyp");
+});
+
+function recording() {
   const on = function (name, handler) { this[name + "Event"] = handler; };
   const player = {
     addEventListener: on, paused: true, focus() {}, scrollIntoView() {},
     async play() { this.paused = false; this.playEvent(); },
-    pause() { this.paused = true; },
   };
-  const message = {};
-  const link = { hash, addEventListener: on };
-  const section = {
-    querySelector: selector => selector === "audio, video" ? player : message,
-    querySelectorAll: () => [link],
-  };
-  return { player, link, message, section };
+  const link = { hash: "#t=4036.971", addEventListener: on };
+  return { player, link, message: {} };
 }
 
-test("chapter links seek the right player, pause the others and preserve modified clicks", async () => {
-  const items = [recording("#t=28.214"), recording("#t=38"), recording("#t=141")];
-  reader(items.map(item => item.section));
-  for (const current of items) {
-    const { link, player, message } = current;
-    await link.clickEvent({ button: 0, ctrlKey: true, preventDefault: assert.fail });
-    assert.ok(player.paused);
-    const click = { button: 0, preventDefault() { this.prevented = true; } };
-    await link.clickEvent(click);
-    assert.ok(click.prevented);
-    assert.equal(player.currentTime, Number(link.hash.slice(3)));
-    for (const other of items) assert.equal(other.player.paused, other !== current);
-    player.play = async () => { throw new Error("denied"); };
-    await link.clickEvent(click);
-    assert.match(message.textContent, /download/);
-  }
-});
-
-test("both films use their own scene links, transcript, poster and synchronized captions", () => {
-  for (const { id, dir, stem, chapters, cues } of recordings.slice(1)) {
-    const names = [stem + ".mp4", stem + ".vtt", "poster.jpg", "transcript.md"];
-    if (id === "explainer") names.push("story");
-    assert.deepEqual(fs.readdirSync(new URL(dir, page)).sort(), names.sort());
-    assert.equal(file(dir + "/poster.jpg").readUInt16BE(), 0xffd8);
-    const section = read("reader.html").split('id="' + id + '"')[1].split("</section>")[0];
-    const [, ...scenes] = read(dir + "/transcript.md").trim().split(/^## /m);
-    assert.equal(scenes.length, chapters);
-    const spoken = scenes.flatMap(scene => {
-      const [heading, ...paragraphs] = scene.trim().split("\n\n");
-      const [stamp, ...title] = heading.split(" · ");
-      const [minutes, seconds] = stamp.split(":").map(Number);
-      const link = 'href="/whitepapers/' + dir + "/" + stem + '.mp4#t=' + (minutes * 60 + seconds) + '"';
-      assert.ok(section.includes(link), stamp);
-      assert.ok(section.includes(">" + stamp + "</a> " + title.join(" · ")), heading);
-      for (const text of paragraphs) assert.ok(section.includes("<p>" + text + "</p>"), text);
-      return paragraphs;
-    });
-    assert.equal(cueWords(dir + "/" + stem + ".vtt", cues), spoken.join(" "));
-  }
+test("audio chapter links seek in place, preserve modified clicks and handle denied playback", async () => {
+  const { link, player, message } = reader();
+  await link.clickEvent({ button: 0, ctrlKey: true, preventDefault: assert.fail });
+  assert.ok(player.paused);
+  const click = { button: 0, preventDefault() { this.prevented = true; } };
+  await link.clickEvent(click);
+  assert.ok(click.prevented);
+  assert.equal(player.currentTime, 4036.971);
+  assert.equal(player.paused, false);
+  player.play = async () => { throw new Error("denied"); };
+  await link.clickEvent(click);
+  assert.match(message.textContent, /download/);
 });
 
 test("the unabridged audio preserves every visible word and links to each section", () => {
@@ -212,7 +178,7 @@ test("the unabridged audio preserves every visible word and links to each sectio
   const spoken = read("WHITEPAPER.md").split("\n").filter(line => !line.startsWith("| ---"))
     .map(line => line.replace(/^[#>]+ */, "").replaceAll("*", "").replaceAll("|", " ").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"))
     .join(" ").trim().replace(/\s+/g, " ");
-  assert.equal(cueWords("audio/almanac.vtt", recordings[0].cues), spoken);
+  assert.equal(cueWords("audio/almanac.vtt", 724), spoken);
   const html = read("reader.html");
   const starts = [...html.matchAll(/href="\/whitepapers\/audio\/almanac\.m4a#t=([\d.]+)"/g)];
   const titles = [index.title, ...index.sections.map(chapter => chapter.title)];
@@ -228,8 +194,8 @@ test("the unabridged audio preserves every visible word and links to each sectio
 test("the reader links to the original PDF and plugin ZIP before the first chapter", () => {
   const opening = read("reader.html").split("<h2")[0];
   for (const [name, sha256] of [
-    ["A-Programmers-Almanac.pdf", "74590a6491b430954e30fe5db25659fa9a42e942729e08a7c1455cb68835044a"],
-    ["programmers-almanac-v3.zip", "72237f66114cc3b185b585ef034492ebfbb9c7f9841b7b88550e5da4746905b3"],
+    ["A-Programmers-Almanac.pdf", "7273c9a2728952afc0c6648ba5ea2d6e599b6e2a3fffdde61528067d301bdab8"],
+    ["programmers-almanac-v3.zip", "7aac17b8602e56b52dd0e3dc3080d39a879a59c376e98abfd1d09efc8191d3d7"],
   ]) {
     assert.ok(opening.includes('href="/whitepapers/' + name + '" download'), name);
     assert.equal(digest(name), sha256, name);

@@ -44,31 +44,21 @@ button.addEventListener("click", async () => {
   setTimeout(() => { button.textContent = "Copy prompt"; }, 2500);
 });
 
-const recordings = [...document.querySelectorAll(".recording")];
-const players = recordings.map(section => section.querySelector("audio, video"));
-recordings.forEach((section, index) => {
-  const player = players[index];
-  const message = section.querySelector(".playback-message");
-  player.addEventListener("play", () => {
-    if (player.paused) return;
-    for (const other of players) {
-      if (other !== player && !other.paused) other.pause();
+const player = document.getElementById("listen-player");
+const message = document.querySelector(".playback-message");
+player.addEventListener("play", () => { message.textContent = ""; });
+for (const jump of document.querySelectorAll("#audio-chapters a")) {
+  jump.addEventListener("click", async event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    player.scrollIntoView({ block: "center" });
+    player.focus({ preventScroll: true });
+    try {
+      player.currentTime = Number(jump.hash.slice("#t=".length));
+      await player.play();
+    } catch (error) {
+      if (error.name === "AbortError" && player.paused) return;
+      message.textContent = "Choose Play in the controls or download the recording below.";
     }
-    message.textContent = "";
   });
-  for (const jump of section.querySelectorAll("details a")) {
-    jump.addEventListener("click", async event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-      event.preventDefault();
-      player.scrollIntoView({ block: "center" });
-      player.focus({ preventScroll: true });
-      try {
-        player.currentTime = Number(jump.hash.slice("#t=".length));
-        await player.play();
-      } catch (error) {
-        if (error.name === "AbortError" && player.paused) return;
-        message.textContent = "Choose Play in the controls or download the recording below.";
-      }
-    });
-  }
-});
+}
