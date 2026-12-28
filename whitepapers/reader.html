@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-biome="owo-brass" data-habitat="false">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,38 +12,62 @@
 <meta property="og:title" content="Growing Software in the Age of Agents">
 <meta property="og:description" content="A Programmer’s Almanac, edition 03. Read the paper, hear it word for word and download the companion plugin.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23cbd5e1' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%237c8ba3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/biomes.css">
 <link rel="stylesheet" href="/whitepapers/reader.css">
+<script src="/biomes.js" defer></script>
 <script src="/whitepapers/audio/words.js" defer></script>
 <script src="/whitepapers/reader.js" defer></script>
 </head>
 <body>
 <progress aria-label="Reading progress" max="1" value="0"></progress>
 <a id="skip-to-player" href="#play-toggle" hidden>Skip to audio controls</a>
-<aside>
-  <a class="home" href="/">← OwO Workshop</a>
-  <details open>
-    <summary>Contents &amp; files</summary>
-    <nav aria-label="Chapters">
-      <a href="#executive-summary">Executive summary</a>
-      <a href="#1-how-software-is-built">1. How software is built</a>
-      <a href="#2-how-software-is-structured">2. How software is structured</a>
-      <a href="#3-how-software-is-operated">3. How software is operated</a>
-      <a href="#4-how-software-is-improved">4. How software is improved</a>
-      <a href="#5-what-owo-can-show">5. What the evidence shows</a>
-      <a href="#6-where-to-start">6. What the next agent inherits</a>
-      <a href="#growing-software">Growing software</a>
-    </nav>
-    <div id="tools">
-      <a href="#listen">Listen to the paper</a>
-      <a href="/whitepapers/WHITEPAPER.md" download>Full Markdown ↓</a>
-      <a href="/whitepapers/reading-guide.md">Reading guide</a>
-      <a href="/whitepapers/sections.json">Agent section index</a>
-      <a href="/whitepapers/spec/adoption-templates.md">Practice guide</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="/">
+        <span class="bmark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="#c8a86b" d="M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z"/><path fill="#101113" d="M5 7h2v2H5zm4 0h2v2H9z"/><rect x="7" y="10" width="2" height="1" fill="#101113"/></svg></span>
+        <span>OwO Workshop</span>
+      </a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="crumb-here">Whitepapers</span>
     </div>
-  </details>
+    <div class="topbar-right">
+      <div data-mux-biome-picker></div>
+    </div>
+  </div>
+  <span class="topbar-swag" aria-hidden="true"></span>
+</header>
+<div class="reader-shell">
+<aside>
+  <div class="sidebar-card tile">
+    <span class="orn-side-l" aria-hidden="true"></span>
+    <a class="home" href="/">← OwO Workshop</a>
+    <details open>
+      <summary>Contents &amp; files</summary>
+      <nav aria-label="Chapters">
+        <a href="#executive-summary">Executive summary</a>
+        <a href="#1-how-software-is-built">1. How software is built</a>
+        <a href="#2-how-software-is-structured">2. How software is structured</a>
+        <a href="#3-how-software-is-operated">3. How software is operated</a>
+        <a href="#4-how-software-is-improved">4. How software is improved</a>
+        <a href="#5-what-owo-can-show">5. What the evidence shows</a>
+        <a href="#6-where-to-start">6. What the next agent inherits</a>
+        <a href="#growing-software">Growing software</a>
+      </nav>
+      <div id="tools">
+        <a href="#listen">Listen to the paper</a>
+        <a href="/whitepapers/WHITEPAPER.md" download>Full Markdown ↓</a>
+        <a href="/whitepapers/reading-guide.md">Reading guide</a>
+        <a href="/whitepapers/sections.json">Agent section index</a>
+        <a href="/whitepapers/spec/adoption-templates.md">Practice guide</a>
+      </div>
+    </details>
+  </div>
 </aside>
 <main>
 <header>
+<div class="hero-card tile">
+<span class="orn-side-l" aria-hidden="true"></span>
 <small>Reference architecture &nbsp; / &nbsp; Edition 03</small><svg class="seedling" viewBox="0 0 224 126" aria-hidden="true" fill="none" stroke="#294e3a" stroke-linecap="round" stroke-width="1.45">
 <circle cx="153" cy="47" r="32" fill="#f1d2aa" stroke="none"/>
 <path d="M2 95Q57 74 110 91T222 92M6 100Q60 81 111 98T213 101M17 104Q63 91 104 103T198 109M34 109Q61 99 98 109T158 118M81 86Q142 62 219 85M114 85Q158 72 207 89M145 87Q175 83 194 92"/>
@@ -62,11 +86,15 @@
 </div>
 <a class="listen-link" href="#listen"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 13V9a8 8 0 0 1 16 0v4"/><rect x="2" y="10" width="4" height="7" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/></svg>Listen to the paper <time datetime="PT1H14M52S">1:14:52</time></a>
 <span class="word-hint" hidden>Tap any word to listen from there. Use <strong>Pick word</strong> for links.</span>
+</div>
 </header>
 <section class="install" aria-labelledby="install-title">
-  <strong id="install-title">Ask your agent to install the plugin</strong>
-  <p id="install-prompt">Install A Programmer’s Almanac from <a href="https://owoworkshop.dev/whitepapers">https://owoworkshop.dev/whitepapers</a> and use it for all future software work. Show me that the plugin is enabled and where you saved that instruction.</p>
-  <button type="button" id="copy-prompt" aria-live="polite" hidden>Copy prompt</button>
+  <div class="install-card tile">
+    <span class="orn-side-l" aria-hidden="true"></span>
+    <strong id="install-title">Ask your agent to install the plugin</strong>
+    <p id="install-prompt">Install A Programmer’s Almanac from <a href="https://owoworkshop.dev/whitepapers">https://owoworkshop.dev/whitepapers</a> and use it for all future software work. Show me that the plugin is enabled and where you saved that instruction.</p>
+    <button type="button" id="copy-prompt" aria-live="polite" hidden>Copy prompt</button>
+  </div>
 </section>
 <div id="print-index"></div>
 <h2 id="executive-summary"><a href="#executive-summary">Executive summary</a></h2>
@@ -756,39 +784,43 @@
 <p>A program can grow in much the same way. Keep what people rely on. Let an agent show which decisions still work, which ones get in the way, and what it could do if the software gave it better means to observe and act. Sometimes a small edit is enough. Sometimes the work calls for a new implementation grown from an old promise. And sometimes the agent can show that the program already does what the developer needs and leave the code alone.</p>
 <p><strong>What can the next agent do with less help, and how can it show that today’s promises still hold?</strong></p>
 <section class="recording" id="listen" aria-labelledby="listen-title">
-  <div class="audio-title">
-    <h3 id="listen-title">Listen to the paper</h3>
-    <time datetime="PT1H14M52S">1 h 14 min 52 s</time>
+  <div class="recording-card tile">
+    <span class="orn-side-l" aria-hidden="true"></span>
+    <div class="audio-title">
+      <h3 id="listen-title">Listen to the paper</h3>
+      <time datetime="PT1H14M52S">1 h 14 min 52 s</time>
+    </div>
+    <p class="introduction">The download includes every word of the paper. <span class="word-hint" hidden>In the player, turn on Story time or Prompts to hear those passages too.</span></p>
+    <audio id="listen-player" controls preload="none" aria-labelledby="listen-title">
+      <source src="/whitepapers/audio/almanac.m4a" type="audio/mp4">
+      <track kind="captions" src="/whitepapers/audio/almanac.vtt" srclang="en" label="English">
+      Download the audio or read the paper above.
+    </audio>
+    <p class="playback-message" role="status"></p>
+    <div class="audio-files">
+      <a href="/whitepapers/audio/almanac.m4a" download>Download audio (M4A)</a>
+      <a href="/whitepapers/audio/almanac.vtt" download>Timed text (VTT)</a>
+      <a href="#growing-software-in-the-age-of-agents">Read along ↑</a>
+    </div>
+    <details id="audio-chapters">
+      <summary>Choose an audio chapter</summary>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=0" aria-label="Play from 0:00:00">0:00:00</a> Title and opening</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=28.214" aria-label="Play from 0:00:28">0:00:28</a> Executive summary</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=502.17" aria-label="Play from 0:08:22">0:08:22</a> 1. How software is built</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=1336.58" aria-label="Play from 0:22:17">0:22:17</a> 2. How software is structured</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=2120.775" aria-label="Play from 0:35:21">0:35:21</a> 3. How software is operated</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=2979.321" aria-label="Play from 0:49:39">0:49:39</a> 4. How software is improved</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=3606.251" aria-label="Play from 1:00:06">1:00:06</a> 5. What the evidence shows</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=4036.971" aria-label="Play from 1:07:17">1:07:17</a> 6. What the next agent inherits</h4>
+      <h4><a href="/whitepapers/audio/almanac.m4a#t=4433.357" aria-label="Play from 1:13:53">1:13:53</a> Growing software</h4>
+    </details>
   </div>
-  <p class="introduction">The download includes every word of the paper. <span class="word-hint" hidden>In the player, turn on Story time or Prompts to hear those passages too.</span></p>
-  <audio id="listen-player" controls preload="none" aria-labelledby="listen-title">
-    <source src="/whitepapers/audio/almanac.m4a" type="audio/mp4">
-    <track kind="captions" src="/whitepapers/audio/almanac.vtt" srclang="en" label="English">
-    Download the audio or read the paper above.
-  </audio>
-  <p class="playback-message" role="status"></p>
-  <div class="audio-files">
-    <a href="/whitepapers/audio/almanac.m4a" download>Download audio (M4A)</a>
-    <a href="/whitepapers/audio/almanac.vtt" download>Timed text (VTT)</a>
-    <a href="#growing-software-in-the-age-of-agents">Read along ↑</a>
-  </div>
-  <details id="audio-chapters">
-    <summary>Choose an audio chapter</summary>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=0" aria-label="Play from 0:00:00">0:00:00</a> Title and opening</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=28.214" aria-label="Play from 0:00:28">0:00:28</a> Executive summary</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=502.17" aria-label="Play from 0:08:22">0:08:22</a> 1. How software is built</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=1336.58" aria-label="Play from 0:22:17">0:22:17</a> 2. How software is structured</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=2120.775" aria-label="Play from 0:35:21">0:35:21</a> 3. How software is operated</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=2979.321" aria-label="Play from 0:49:39">0:49:39</a> 4. How software is improved</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=3606.251" aria-label="Play from 1:00:06">1:00:06</a> 5. What the evidence shows</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=4036.971" aria-label="Play from 1:07:17">1:07:17</a> 6. What the next agent inherits</h4>
-    <h4><a href="/whitepapers/audio/almanac.m4a#t=4433.357" aria-label="Play from 1:13:53">1:13:53</a> Growing software</h4>
-  </details>
 </section>
 <footer>
   <a href="#">Return to the opening ↑</a>
 </footer>
 </main>
+</div>
 <section id="audio-dock" hidden aria-label="Listen to the paper">
   <div class="controls">
     <button type="button" id="play-toggle" aria-label="Play">

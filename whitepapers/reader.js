@@ -2,10 +2,10 @@ const links = [...document.querySelectorAll("nav a")];
 const headings = links.map(link => document.getElementById(link.hash.slice(1)));
 const progress = document.querySelector("progress");
 const menu = document.querySelector("aside details");
-let compact = innerWidth <= 800;
+let compact = innerWidth <= 860;
 if (compact) menu.open = false;
 addEventListener("resize", () => {
-  if (compact === (innerWidth <= 800)) return;
+  if (compact === (innerWidth <= 860)) return;
   compact = !compact;
   menu.open = !compact;
 });
@@ -189,9 +189,10 @@ function readAlong(times) {
 
   function reveal(word) {
     const rect = word.getBoundingClientRect();
+    const top = (document.querySelector(".topbar")?.getBoundingClientRect?.()?.bottom || 0) + 16;
     const bottom = dock.getBoundingClientRect().top;
-    if (rect.top < 24 || rect.bottom > bottom - 24) {
-      scrollBy(0, rect.top - Math.max(10, (bottom - rect.height) * 0.4));
+    if (rect.top < top || rect.bottom > bottom - 24) {
+      scrollBy(0, rect.top - Math.max(top, (bottom - rect.height) * 0.4));
     }
     expectedScroll = scrollY;
     const table = word.closest(".scroll");
