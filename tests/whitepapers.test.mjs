@@ -4,6 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { createHash } from "node:crypto";
 
+const siteRoot = new URL("../", import.meta.url);
 const page = new URL("../whitepapers/", import.meta.url);
 const file = name => fs.readFileSync(new URL(name, page));
 const read = name => file(name).toString("utf8");
@@ -92,7 +93,9 @@ test("the almanac resolves local links under the site CSP", () => {
   for (const [, link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
     if (link === "/" || link === "#" || link.startsWith("https://") || icon.includes('href="' + link + '"')) continue;
     if (link.startsWith("#")) assert.ok(ids.includes(link.slice(1)), link);
-    else {
+    else if (link === "/biomes.css" || link === "/biomes.js" || link.startsWith("/assets/")) {
+      assert.ok(fs.statSync(new URL(link.slice(1), siteRoot)).size > 0, link);
+    } else {
       assert.ok(link.startsWith("/whitepapers/"), link);
       assert.ok(fs.statSync(new URL(link.slice("/whitepapers/".length), page)).size > 0, link);
     }
@@ -337,4 +340,106 @@ test("a stale native seek retries once and yields to a newer position", () => {
   seek(89);
   media.seekingEvent();
   assert.equal(context.reset, undefined);
+});
+
+test("the reader loads the shared OwO Mux biome system, sticky topbar, and pixel cat brand mark", () => {
+  const html = read("reader.html");
+  assert.match(html, /<html\s+lang="en"\s+data-biome="owo-brass"\s+data-habitat="false">/);
+
+  const biomesCssIdx = html.indexOf('<link rel="stylesheet" href="/biomes.css">');
+  const readerCssIdx = html.indexOf('<link rel="stylesheet" href="/whitepapers/reader.css">');
+  assert.ok(biomesCssIdx !== -1 && readerCssIdx !== -1 && biomesCssIdx < readerCssIdx,
+    "/biomes.css must load before /whitepapers/reader.css");
+
+  const biomesJsIdx = html.indexOf('<script src="/biomes.js" defer></script>');
+  const readerJsIdx = html.indexOf('<script src="/whitepapers/reader.js" defer></script>');
+  assert.ok(biomesJsIdx !== -1 && readerJsIdx !== -1 && biomesJsIdx < readerJsIdx,
+    "/biomes.js must load before /whitepapers/reader.js");
+
+  const topbar = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1];
+  assert.ok(topbar, "Missing sticky <header class=\"topbar\">");
+  assert.match(topbar, /<a class="brand" href="\/">[\s\S]*?<svg\b[^>]*shape-rendering="crispEdges"[\s\S]*?OwO Workshop[\s\S]*?<\/a>/);
+  assert.match(topbar, /Whitepapers/);
+  assert.match(topbar, /<div\b[^>]*data-mux-biome-picker[^>]*><\/div>/);
+  assert.match(topbar, /<span class="topbar-swag" aria-hidden="true"><\/span>/);
+  assert.doesNotMatch(topbar, /<nav\b/, "Topbar must not add <nav> so reader.js chapter TOC query stays scoped to sidebar");
+
+  for (const cls of ["sidebar-card tile", "hero-card tile", "install-card tile", "recording-card tile"]) {
+    assert.ok(html.includes(`class="${cls}"`), `Missing OwO Mux tile container: .${cls}`);
+  }
+  assert.ok(html.includes('<span class="orn-side-l" aria-hidden="true"></span>'),
+    "Reader panels must include .orn-side-l for biome side vines/roots/kelp");
+});
+
+test("reader.css uses unified OwO Mux biome tokens, square 0px corners, readable measure, and dark/light contrast", () => {
+  const css = read("reader.css");
+  for (const token of [
+    "var(--bg)", "var(--sf)", "var(--bd)", "var(--tx)", "var(--hi)", "var(--mu)",
+    "var(--acc)", "var(--star)", "var(--ink-on-acc)", "var(--bw)", "var(--px-sh)",
+    "var(--display)", "var(--mono)", "var(--b-bg-fx)",
+  ]) {
+    assert.ok(css.includes(token), `reader.css missing unified biome token: ${token}`);
+  }
+
+  // Enforce square 0px OwO Mux aesthetic (no rounded corners anywhere in reader.css)
+  const rounded = [...css.matchAll(/border-radius\s*:\s*([^;}\n]+)/g)]
+    .map(m => m[1].trim())
+    .filter(val => val !== "0" && val !== "0px");
+  assert.deepEqual(rounded, [], `reader.css must use square 0px corners, found: ${rounded.join(", ")}`);
+
+  const scrollPad = css.match(/scroll-padding-top\s*:\s*(\d+)px/)?.[1];
+  assert.ok(Number(scrollPad) >= 64, "html scroll-padding-top must clear the sticky topbar");
+
+  // Stacking order: #audio-dock must stay below .topbar (so .mux-biome-pop is never occluded) and above .tile ornaments (4)
+  const biomesCss = read("../biomes.css");
+  const topbarZ = Number(biomesCss.match(/\.topbar\s*\{[^}]*z-index\s*:\s*(\d+)/)?.[1]);
+  const dockZ = Number(css.match(/#audio-dock\s*\{[^}]*z-index\s*:\s*(\d+)/)?.[1]);
+  assert.ok(dockZ > 4 && dockZ < topbarZ, `#audio-dock z-index (${dockZ}) must be > 4 and < .topbar (${topbarZ})`);
+
+  // WCAG AA contrast overrides for fourth-of-july and paper-light
+  assert.match(css, /html\[data-biome="fourth-of-july"\]\s*\{[^}]*--ink-on-acc\s*:\s*#101113/);
+  assert.match(css, /html\[data-biome="paper-light"\]\s+\.story\s+blockquote/);
+
+  assert.match(css, /\.seedling\b[\s\S]*?stroke\s*:\s*var\(--tx\)/, ".seedling SVG must adapt to dark and light biomes");
+  assert.match(css, /\[data-word\]\.speaking\s*\{[^}]*color\s*:\s*var\(--ink-on-acc\)[^}]*background\s*:\s*var\(--acc\)/,
+    "Active spoken word must use --ink-on-acc on --acc for contrast across all 14 biomes");
+  assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing reduced-motion guard in reader.css");
+  assert.match(css, /@media print\s*\{[\s\S]*?\.topbar[\s\S]*?display\s*:\s*none/, "Print styles must hide .topbar");
+  assert.match(css, /@media print\s*\{[\s\S]*?--bw\s*:\s*2px[\s\S]*?\.seedling\s*\{\s*right\s*:\s*0;\s*top\s*:\s*58px;\s*\}/,
+    "Print styles must reset --bw and .seedling geometry");
+});
+
+test("reader.js collapses sidebar at 860px and clears sticky topbar + swag in reveal()", () => {
+  const details = { open: true };
+  const handlers = {};
+  const { player, link, message } = recording();
+  const ctx = {
+    document: {
+      documentElement: { scrollHeight: 1000 },
+      getElementById: id => ({
+        "copy-prompt": { hidden: true, addEventListener() {} },
+        "install-prompt": { textContent: prompt },
+        "listen-player": player,
+      })[id],
+      querySelectorAll: sel => sel === "#audio-chapters a" ? [link] : [],
+      querySelector: sel => sel === "aside details" ? details : sel === ".playback-message" ? message : {},
+    },
+    navigator: { clipboard: { async writeText() {} } },
+    getSelection: () => ({ selectAllChildren() {} }),
+    innerWidth: 860, innerHeight: 800, scrollY: 0,
+    addEventListener(name, fn) { (handlers[name] ??= []).push(fn); },
+    setTimeout() {}, clearTimeout() {},
+  };
+  vm.runInNewContext(read("reader.js"), ctx);
+  assert.equal(details.open, false, "Sidebar details must start collapsed at <= 860px");
+  ctx.innerWidth = 861;
+  handlers.resize.forEach(fn => fn());
+  assert.equal(details.open, true, "Sidebar details must expand above 860px");
+  ctx.innerWidth = 860;
+  handlers.resize.forEach(fn => fn());
+  assert.equal(details.open, false, "Sidebar details must collapse again at <= 860px");
+
+  const js = read("reader.js");
+  assert.match(js, /querySelector\("\.topbar"\)/, "reveal() must measure sticky .topbar bottom");
+  assert.match(js, /querySelector\("\.topbar-swag"\)/, "reveal() must measure .topbar-swag bottom");
 });
