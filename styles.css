@@ -1,6 +1,5 @@
 /* Landing page layout & components (shared biome tokens, panel artwork, and top-right picker live in /biomes.css) */
 *, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
 body {
   margin: 0; min-height: 100vh; overflow-x: clip; font-family: var(--sans); color: var(--tx);
   background-color: var(--bg); background-image: var(--b-bg-fx); background-size: var(--b-bg-sz);
@@ -51,7 +50,7 @@ html[data-habitat="true"] .habitat { display: block; }
   position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 4;
   display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 16px);
   padding: 4px 9px; border: 2px solid var(--acc); background: var(--code); color: var(--hi);
-  font: 400 .66rem/1.2 var(--mono); white-space: nowrap;
+  font: 400 .66rem/1.2 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .qdot { width: 5px; height: 5px; background: var(--acc); flex-shrink: 0; }
 .bfloor {
@@ -87,7 +86,7 @@ html[data-habitat="true"] .habitat { display: block; }
   height: 32px; padding: 0; border: 2px solid var(--sw-bd); border-radius: 0; background: var(--sw-bg);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden;
 }
-.sw-img, .sw-svg { display: block; image-rendering: pixelated; object-fit: contain; pointer-events: none; }
+.sw-img { display: block; image-rendering: pixelated; object-fit: contain; pointer-events: none; }
 .sw:hover { border-color: var(--hi); }
 .sw[aria-pressed="true"] { border-color: var(--hi); outline: 2px solid var(--acc); outline-offset: 1px; }
 .sw-brass { --sw-bg: #101113; --sw-bd: #2b2f38; }
@@ -108,14 +107,14 @@ html[data-habitat="true"] .habitat { display: block; }
 /* Release Tile & Drop-in verified-install.html Support */
 .install { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; justify-content: space-between; }
 .ibar { flex-direction: column; align-items: stretch; gap: 10px; }
-.msm { font: 400 .74rem/1.45 var(--mono); color: var(--sec); }
+.msm { margin: 0; font: 400 .74rem/1.45 var(--mono); color: var(--sec); }
 .release-note { margin: 0; font-size: .86rem; color: var(--mu); line-height: 1.5; }
 .cbtn {
   display: block; text-align: center; padding: 9px 12px; border: 2px solid var(--acc); border-radius: 0;
   background: var(--acc); color: var(--ink-on-acc); text-decoration: none; font: 700 .76rem/1 var(--mono); cursor: pointer;
 }
 .cbtn:hover { background: var(--acc-hi); border-color: var(--acc-hi); }
-pre { margin: 0; padding: 10px 12px; border: 2px solid var(--bd); background: var(--code); white-space: pre-wrap; font: 400 .72rem/1.6 var(--mono); color: var(--tx); }
+pre { margin: 0; padding: 10px 12px; border: 2px solid var(--bd); background: var(--code); overflow-x: auto; white-space: pre-wrap; font: 400 .72rem/1.6 var(--mono); color: var(--tx); }
 
 /* Instrument Line (5 Square Bento Cards) */
 .line { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }

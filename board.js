@@ -9,6 +9,7 @@
   const nodes = [...svg.querySelectorAll("[data-node]")];
 
   const FULL = { x: 0, y: 0, w: 1200, h: 660 };
+  const ASPECT = FULL.w / FULL.h;
   const VIEWS = {
     all: { x: 0, y: 0, w: 1200, h: 660 },
     control: { x: 16, y: 18, w: 784, h: 312 },
@@ -28,11 +29,16 @@
 
   let vb = { ...FULL };
   let drag = null;
+  let suppressClick = false;
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const clearViews = () => {
+    for (const b of viewBtns) b.setAttribute("aria-pressed", "false");
+  };
+
   const render = () => {
     vb.w = clamp(vb.w, 340, 1500);
-    vb.h = (vb.w * FULL.h) / FULL.w;
+    vb.h = vb.w / ASPECT;
     vb.x = clamp(vb.x, -260, FULL.w - vb.w + 260);
     vb.y = clamp(vb.y, -180, FULL.h - vb.h + 180);
     svg.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
@@ -42,32 +48,57 @@
   const setView = (name) => {
     const target = VIEWS[name];
     if (!target) return;
-    vb = { ...target };
+    const w = Math.max(target.w, target.h * ASPECT);
+    const h = w / ASPECT;
+    vb = {
+      x: target.x - (w - target.w) / 2,
+      y: target.y - (h - target.h) / 2,
+      w,
+      h,
+    };
     for (const b of viewBtns) b.setAttribute("aria-pressed", String(b.dataset.view === name));
     render();
   };
 
   const zoomAt = (factor, fx = 0.5, fy = 0.5) => {
     const nw = clamp(vb.w * factor, 340, 1500);
-    const nh = (nw * FULL.h) / FULL.w;
+    const nh = nw / ASPECT;
     vb.x += (vb.w - nw) * fx;
     vb.y += (vb.h - nh) * fy;
     vb.w = nw;
     vb.h = nh;
-    for (const b of viewBtns) b.setAttribute("aria-pressed", "false");
+    clearViews();
     render();
   };
 
   const selectNode = (id) => {
     const info = NOTES[id];
     if (!info) return;
-    for (const n of nodes) n.classList.toggle("fj-selected", n.dataset.node === id);
+    for (const n of nodes) {
+      const selected = n.dataset.node === id;
+      n.classList.toggle("fj-selected", selected);
+      n.setAttribute("aria-pressed", String(selected));
+    }
     if (noteEl) {
       noteEl.textContent = "";
       const strong = document.createElement("strong");
       strong.textContent = info[0];
       noteEl.append(strong, ` \u2014 ${info[1]}`);
     }
+  };
+
+  const finishDrag = (e) => {
+    if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    const wasMoved = drag.moved;
+    const pointerId = drag.id;
+    drag = null;
+    canvas.classList.remove("dragging");
+    try {
+      if (wasMoved && canvas.releasePointerCapture) canvas.releasePointerCapture(pointerId);
+    } catch {
+      // Pointer capture may already be released by the browser.
+    }
+    suppressClick = wasMoved;
   };
 
   for (const b of viewBtns) b.addEventListener("click", () => setView(b.dataset.view));
@@ -77,56 +108,75 @@
   if (zFit) zFit.addEventListener("click", () => setView("all"));
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || drag) return;
+    suppressClick = false;
     drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: vb.x, vy: vb.y, moved: false };
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (e.pointerType === "mouse" && typeof e.buttons === "number" && (e.buttons & 1) === 0) {
+      finishDrag(e);
+      return;
+    }
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.hypot(dx, dy) > 4) {
       drag.moved = true;
       canvas.classList.add("dragging");
-      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      clearViews();
+      try {
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Synthetic or inactive pointers cannot be captured.
+      }
     }
     if (!drag.moved) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    vb.x = drag.vx - (dx / rect.width) * vb.w;
-    vb.y = drag.vy - (dy / rect.height) * vb.h;
+    const scale = Math.max(vb.w / rect.width, vb.h / rect.height);
+    vb.x = drag.vx - dx * scale;
+    vb.y = drag.vy - dy * scale;
     render();
   });
-  const endDrag = (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const wasMoved = drag.moved;
-    drag = null;
-    canvas.classList.remove("dragging");
-    if (!wasMoved) {
-      const hit = e.target?.closest?.("[data-node]");
-      if (hit) selectNode(hit.dataset.node);
-    }
+  canvas.addEventListener("pointerup", finishDrag);
+  canvas.addEventListener("pointercancel", finishDrag);
+  canvas.addEventListener("lostpointercapture", finishDrag);
+
+  const clientFrac = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return [0.5, 0.5];
+    const scale = Math.min(rect.width / vb.w, rect.height / vb.h);
+    const rw = vb.w * scale;
+    const rh = vb.h * scale;
+    const ox = rect.left + (rect.width - rw) / 2;
+    const oy = rect.top + (rect.height - rh) / 2;
+    return [clamp((e.clientX - ox) / rw, 0, 1), clamp((e.clientY - oy) / rh, 0, 1)];
   };
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
 
   canvas.addEventListener("wheel", (e) => {
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const fx = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
-    const fy = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
+    const [fx, fy] = clientFrac(e);
     zoomAt(e.deltaY > 0 ? 1.12 : 0.88, fx, fy);
   }, { passive: false });
 
   canvas.addEventListener("dblclick", (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const fx = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
-    const fy = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
+    const [fx, fy] = clientFrac(e);
     zoomAt(0.75, fx, fy);
   });
 
   for (const n of nodes) {
+    n.addEventListener("click", () => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      selectNode(n.dataset.node);
+    });
     n.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectNode(n.dataset.node); }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectNode(n.dataset.node);
+      }
     });
   }
   render();

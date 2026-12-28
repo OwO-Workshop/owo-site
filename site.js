@@ -9,11 +9,6 @@
   const biomeBtns = [...document.querySelectorAll("button[data-biome]")];
   const api = globalThis.OwOBiomes;
 
-  const reducedMotion = () =>
-    typeof api?.reducedMotion === "function"
-      ? api.reducedMotion()
-      : typeof matchMedia === "function" && Boolean(matchMedia("(prefers-reduced-motion: reduce)").matches);
-
   let activeQuips = [];
   let quipIdx = 0;
   let quipTimer = null;
@@ -46,7 +41,7 @@
     }
     renderQuip();
     stopTimers();
-    if (biome.habitat && activeQuips.length > 1 && !reducedMotion()) {
+    if (biome.habitat && activeQuips.length > 1 && !api.reducedMotion()) {
       quipTimer = setInterval(() => {
         quipIdx += 1;
         renderQuip();

@@ -296,7 +296,6 @@ function createLandingBiomeRig({ storedBiome = null, reducedMotion = false } = {
       querySelectorAll: (sel) => {
         if (sel === "[data-mux-biome-picker]") return [pickerHost];
         if (sel === 'button[data-biome], [role="button"][data-biome]') return biomeBtns;
-        if (sel === "[data-biome]") return [root, ...biomeBtns];
         if (sel === "button[data-biome]") return biomeBtns;
         return [];
       },
@@ -432,7 +431,7 @@ test("all 6 product logos are crisp 8-bit pixel cat SVGs with distinct colors an
   }
 
   const html = read("index.html");
-  assert.match(html, /class="bmark"[\s\S]*?src="assets\/icons\/owo-line\.svg"/, "Topbar brand must use crisp 8-bit owo-line.svg");
+  assert.match(html, /class="bmark"[\s\S]*?<img class="bmark-img px" src="assets\/icons\/owo-line\.svg"/, "Topbar brand must use crisp 8-bit owo-line.svg with .px");
   for (const icon of ["owo-mux.svg", "owo-speak.svg", "owo-macros.svg", "owo-frame.svg", "owo-harness.svg"]) {
     assert.match(
       html,
@@ -442,6 +441,7 @@ test("all 6 product logos are crisp 8-bit pixel cat SVGs with distinct colors an
   }
 
   const css = read("styles.css");
+  assert.match(css, /\.bmark\s*\{[^}]*border-radius:\s*0/s, ".bmark must use square 0px frame");
   assert.match(css, /\.pbox\s*\{[^}]*border-radius:\s*0/s, ".pbox must use square 0px frames");
   assert.match(css, /\.px\s*\{[^}]*image-rendering:\s*pixelated/s, ".px must enforce pixelated rendering");
 });
@@ -562,13 +562,21 @@ test("biome switcher buttons use real pixel icons including Halloween pumpkin ar
   assert.match(html, /data-biome="fourth-of-july"[^>]*><img[^>]*src="assets\/biomes\/fourth-of-july\/sparkler_a\.png"/);
 });
 
-test("FigJam system & product map sits under How we build OwO, links to /whitepapers, and supports pan, zoom, viewpoints, and node inspection", () => {
+test("FigJam system & product map sits under How we build OwO, links to /whitepapers, frames all 5 viewpoints without clipping, and supports pan, zoom, and node inspection", () => {
   const html = read("index.html");
   const tenetsIdx = html.indexOf("How we build OwO");
   const boardIdx = html.indexOf("System &amp; product map");
   assert.ok(tenetsIdx !== -1 && boardIdx !== -1 && boardIdx > tenetsIdx, "System map must appear under How we build OwO");
   const boardSection = html.match(/<section\b[^>]*class="[^"]*\bboard-tile\b[^"]*"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
   assert.match(boardSection, /class="board-link"[^>]*href="\/whitepapers"/, "FigJam board footer CTA must link to /whitepapers");
+  assert.match(boardSection, /id="board-note"[^>]*aria-live="polite"/, "#board-note must announce updates politely");
+  assert.doesNotMatch(boardSection, /id="board-canvas"[^>]*tabindex="0"/, "#board-canvas must not be a dead Tab stop");
+  const fjNodes = boardSection.match(/<g class="fj-node[^"]*"[^>]*>/g) ?? [];
+  assert.equal(fjNodes.length, 14);
+  for (const tag of fjNodes) {
+    assert.match(tag, /role="button"/);
+    assert.match(tag, /aria-pressed="(?:true|false)"/);
+  }
 
   const listeners = new Map();
   const makeNode = (id, dataset = {}) => ({
@@ -581,6 +589,8 @@ test("FigJam system & product map sits under How we build OwO, links to /whitepa
     setAttribute(k, v) { this.attrs[k] = String(v); },
     addEventListener(evt, fn) { listeners.set(`${id}:${evt}`, fn); },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 500 }),
+    setPointerCapture() { throw new Error("synthetic pointer"); },
+    releasePointerCapture() { throw new Error("already released"); },
     append(...items) { this.children.push(...items); this.textContent = this.children.map((x) => typeof x === "string" ? x : x.textContent).join(""); },
   });
 
@@ -589,31 +599,85 @@ test("FigJam system & product map sits under How we build OwO, links to /whitepa
   const pct = makeNode("z-pct");
   const note = makeNode("board-note");
   const zIn = makeNode("z-in"), zOut = makeNode("z-out"), zFit = makeNode("z-fit");
-  const vAll = makeNode("v-all", { view: "all" }), vControl = makeNode("v-control", { view: "control" });
+  const presets = {
+    all: { x: 0, y: 0, w: 1200, h: 660 },
+    control: { x: 16, y: 18, w: 784, h: 312 },
+    silicon: { x: 24, y: 332, w: 416, h: 306 },
+    input: { x: 404, y: 332, w: 392, h: 306 },
+    harness: { x: 804, y: 18, w: 380, h: 622 },
+  };
+  const viewNodes = Object.keys(presets).map((k) => makeNode(`v-${k}`, { view: k }));
+  const nBus = makeNode("n-bus", { node: "bus" });
   const nFrame = makeNode("n-frame", { node: "frame" });
-  svg.querySelectorAll = () => [nFrame];
+  svg.querySelectorAll = () => [nBus, nFrame];
   const byId = new Map([["board-canvas", canvas], ["board-svg", svg], ["z-pct", pct], ["board-note", note], ["z-in", zIn], ["z-out", zOut], ["z-fit", zFit]]);
 
   vm.runInNewContext(read("board.js"), {
     document: {
       getElementById: (id) => byId.get(id) ?? null,
-      querySelectorAll: (sel) => (sel === "[data-view]" ? [vAll, vControl] : []),
+      querySelectorAll: (sel) => (sel === "[data-view]" ? viewNodes : []),
       createElement: (tag) => ({ tag, textContent: "" }),
     },
   });
 
-  assert.equal(pct.textContent, "100%");
-  listeners.get("v-control:click")();
-  assert.notEqual(svg.attrs.viewBox, "0.0 0.0 1200.0 660.0");
-  assert.equal(vControl.attrs["aria-pressed"], "true");
+  const parseVB = () => svg.attrs.viewBox.split(" ").map(Number);
 
+  assert.equal(pct.textContent, "100%");
+  // Every focus viewpoint must fully enclose its target bounds without clipping
+  for (const [name, target] of Object.entries(presets)) {
+    listeners.get(`v-${name}:click`)();
+    const [vx, vy, vw, vh] = parseVB();
+    assert.ok(vx <= target.x + 0.5 && vy <= target.y + 0.5, `${name} clipped top/left: ${svg.attrs.viewBox}`);
+    assert.ok(vx + vw >= target.x + target.w - 0.5 && vy + vh >= target.y + target.h - 0.5, `${name} clipped bottom/right: ${svg.attrs.viewBox}`);
+    assert.equal(viewNodes.find((v) => v.dataset.view === name).attrs["aria-pressed"], "true");
+  }
+
+  // Zoom in, zoom out, wheel zoom, and fit
+  listeners.get("v-control:click")();
+  const beforeZoom = parseInt(pct.textContent, 10);
   listeners.get("z-in:click")();
-  assert.ok(parseInt(pct.textContent, 10) > 150);
+  assert.ok(parseInt(pct.textContent, 10) > beforeZoom);
+  listeners.get("z-out:click")();
+  assert.equal(parseInt(pct.textContent, 10), beforeZoom);
+
+  let wheelPrevented = false;
+  listeners.get("board-canvas:wheel")({ ctrlKey: true, deltaY: -100, clientX: 500, clientY: 250, preventDefault() { wheelPrevented = true; } });
+  assert.equal(wheelPrevented, true);
+  assert.ok(parseInt(pct.textContent, 10) > beforeZoom);
 
   listeners.get("z-fit:click")();
   assert.equal(pct.textContent, "100%");
 
-  listeners.get("n-frame:keydown")({ key: "Enter", preventDefault() {} });
+  // Pointer drag pans cleanly, handles throwing capture, clears active view, and suppresses trailing click
+  const [x0, y0] = parseVB();
+  listeners.get("board-canvas:pointerdown")({ button: 0, pointerId: 1, clientX: 200, clientY: 200 });
+  listeners.get("board-canvas:pointermove")({ pointerId: 1, pointerType: "mouse", buttons: 1, clientX: 250, clientY: 230 });
+  assert.ok(canvas.classList.set.has("dragging"));
+  assert.equal(viewNodes[0].attrs["aria-pressed"], "false");
+  const [x1, y1] = parseVB();
+  assert.ok(x1 < x0 && y1 < y0, "Dragging right/down must pan viewBox left/up");
+  listeners.get("board-canvas:pointerup")({ pointerId: 1 });
+  assert.equal(canvas.classList.set.has("dragging"), false);
+  listeners.get("n-frame:click")();
+  assert.equal(note.textContent, "", "Click immediately following drag must be suppressed");
+
+  // pointercancel does not select a node; stuck mouse drag with buttons=0 resets cleanly
+  listeners.get("board-canvas:pointerdown")({ button: 0, pointerId: 2, clientX: 100, clientY: 100 });
+  listeners.get("board-canvas:pointercancel")({ pointerId: 2 });
+  assert.equal(note.textContent, "");
+
+  listeners.get("board-canvas:pointerdown")({ button: 0, pointerId: 3, clientX: 100, clientY: 100 });
+  listeners.get("board-canvas:pointermove")({ pointerId: 3, pointerType: "mouse", buttons: 0, clientX: 180, clientY: 180 });
+  assert.equal(canvas.classList.set.has("dragging"), false);
+
+  // Direct click and keyboard Enter both inspect nodes and sync aria-pressed
+  listeners.get("n-frame:click")();
   assert.match(note.textContent, /OwO Frame/);
-  assert.ok(nFrame.classList.set.has("fj-selected"));
+  assert.equal(nFrame.attrs["aria-pressed"], "true");
+  assert.equal(nBus.attrs["aria-pressed"], "false");
+
+  listeners.get("n-bus:keydown")({ key: "Enter", preventDefault() {} });
+  assert.match(note.textContent, /OwO Control Brain/);
+  assert.equal(nBus.attrs["aria-pressed"], "true");
+  assert.equal(nFrame.attrs["aria-pressed"], "false");
 });
