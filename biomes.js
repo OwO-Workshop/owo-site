@@ -154,11 +154,14 @@
     return img;
   };
 
-  const setPopoverOpen = (picker, open, { focusTrigger = false } = {}) => {
+  const setPopoverOpen = (picker, open, { focusTrigger = false, focusOption = false } = {}) => {
     picker.open = Boolean(open);
     picker.pop.hidden = !picker.open;
     picker.trigger.setAttribute("aria-expanded", String(picker.open));
-    if (!picker.open && focusTrigger && typeof picker.trigger.focus === "function") {
+    if (picker.open && focusOption) {
+      const target = picker.options.find((opt) => opt.getAttribute("data-mux-biome") === active.id) ?? picker.options[0];
+      if (target && typeof target.focus === "function") target.focus();
+    } else if (!picker.open && focusTrigger && typeof picker.trigger.focus === "function") {
       picker.trigger.focus();
     }
   };
@@ -167,14 +170,12 @@
     picker.triggerIcon.replaceChildren(buildIcon(active));
     picker.triggerLabel.textContent = active.label;
     for (const opt of picker.options) {
-      const isCurrent = opt.getAttribute("data-mux-biome") === active.id;
-      opt.setAttribute("aria-pressed", String(isCurrent));
-      opt.classList.toggle("is-active", isCurrent);
+      opt.setAttribute("aria-pressed", String(opt.getAttribute("data-mux-biome") === active.id));
     }
   };
 
   const syncExternalButtons = () => {
-    const buttons = document.querySelectorAll("[data-biome]");
+    const buttons = document.querySelectorAll('button[data-biome], [role="button"][data-biome]');
     for (const btn of buttons) {
       if (btn === root) continue;
       btn.setAttribute("aria-pressed", String(btn.dataset.biome === active.id));
@@ -195,22 +196,25 @@
     }));
   };
 
-  const setBiome = (id, { persist = true, emit = true } = {}) => {
+  const setBiome = (id, opts) => {
     const next = BY_ID.get(id);
     if (!next) return null;
+    const persist = opts?.persist !== false;
     active = next;
     root.dataset.biome = active.id;
     root.dataset.habitat = String(active.habitat);
     if (persist) writeStoredBiome(active.id);
     for (const picker of pickers) syncPicker(picker);
     syncExternalButtons();
-    if (emit) emitBiomeChange();
+    emitBiomeChange();
     return active;
   };
 
   const stepBiome = (delta) => {
+    if (!Number.isInteger(delta)) return null;
     const idx = BIOMES.indexOf(active);
-    const nextIdx = (idx + delta + BIOMES.length) % BIOMES.length;
+    const len = BIOMES.length;
+    const nextIdx = (((idx + delta) % len) + len) % len;
     return setBiome(BIOMES[nextIdx].id);
   };
 
@@ -227,13 +231,16 @@
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       for (const picker of pickers) {
-        if (picker.open) setPopoverOpen(picker, false, { focusTrigger: true });
+        if (picker.open) {
+          const shouldFocus = Boolean(document.activeElement && picker.ctrl.contains(document.activeElement));
+          setPopoverOpen(picker, false, { focusTrigger: shouldFocus });
+        }
       }
     });
   };
 
   const mountPicker = (host) => {
-    if (!host || host.dataset?.muxMounted === "true") return null;
+    if (!host || !host.dataset || host.dataset.muxMounted === "true") return null;
     host.dataset.muxMounted = "true";
 
     const ctrl = document.createElement("div");
@@ -334,7 +341,7 @@
 
     prevBtn.addEventListener("click", () => stepBiome(-1));
     nextBtn.addEventListener("click", () => stepBiome(1));
-    trigger.addEventListener("click", () => setPopoverOpen(picker, !picker.open));
+    trigger.addEventListener("click", () => setPopoverOpen(picker, !picker.open, { focusOption: !picker.open }));
 
     ctrl.appendChild(prevBtn);
     ctrl.appendChild(trigger);
@@ -348,12 +355,14 @@
     return picker;
   };
 
+  const initialId = readStoredBiome() ?? (BY_ID.has(root.dataset.biome) ? root.dataset.biome : DEFAULT_BIOME);
+  active = BY_ID.get(initialId);
+
   for (const host of document.querySelectorAll("[data-mux-biome-picker]")) {
     mountPicker(host);
   }
 
-  const initialId = readStoredBiome() ?? (BY_ID.has(root.dataset.biome) ? root.dataset.biome : DEFAULT_BIOME);
-  setBiome(initialId, { persist: false, emit: true });
+  setBiome(initialId, { persist: false });
 
   globalThis.OwOBiomes = Object.freeze({
     STORAGE_KEY,

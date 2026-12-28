@@ -60,11 +60,17 @@ const REQUIRED_ORNAMENTS = [
   "sakura-shrine/lantern.png",
 ];
 
-function createFakeDom({ storedBiome = null, throwOnStorage = false, reducedMotion = false, initialBiome = null } = {}) {
+function createFakeDom({
+  storedBiome = null,
+  throwOnStorage = false,
+  reducedMotion = false,
+  initialBiome = null,
+  pickerCount = 1,
+} = {}) {
+  let activeElement = null;
   class FakeNode {
-    constructor(tag, ns = null) {
+    constructor(tag) {
       this.tagName = tag.toUpperCase();
-      this.namespaceURI = ns;
       this.children = [];
       this.parentNode = null;
       this.attributes = new Map();
@@ -159,6 +165,7 @@ function createFakeDom({ storedBiome = null, throwOnStorage = false, reducedMoti
 
     focus() {
       this.focused = true;
+      activeElement = this;
     }
 
     findAll(pred, out = []) {
@@ -187,22 +194,34 @@ function createFakeDom({ storedBiome = null, throwOnStorage = false, reducedMoti
 
   const root = new FakeNode("html");
   if (initialBiome) root.dataset.biome = initialBiome;
-  const host = new FakeNode("div");
-  host.setAttribute("data-mux-biome-picker", "");
+  const hosts = Array.from({ length: pickerCount }, () => {
+    const h = new FakeNode("div");
+    h.setAttribute("data-mux-biome-picker", "");
+    return h;
+  });
+  const host = hosts[0];
   const externalBtn = new FakeNode("button");
   externalBtn.setAttribute("data-biome", "halloween");
   externalBtn.setAttribute("aria-pressed", "false");
+  const externalArticle = new FakeNode("article");
+  externalArticle.setAttribute("data-biome", "halloween");
   const outsideNode = new FakeNode("main");
 
   const docListeners = new Map();
   const dispatchedEvents = [];
   const doc = {
     documentElement: root,
+    get activeElement() {
+      return activeElement;
+    },
+    set activeElement(el) {
+      activeElement = el;
+    },
     createElement: (tag) => new FakeNode(tag),
-    createElementNS: (ns, tag) => new FakeNode(tag, ns),
     querySelectorAll: (sel) => {
-      if (sel === "[data-mux-biome-picker]") return [host];
-      if (sel === "[data-biome]") return [externalBtn];
+      if (sel === "[data-mux-biome-picker]") return hosts;
+      if (sel === 'button[data-biome], [role="button"][data-biome]') return [externalBtn];
+      if (sel === "[data-biome]") return [externalBtn, externalArticle];
       return [];
     },
     addEventListener: (evt, fn) => {
@@ -256,7 +275,9 @@ function createFakeDom({ storedBiome = null, throwOnStorage = false, reducedMoti
   return {
     root,
     host,
+    hosts,
     externalBtn,
+    externalArticle,
     outsideNode,
     doc,
     docListeners,
@@ -361,6 +382,9 @@ test("biomes.css defines all 14 biomes, root-relative local assets, Mux chrome, 
   const rmBlock = css.match(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(rmBlock, /animation:\s*none\s*!important/, "biomes.css reduced-motion must disable animations");
   assert.match(rmBlock, /transition:\s*none\s*!important/, "biomes.css reduced-motion must disable transitions");
+  assert.doesNotMatch(rmBlock, /transform:\s*none/i, "biomes.css reduced-motion must preserve static scaleX(-1) mirroring");
+  assert.match(css, /@media\s*\(\s*max-width\s*:\s*1280px\s*\)\s*\{[\s\S]*?\.topbar::before,\s*\.topbar::after\s*\{\s*display:\s*none;\s*\}/, "Narrow viewports must hide topbar side sprites so they never overlap the picker");
+  assert.match(css, /--b-bar-w:\s*0px;\s*--b-bar-h:\s*0px;/, "Default quiet biomes must not allocate empty topbar ornament boxes");
 });
 
 test("biomes.js is strict-CSP clean, zero external URLs, zero inline style, and resolves every local icon", () => {
@@ -441,6 +465,7 @@ test("biomes.js mounts OwO Mux picker, switches all 14 biomes, wraps prev/next, 
   assert.equal(trigger.focused, true);
   assert.equal(halloweenOpt.getAttribute("aria-pressed"), "true");
   assert.equal(fx.externalBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(fx.externalArticle.hasAttribute("aria-pressed"), false, "Non-button data-biome containers must not receive aria-pressed");
 
   const lastEvt = fx.dispatchedEvents.at(-1);
   assert.equal(lastEvt.type, "owo:biomechange");
@@ -448,6 +473,18 @@ test("biomes.js mounts OwO Mux picker, switches all 14 biomes, wraps prev/next, 
   assert.equal(lastEvt.detail.label, "Halloween");
   assert.equal(lastEvt.detail.habitat, true);
   assert.ok(Array.isArray(lastEvt.detail.quips) && lastEvt.detail.quips.length >= 1);
+
+  // stepBiome handles large negative/positive deltas and rejects non-integer deltas
+  assert.equal(fx.api.stepBiome(-15)?.id, "deep-ocean");
+  assert.equal(fx.api.stepBiome(15)?.id, "halloween");
+  assert.equal(fx.api.stepBiome(1.5), null);
+  assert.equal(fx.api.stepBiome("1"), null);
+  assert.equal(fx.api.getBiome().id, "halloween");
+
+  // Defensive guards on setBiome(id, null) and invalid mountPicker hosts
+  assert.equal(fx.api.setBiome("space", null)?.id, "space");
+  assert.equal(fx.api.mountPicker(null), null);
+  assert.equal(fx.api.mountPicker({}), null);
 
   // Switch back to quiet biome
   fx.api.setBiome("paper-light");
@@ -473,11 +510,20 @@ test("popover closes on Escape and outside click, and stays open on inside click
   fx.fireDoc("click", { target: hdr });
   assert.equal(pop.hidden, false);
 
-  // Escape closes popover and returns focus to trigger
+  // Escape closes popover and returns focus to trigger when focus is inside picker
+  assert.equal(fx.doc.activeElement, fx.host.querySelector('[data-mux-biome="owo-brass"]'));
   fx.fireDoc("keydown", { key: "Escape" });
   assert.equal(pop.hidden, true);
   assert.equal(trigger.getAttribute("aria-expanded"), "false");
   assert.equal(trigger.focused, true);
+
+  // Escape does not steal focus when focus is outside the picker
+  trigger.dispatch("click");
+  trigger.focused = false;
+  fx.doc.activeElement = fx.outsideNode;
+  fx.fireDoc("keydown", { key: "Escape" });
+  assert.equal(pop.hidden, true);
+  assert.equal(trigger.focused, false);
 
   // Reopen and click outside closes it
   trigger.dispatch("click");
@@ -485,6 +531,20 @@ test("popover closes on Escape and outside click, and stays open on inside click
   fx.fireDoc("click", { target: fx.outsideNode });
   assert.equal(pop.hidden, true);
   assert.equal(trigger.getAttribute("aria-expanded"), "false");
+});
+
+test("multiple pickers stay synchronized and respect initial <html data-biome> fallback", () => {
+  const fx = createFakeDom({ pickerCount: 2, initialBiome: "nord-clean" });
+  assert.equal(fx.root.dataset.biome, "nord-clean");
+  assert.equal(fx.root.dataset.habitat, "false");
+  const [p1, p2] = fx.hosts;
+  assert.equal(p1.querySelector(".mux-biome-trigger-label").textContent, "Nord Clean");
+  assert.equal(p2.querySelector(".mux-biome-trigger-label").textContent, "Nord Clean");
+
+  p1.querySelector('[data-mux-step="next"]').dispatch("click");
+  assert.equal(fx.root.dataset.biome, "cozy-studio");
+  assert.equal(p1.querySelector(".mux-biome-trigger-label").textContent, "Cozy Studio");
+  assert.equal(p2.querySelector(".mux-biome-trigger-label").textContent, "Cozy Studio");
 });
 
 test("persistence restores valid biomes, ignores unknown IDs, and survives throwing localStorage", () => {
