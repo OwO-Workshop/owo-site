@@ -1,0 +1,411 @@
+@font-face {
+  font-family: "Space Grotesk"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("/assets/fonts/sub-SpaceGrotesk-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/assets/fonts/sub-JetBrainsMono-400.woff2") format("woff2");
+}
+
+/* OwO Mux square/pixelated design basis: 0px radius, 2px crisp borders, hard pixel shadows */
+:root {
+  --bg: #101113; --sf: #17191d; --bd: #2b2f38; --tx: #eceae4; --mu: #8c8f96; --acc: #c8a86b; --star: #8db4ff;
+  --ink-on-acc: #101113; --px-sh: rgba(0, 0, 0, .48);
+  --sf-h: color-mix(in srgb, var(--sf) 84%, var(--tx) 16%);
+  --code: color-mix(in srgb, var(--bg) 82%, #000 18%);
+  --pnl: color-mix(in srgb, var(--bg) 52%, var(--sf) 48%);
+  --bd-s: color-mix(in srgb, var(--bd) 68%, var(--bg) 32%);
+  --bd-hi: color-mix(in srgb, var(--bd) 55%, var(--tx) 45%);
+  --hi: color-mix(in srgb, var(--tx) 92%, #fff 8%);
+  --sec: color-mix(in srgb, var(--tx) 78%, var(--mu) 22%);
+  --dim: color-mix(in srgb, var(--mu) 76%, var(--bg) 24%);
+  --acc-hi: color-mix(in srgb, var(--acc) 78%, #fff 22%);
+  --acc-soft: color-mix(in srgb, var(--acc) 15%, transparent);
+  --acc-bd: color-mix(in srgb, var(--acc) 55%, transparent);
+  --b-sky: linear-gradient(180deg, var(--code), var(--bg));
+  --b-bg-fx: none; --b-bg-sz: auto; --bw: 2px;
+  --b-ground: none; --b-la: none; --b-lb: none; --b-ra: none; --b-rb: none;
+  --b-float: none; --b-float-w: 24px; --b-float-h: 24px;
+  --b-bar-l: none; --b-bar-lb: none; --b-bar-w: 0px; --b-bar-h: 0px; --b-swag: none; --b-swag-h: 0px;
+  --b-p-tl: none; --b-p-tl-w: 0px; --b-p-tl-h: 0px; --b-p-tl-top: -4px; --b-p-tl-left: -4px;
+  --b-p-tr: none; --b-p-tr-w: 0px; --b-p-tr-h: 0px; --b-p-tr-top: -4px; --b-p-tr-right: -4px;
+  --b-p-side: none; --b-p-side-w: 0px; --b-p-side-h: 0px;
+  --b-p-top: none; --b-p-top-h: 0px;
+  --display: "Space Grotesk",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --sans: -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  --mono: "JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+
+/* Unified 14 App Biomes (4 quiet + 10 habitat with exact OwO Mux panel & diorama artwork) */
+html[data-biome="owo-brass"] { --bg: #101113; --sf: #17191d; --bd: #2b2f38; --tx: #eceae4; --mu: #8c8f96; --acc: #c8a86b; --star: #8db4ff; --ink-on-acc: #101113; }
+html[data-biome="slate-dark"] { --bg: #0f1117; --sf: #12151d; --bd: #2b3242; --tx: #e6eaf2; --mu: #8b95a8; --acc: #5b8def; --star: #38bdf8; --ink-on-acc: #0b0e14; }
+html[data-biome="paper-light"] {
+  --bg: #f3f4f6; --sf: #ffffff; --bd: #98a2b3; --tx: #101828; --mu: #475467; --acc: #2563eb; --star: #0284c7;
+  --ink-on-acc: #ffffff; --px-sh: rgba(16, 24, 40, .14);
+  --code: #eef0f4; --pnl: #f8f9fb; --sf-h: #eef2f8; --hi: #101828; --sec: #344054; --dim: #667085; --acc-hi: #1d4ed8;
+}
+html[data-biome="nord-clean"] { --bg: #242933; --sf: #272c36; --bd: #434c5e; --tx: #eceff4; --mu: #9aa7bd; --acc: #88c0d0; --star: #81a1c1; --ink-on-acc: #1c2028; }
+
+html[data-biome="cozy-studio"] {
+  --bg: #171412; --sf: #231f1c; --bd: #574e46; --tx: #f7f0e6; --mu: #b5a798; --acc: #f59e0b; --star: #fde68a;
+  --b-sky: linear-gradient(180deg,#1b1512,#261d17,#31251d);
+  --b-bg-fx: url("/assets/biomes/cozy-studio/pegboard_tile.png"); --b-bg-sz: 128px 128px;
+  --b-ground: url("/assets/biomes/cozy-studio/habitat_ground.png");
+  --b-la: url("/assets/biomes/cozy-studio/prop_left_a.png"); --b-lb: url("/assets/biomes/cozy-studio/prop_left_b.png");
+  --b-ra: url("/assets/biomes/cozy-studio/prop_right_a.png"); --b-rb: url("/assets/biomes/cozy-studio/prop_right_b.png");
+  --b-p-tl: url("/assets/biomes/cozy-studio/brass_screw.png"); --b-p-tl-w: 10px; --b-p-tl-h: 10px; --b-p-tl-top: 5px; --b-p-tl-left: 5px;
+  --b-p-tr: url("/assets/biomes/cozy-studio/brass_screw.png"); --b-p-tr-w: 10px; --b-p-tr-h: 10px; --b-p-tr-top: 5px; --b-p-tr-right: 5px;
+}
+html[data-biome="deep-ocean"] {
+  --bg: #04131a; --sf: #08202c; --bd: #155e75; --tx: #e6fffd; --mu: #7dd3cf; --acc: #2dd4bf; --star: #38bdf8;
+  --b-sky: linear-gradient(180deg,#051622,#082334,#0c3147);
+  --b-bg-fx: repeating-linear-gradient(0deg, rgba(45,212,191,.045) 0 12px, transparent 12px 28px);
+  --b-ground: url("/assets/biomes/deep-ocean/habitat_ground.png");
+  --b-la: url("/assets/biomes/deep-ocean/prop_left_a.png"); --b-lb: url("/assets/biomes/deep-ocean/prop_left_b.png");
+  --b-ra: url("/assets/biomes/deep-ocean/prop_right_a.png"); --b-rb: url("/assets/biomes/deep-ocean/prop_right_b.png");
+  --b-float: url("/assets/biomes/deep-ocean/fish_0.png"); --b-float-w: 30px; --b-float-h: 18px;
+  --b-p-tl: url("/assets/biomes/deep-ocean/coral_cluster.png"); --b-p-tl-w: 38px; --b-p-tl-h: 28px; --b-p-tl-left: -4px;
+  --b-p-side: url("/assets/biomes/deep-ocean/kelp_0.png"); --b-p-side-w: 28px; --b-p-side-h: 72px;
+}
+html[data-biome="halloween"] {
+  --bg: #120c1a; --sf: #1d132b; --bd: #5b2d7a; --tx: #fbf4ff; --mu: #bba0cf; --acc: #fb923c; --star: #c084fc;
+  --b-sky: linear-gradient(180deg,#0c0714,#170e26,#231438);
+  --b-bg-fx: radial-gradient(circle at 14% 12%, rgba(251,146,60,.11), transparent 42%), radial-gradient(circle at 86% 84%, rgba(163,230,53,.07), transparent 44%);
+  --b-ground: url("/assets/biomes/halloween/habitat_ground.png");
+  --b-la: url("/assets/biomes/halloween/prop_left_a.png"); --b-lb: url("/assets/biomes/halloween/prop_left_b.png");
+  --b-ra: url("/assets/biomes/halloween/prop_right_a.png"); --b-rb: url("/assets/biomes/halloween/prop_right_b.png");
+  --b-float: url("/assets/biomes/halloween/bat.png"); --b-float-w: 36px; --b-float-h: 18px;
+  --b-bar-l: url("/assets/biomes/halloween/jack_o_lantern_a.png"); --b-bar-lb: url("/assets/biomes/halloween/jack_o_lantern_b.png"); --b-bar-w: 28px; --b-bar-h: 28px;
+  --b-p-tl: url("/assets/biomes/halloween/spiderweb_corner.png"); --b-p-tl-w: 40px; --b-p-tl-h: 40px; --b-p-tl-top: -2px; --b-p-tl-left: -2px;
+  --b-p-tr: url("/assets/biomes/halloween/spiderweb_corner.png"); --b-p-tr-w: 40px; --b-p-tr-h: 40px; --b-p-tr-top: -2px; --b-p-tr-right: -2px;
+}
+html[data-biome="ancient-temple"] {
+  --bg: #14100d; --sf: #1f1915; --bd: #634d39; --tx: #f6eedc; --mu: #b8a38b; --acc: #ff9f1c; --star: #84cc16;
+  --b-sky: linear-gradient(180deg,#17110d,#241911,#2f2014);
+  --b-bg-fx: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 16px, transparent 16px 32px);
+  --b-ground: url("/assets/biomes/ancient-temple/habitat_ground.png");
+  --b-la: url("/assets/biomes/ancient-temple/prop_left_a.png"); --b-lb: url("/assets/biomes/ancient-temple/prop_left_b.png");
+  --b-ra: url("/assets/biomes/ancient-temple/prop_right_a.png"); --b-rb: url("/assets/biomes/ancient-temple/prop_right_b.png");
+  --b-float: url("/assets/biomes/ancient-temple/torch_a.png"); --b-float-w: 24px; --b-float-h: 40px;
+  --b-bar-l: url("/assets/biomes/ancient-temple/torch_a.png"); --b-bar-lb: url("/assets/biomes/ancient-temple/torch_b.png"); --b-bar-w: 22px; --b-bar-h: 36px;
+  --b-p-tl: url("/assets/biomes/ancient-temple/vine_corner.png"); --b-p-tl-w: 40px; --b-p-tl-h: 40px; --b-p-tl-top: -4px; --b-p-tl-left: -4px;
+  --b-p-tr: url("/assets/biomes/ancient-temple/vine_corner.png"); --b-p-tr-w: 40px; --b-p-tr-h: 40px; --b-p-tr-top: -4px; --b-p-tr-right: -4px;
+  --b-p-side: url("/assets/biomes/ancient-temple/side_vine.png"); --b-p-side-w: 16px; --b-p-side-h: 96px;
+}
+html[data-biome="space"] {
+  --bg: #070b14; --sf: #0e1726; --bd: #2a4365; --tx: #e2f1ff; --mu: #84a5c7; --acc: #38bdf8; --star: #818cf8;
+  --b-sky: linear-gradient(180deg,#060a14,#0b1326,#111d36);
+  --b-bg-fx: linear-gradient(rgba(56,189,248,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,.045) 1px, transparent 1px); --b-bg-sz: 24px 24px;
+  --b-ground: url("/assets/biomes/space/habitat_ground.png");
+  --b-la: url("/assets/biomes/space/prop_left_a.png"); --b-lb: url("/assets/biomes/space/prop_left_b.png");
+  --b-ra: url("/assets/biomes/space/prop_right_a.png"); --b-rb: url("/assets/biomes/space/prop_right_b.png");
+  --b-p-tl: url("/assets/biomes/space/pcb_corner.png"); --b-p-tl-w: 48px; --b-p-tl-h: 28px; --b-p-tl-top: -2px; --b-p-tl-left: -2px;
+}
+html[data-biome="sakura-shrine"] {
+  --bg: #170d12; --sf: #24141b; --bd: #7f2943; --tx: #fff1f5; --mu: #d6a4b4; --acc: #f472b6; --star: #fde047;
+  --b-sky: linear-gradient(180deg,#1b111c,#291829,#372034);
+  --b-bg-fx: linear-gradient(rgba(255,200,218,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,200,218,.045) 1px, transparent 1px); --b-bg-sz: 32px 32px;
+  --b-ground: url("/assets/biomes/sakura-shrine/habitat_ground.png");
+  --b-la: url("/assets/biomes/sakura-shrine/prop_left_a.png"); --b-lb: url("/assets/biomes/sakura-shrine/prop_left_b.png");
+  --b-ra: url("/assets/biomes/sakura-shrine/prop_right_a.png"); --b-rb: url("/assets/biomes/sakura-shrine/prop_right_b.png");
+  --b-float: url("/assets/biomes/sakura-shrine/lantern.png"); --b-float-w: 28px; --b-float-h: 44px;
+  --b-bar-l: url("/assets/biomes/sakura-shrine/lantern.png"); --b-bar-lb: url("/assets/biomes/sakura-shrine/lantern.png"); --b-bar-w: 24px; --b-bar-h: 38px;
+  --b-p-tl: url("/assets/biomes/sakura-shrine/shoji_corner.png"); --b-p-tl-w: 36px; --b-p-tl-h: 36px; --b-p-tl-top: -2px; --b-p-tl-left: -2px;
+  --b-p-tr: url("/assets/biomes/sakura-shrine/shoji_corner.png"); --b-p-tr-w: 36px; --b-p-tr-h: 36px; --b-p-tr-top: -2px; --b-p-tr-right: -2px;
+}
+html[data-biome="cyber-arcade"] {
+  --bg: #0b0614; --sf: #150c26; --bd: #6d28d9; --tx: #f5f3ff; --mu: #b79ced; --acc: #e879f9; --star: #22d3ee; --bw: 3px;
+  --b-sky: linear-gradient(180deg,#0b0618,#150a2c,#200e40);
+  --b-bg-fx: linear-gradient(rgba(232,121,249,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.06) 1px, transparent 1px); --b-bg-sz: 20px 20px;
+  --b-ground: url("/assets/biomes/cyber-arcade/habitat_ground.png");
+  --b-la: url("/assets/biomes/cyber-arcade/prop_left_a.png"); --b-lb: url("/assets/biomes/cyber-arcade/prop_left_b.png");
+  --b-ra: url("/assets/biomes/cyber-arcade/prop_right_a.png"); --b-rb: url("/assets/biomes/cyber-arcade/prop_right_b.png");
+  --b-float: url("/assets/biomes/cyber-arcade/arcade_coin.png"); --b-float-w: 16px; --b-float-h: 16px;
+  --b-swag: url("/assets/biomes/cyber-arcade/arcade_strip.png"); --b-swag-h: 8px;
+  --b-p-top: url("/assets/biomes/cyber-arcade/arcade_strip.png"); --b-p-top-h: 6px;
+  --b-p-tr: url("/assets/biomes/cyber-arcade/arcade_heart.png"); --b-p-tr-w: 18px; --b-p-tr-h: 16px; --b-p-tr-top: 8px; --b-p-tr-right: 10px;
+}
+html[data-biome="enchanted-forest"] {
+  --bg: #0b130e; --sf: #152118; --bd: #4d6b3c; --tx: #effae9; --mu: #9eb896; --acc: #a3e635; --star: #34d399;
+  --b-sky: linear-gradient(180deg,#0b1610,#122419,#193122);
+  --b-bg-fx: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 18px, transparent 18px 36px);
+  --b-ground: url("/assets/biomes/enchanted-forest/habitat_ground.png");
+  --b-la: url("/assets/biomes/enchanted-forest/prop_left_a.png"); --b-lb: url("/assets/biomes/enchanted-forest/prop_left_b.png");
+  --b-ra: url("/assets/biomes/enchanted-forest/prop_right_a.png"); --b-rb: url("/assets/biomes/enchanted-forest/prop_right_b.png");
+  --b-bar-l: url("/assets/biomes/enchanted-forest/mushroom_cluster.png"); --b-bar-lb: url("/assets/biomes/enchanted-forest/mushroom_cluster.png"); --b-bar-w: 36px; --b-bar-h: 30px;
+  --b-p-tl: url("/assets/biomes/enchanted-forest/mushroom_cluster.png"); --b-p-tl-w: 36px; --b-p-tl-h: 30px; --b-p-tl-top: -12px; --b-p-tl-left: 8px;
+  --b-p-side: url("/assets/biomes/enchanted-forest/forest_roots.png"); --b-p-side-w: 18px; --b-p-side-h: 90px;
+}
+html[data-biome="christmas"] {
+  --bg: #121714; --sf: #241914; --bd: #6b442e; --tx: #fdf6ec; --mu: #c8ad98; --acc: #f87171; --star: #4ade80;
+  --b-sky: linear-gradient(180deg,#0d1624,#152236,#1d2d44);
+  --b-bg-fx: repeating-linear-gradient(0deg, rgba(0,0,0,.1) 0 2px, transparent 2px 22px);
+  --b-ground: url("/assets/biomes/christmas/habitat_ground.png");
+  --b-la: url("/assets/biomes/christmas/prop_left_a.png"); --b-lb: url("/assets/biomes/christmas/prop_left_b.png");
+  --b-ra: url("/assets/biomes/christmas/prop_right_a.png"); --b-rb: url("/assets/biomes/christmas/prop_right_b.png");
+  --b-float: url("/assets/biomes/christmas/pine_garland_swag.png"); --b-float-w: 64px; --b-float-h: 24px;
+  --b-swag: url("/assets/biomes/christmas/pine_garland_swag.png"); --b-swag-h: 20px;
+  --b-p-top: url("/assets/biomes/christmas/snow_cap.png"); --b-p-top-h: 12px;
+}
+html[data-biome="fourth-of-july"] {
+  --bg: #0b1124; --sf: #131c38; --bd: #334e8c; --tx: #f1f5ff; --mu: #9db4e0; --acc: #f43f5e; --star: #60a5fa; --ink-on-acc: #ffffff;
+  --b-sky: linear-gradient(180deg,#070b1a,#0f1734,#19254d);
+  --b-bg-fx: radial-gradient(circle at 20% 16%, rgba(244,63,94,.12), transparent 42%), radial-gradient(circle at 80% 18%, rgba(96,165,250,.12), transparent 44%);
+  --b-ground: url("/assets/biomes/fourth-of-july/habitat_ground.png");
+  --b-la: url("/assets/biomes/fourth-of-july/prop_left_a.png"); --b-lb: url("/assets/biomes/fourth-of-july/prop_left_b.png");
+  --b-ra: url("/assets/biomes/fourth-of-july/prop_right_a.png"); --b-rb: url("/assets/biomes/fourth-of-july/prop_right_b.png");
+  --b-float: url("/assets/biomes/fourth-of-july/sparkler_a.png"); --b-float-w: 28px; --b-float-h: 40px;
+  --b-swag: url("/assets/biomes/fourth-of-july/bunting_swag.png"); --b-swag-h: 20px;
+  --b-bar-l: url("/assets/biomes/fourth-of-july/sparkler_a.png"); --b-bar-lb: url("/assets/biomes/fourth-of-july/sparkler_b.png"); --b-bar-w: 24px; --b-bar-h: 34px;
+  --b-p-tr: url("/assets/biomes/fourth-of-july/sparkler_a.png"); --b-p-tr-w: 20px; --b-p-tr-h: 28px; --b-p-tr-top: -12px; --b-p-tr-right: 10px;
+}
+
+/* Shared OwO Mux topbar & panel artwork */
+.topbar {
+  border-bottom: var(--bw) solid var(--bd);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.topbar::before, .topbar::after {
+  content: ""; position: absolute; top: 6px; width: var(--b-bar-w); height: var(--b-bar-h);
+  background-image: var(--b-bar-l); background-size: contain; background-repeat: no-repeat;
+  image-rendering: pixelated; pointer-events: none; z-index: 4;
+}
+html[data-biome="halloween"] .topbar::before,
+html[data-biome="halloween"] .topbar::after,
+html[data-biome="ancient-temple"] .topbar::before,
+html[data-biome="ancient-temple"] .topbar::after,
+html[data-biome="fourth-of-july"] .topbar::before,
+html[data-biome="fourth-of-july"] .topbar::after {
+  animation: barFlicker .72s steps(1) infinite;
+}
+.topbar::before { left: 10px; }
+.topbar::after { right: 10px; transform: scaleX(-1); }
+@media (max-width: 1280px) {
+  .topbar::before, .topbar::after { display: none; }
+}
+.topbar-swag {
+  position: absolute; left: 0; right: 0; top: 100%; height: var(--b-swag-h);
+  background-image: var(--b-swag); background-repeat: repeat-x; background-size: auto var(--b-swag-h);
+  image-rendering: pixelated; pointer-events: none; z-index: 3;
+}
+@keyframes barFlicker {
+  0%, 49% { background-image: var(--b-bar-l); }
+  50%, 100% { background-image: var(--b-bar-lb); }
+}
+
+.tile {
+  position: relative;
+  min-width: 0;
+  background: var(--sf);
+  border: var(--bw) solid var(--bd);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--px-sh);
+  transition: border-color .14s, background-color .14s;
+}
+.tile::before {
+  content: ""; position: absolute; pointer-events: none; z-index: 4; image-rendering: pixelated;
+  top: var(--b-p-tl-top); left: var(--b-p-tl-left); width: var(--b-p-tl-w); height: var(--b-p-tl-h);
+  background-image: var(--b-p-tl); background-size: contain; background-repeat: no-repeat;
+}
+html[data-biome="deep-ocean"] .tile::before { top: auto; bottom: -2px; }
+html[data-biome="christmas"] .tile::before,
+html[data-biome="cyber-arcade"] .tile::before {
+  top: -5px; left: -2px; right: -2px; width: auto; height: var(--b-p-top-h);
+  background-image: var(--b-p-top); background-repeat: repeat-x; background-size: auto var(--b-p-top-h);
+}
+.tile::after {
+  content: ""; position: absolute; pointer-events: none; z-index: 4; image-rendering: pixelated;
+  top: var(--b-p-tr-top); right: var(--b-p-tr-right); width: var(--b-p-tr-w); height: var(--b-p-tr-h);
+  background-image: var(--b-p-tr); background-size: contain; background-repeat: no-repeat; transform: scaleX(-1);
+}
+html[data-biome="ancient-temple"] .tile::after,
+html[data-biome="enchanted-forest"] .tile::after {
+  top: 24px; right: -9px; width: var(--b-p-side-w); height: var(--b-p-side-h);
+  background-image: var(--b-p-side); background-size: var(--b-p-side-w) var(--b-p-side-h); background-repeat: repeat-y; transform: scaleX(-1);
+}
+html[data-biome="deep-ocean"] .tile::after {
+  top: auto; bottom: -2px; right: -4px; width: var(--b-p-side-w); height: var(--b-p-side-h);
+  background-image: var(--b-p-side); background-size: contain; transform: none; animation: kelpPanels 2.8s steps(1) infinite;
+}
+@keyframes kelpPanels {
+  0%, 24% { background-image: url("/assets/biomes/deep-ocean/kelp_0.png"); }
+  25%, 49% { background-image: url("/assets/biomes/deep-ocean/kelp_2.png"); }
+  50%, 74% { background-image: url("/assets/biomes/deep-ocean/kelp_4.png"); }
+  75%, 100% { background-image: url("/assets/biomes/deep-ocean/kelp_6.png"); }
+}
+.orn-side-l {
+  position: absolute; top: 24px; left: -9px; width: var(--b-p-side-w); height: var(--b-p-side-h);
+  background-image: var(--b-p-side); background-size: var(--b-p-side-w) var(--b-p-side-h); background-repeat: no-repeat;
+  image-rendering: pixelated; pointer-events: none; z-index: 4;
+}
+html[data-biome="deep-ocean"] .orn-side-l {
+  top: auto; bottom: -2px; left: -4px; background-size: contain; animation: kelpPanels 3.2s steps(1) infinite;
+}
+
+/* Top-Right OwO Mux Biome Picker */
+.mux-biome-ctrl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.mux-biome-step {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-width: 24px;
+  box-sizing: border-box;
+  background: var(--code);
+  color: var(--mu);
+  border: 2px solid var(--bd);
+  border-radius: 0;
+  font: 700 12px/1 var(--mono);
+  padding: 0 6px;
+  cursor: pointer;
+}
+.mux-biome-step:hover {
+  color: var(--hi);
+  border-color: var(--acc);
+}
+.mux-biome-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  box-sizing: border-box;
+  background: var(--sf);
+  color: var(--hi);
+  border: 2px solid var(--acc);
+  border-radius: 0;
+  font: 700 11px/1 var(--mono);
+  padding: 0 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mux-biome-trigger:hover,
+.mux-biome-trigger[aria-expanded="true"] {
+  background: var(--sf-h);
+  border-color: var(--acc-hi);
+}
+.mux-biome-trigger-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.mux-biome-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  image-rendering: pixelated;
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.mux-biome-caret {
+  font-size: 10px;
+  color: var(--mu);
+  margin-left: 2px;
+}
+.mux-biome-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  background: var(--sf);
+  border: 2px solid var(--bd-hi);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--px-sh);
+  padding: 8px;
+  width: min(372px, calc(100vw - 24px));
+}
+.mux-biome-pop[hidden] {
+  display: none !important;
+}
+.mux-biome-pop-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 700 10px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--mu);
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--bd);
+}
+.mux-biome-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.mux-biome-opt {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  padding: 6px 8px;
+  background: var(--code);
+  border: 2px solid var(--bd);
+  border-radius: 0;
+  color: var(--tx);
+  font-family: var(--mono);
+  cursor: pointer;
+}
+.mux-biome-opt:hover {
+  border-color: var(--acc);
+  background: var(--sf-h);
+}
+.mux-biome-opt[aria-pressed="true"] {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  color: var(--hi);
+}
+.mux-biome-opt-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mux-biome-opt-tag {
+  font-size: 9px;
+  color: var(--mu);
+  letter-spacing: .06em;
+  padding-left: 20px;
+}
+.mux-biome-step:focus-visible,
+.mux-biome-trigger:focus-visible,
+.mux-biome-opt:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .mux-biome-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar::before,
+  .topbar::after,
+  .tile,
+  .tile::before,
+  .tile::after,
+  .orn-side-l,
+  .mux-biome-step,
+  .mux-biome-trigger,
+  .mux-biome-opt {
+    animation: none !important;
+    transition: none !important;
+  }
+}
