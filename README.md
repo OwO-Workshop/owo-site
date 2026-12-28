@@ -15,6 +15,12 @@ node --test tests/site.test.mjs
 python3 -m http.server 8080
 ```
 
+## Whitepapers
+
+Firebase serves the Almanac at `/whitepapers`. For the static local preview, open `/whitepapers/reader.html`. The reader, PDF, Markdown, chapter index, plugin ZIP, full audio and captions come from the same edition of `owo-whitepapers`. Stage only the files tracked in this revision. Removed publications should return HTTP 404.
+
+The optional read-along player loads `whitepapers/audio/words.js` as a deferred local script under the existing content security policy. Its `almanacTimes` array contains the measured millisecond pairs from `growing-software-v3/audio/words.json`, in order. Each whitespace-delimited caption token has one pair. Update the timings together with the M4A and VTT. The site tests compare the manuscript, visible words and caption intervals. The [feature map](docs/feature-map.md) lists the playback checks.
+
 ## Homebrew release status
 
 The hero links to the [tap releases](https://github.com/OwO-Workshop/homebrew-owo/releases) while downloads are pending. It works without JavaScript. The installer fixture in `tests/verified-install.html` stays out of Firebase hosting.
