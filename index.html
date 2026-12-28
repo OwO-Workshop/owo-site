@@ -1,35 +1,96 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-biome="owo-brass" data-habitat="false">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OwO Workshop — Playfully Powerful</title>
 <meta name="description" content="100% local, zero-telemetry developer instruments for Apple Silicon.">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='4' fill='%23141923'/%3E%3Cpath fill='%23cbd5e1' d='M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z'/%3E%3Cpath fill='%230f131a' d='M5 7h2v2H5zm4 0h2v2H9z'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%237c8ba3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/biomes.css">
 <link rel="stylesheet" href="styles.css">
+<script src="/biomes.js" defer></script>
 <script src="site.js" defer></script>
+<script src="board.js" defer></script>
 </head>
 <body>
 <header class="topbar">
 <div class="topbar-inner">
   <a class="brand" href="https://github.com/OwO-Workshop">
-    <span class="bmark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="#cbd5e1" d="M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z"/><path fill="#0f131a" d="M5 7h2v2H5zm4 0h2v2H9z"/><rect x="7" y="10" width="2" height="1" fill="#7c8ba3"/></svg></span>
+    <span class="bmark" aria-hidden="true"><img class="bmark-img px" src="assets/icons/owo-line.svg" width="24" height="24" alt=""></span>
     <span>OwO Workshop</span>
   </a>
-  <nav class="nav" aria-label="Primary">
-    <a class="nlink" href="/whitepapers">Whitepapers</a>
-    <a class="nlink" href="https://github.com/OwO-Workshop">GitHub</a>
-    <a class="nlink" href="https://github.com/OwO-Workshop/homebrew-owo">Homebrew</a>
-  </nav>
+  <div class="topbar-right">
+    <nav class="nav" aria-label="Primary">
+      <a class="nlink" href="/whitepapers">Whitepapers</a>
+      <a class="nlink" href="https://github.com/OwO-Workshop/homebrew-owo">Homebrew</a>
+      <a class="nlink" href="https://github.com/OwO-Workshop">GitHub</a>
+    </nav>
+    <div data-mux-biome-picker></div>
+  </div>
 </div>
+<span class="topbar-swag" aria-hidden="true"></span>
 </header>
 
 <main class="page">
-<section class="hero" aria-labelledby="hero-title">
-  <div class="eyebrow"><i class="dot d-sage" aria-hidden="true"></i>THE OWO LINE &middot; MACOS APPLE SILICON</div>
-  <h1 id="hero-title">Playfully Powerful.</h1>
-  <p class="lead">100% local, zero-telemetry developer instruments for Apple Silicon.</p>
+<div class="bento">
+  <section class="tile c5 hero-tile" aria-labelledby="hero-title">
+    <span class="orn-side-l" aria-hidden="true"></span>
+    <div class="kicker">macOS Apple Silicon &nbsp;|&nbsp; Apache-2.0 / MIT</div>
+    <div>
+      <h1 id="hero-title">Playfully Powerful.</h1>
+      <p class="lead">100% local, zero-telemetry developer instruments for Apple Silicon.</p>
+    </div>
+    <div class="hero-foot">Zero Network (Zone B1) &nbsp;|&nbsp; ~/.owo/</div>
+  </section>
+
+  <section class="tile c4 biome-tile" aria-label="Biomes and OwO Buddy">
+    <div class="tbar">
+      <strong id="biome-name">OwO Brass</strong>
+      <span id="biome-tag" class="btag">Quiet default</span>
+    </div>
+    <div id="buddy-stage" class="bstage" role="img" aria-label="OwO Brass quiet biome oscilloscope">
+      <div class="quiet-scope" aria-hidden="true">
+        <span class="scope-note">Quiet biome &middot; zero habitat motion</span>
+        <svg class="scope-svg" viewBox="0 0 360 56" preserveAspectRatio="none" shape-rendering="crispEdges">
+          <path class="rib-a" d="M0 36 H44 V20 H92 V42 H148 V14 H204 V38 H264 V22 H316 V34 H360"/>
+          <path class="rib-b" d="M0 44 H76 V30 H164 V46 H244 V28 H360"/>
+          <rect class="rib-node" x="145" y="11" width="6" height="6"/>
+        </svg>
+        <span class="scope-hint">Pick a biome below or in the topbar to load OwO Mux assets</span>
+      </div>
+      <div class="habitat" aria-hidden="true">
+        <div class="bquip" aria-live="polite"><span class="qdot"></span><span id="buddy-quip">quiet machined focus</span></div>
+        <div class="h-float"></div>
+        <div class="h-prop h-left"></div>
+        <div class="h-prop h-right"></div>
+        <div class="bfloor"></div>
+        <div class="bcarrier">
+          <div class="bshadow"></div>
+          <div class="bflip"><div class="bsprite"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="swatches" role="group" aria-label="Choose Biome">
+      <button type="button" class="sw sw-brass" data-biome="owo-brass" aria-pressed="true" title="OwO Brass (Quiet default)" aria-label="OwO Brass"><svg class="sw-svg" viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#c8a86b" d="M3 3h2v2H3zm8 0h2v2h-2zM3 5h10v8H3z"/><path fill="#101113" d="M5 7h2v2H5zm4 0h2v2H9zm-2 3h2v1H7z"/></svg></button>
+      <button type="button" class="sw sw-slate" data-biome="slate-dark" aria-pressed="false" title="Slate Dark" aria-label="Slate Dark"><svg class="sw-svg" viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#5b8def" d="M3 4h2v2H3zm2 2h2v2H5zm-2 2h2v2H3zm5 2h5v2H8z"/></svg></button>
+      <button type="button" class="sw sw-paper" data-biome="paper-light" aria-pressed="false" title="Paper Light" aria-label="Paper Light"><svg class="sw-svg" viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2563eb" d="M7 1h2v2H7zm0 12h2v2H7zM1 7h2v2H1zm12 0h2v2h-2zM3 3h2v2H3zm8 0h2v2h-2zM3 11h2v2H3zm8 0h2v2h-2zM5 5h6v6H5z"/></svg></button>
+      <button type="button" class="sw sw-nord" data-biome="nord-clean" aria-pressed="false" title="Nord Clean" aria-label="Nord Clean"><svg class="sw-svg" viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#88c0d0" d="M7 2h2v12H7zM2 7h12v2H2zM4 4h2v2H4zm6 0h2v2h-2zM4 10h2v2H4zm6 0h2v2h-2z"/></svg></button>
+      <button type="button" class="sw sw-cozy" data-biome="cozy-studio" aria-pressed="false" title="Cozy Studio" aria-label="Cozy Studio"><img class="sw-img" src="assets/biomes/cozy-studio/prop_left_a.png" width="18" height="22" alt=""></button>
+      <button type="button" class="sw sw-ocean" data-biome="deep-ocean" aria-pressed="false" title="Deep Ocean" aria-label="Deep Ocean"><img class="sw-img" src="assets/biomes/deep-ocean/jellyfish_0.png" width="18" height="22" alt=""></button>
+      <button type="button" class="sw sw-halloween" data-biome="halloween" aria-pressed="false" title="Halloween" aria-label="Halloween"><img class="sw-img" src="assets/biomes/halloween/jack_o_lantern_a.png" width="20" height="20" alt=""></button>
+      <button type="button" class="sw sw-temple" data-biome="ancient-temple" aria-pressed="false" title="Ancient Temple" aria-label="Ancient Temple"><img class="sw-img" src="assets/biomes/ancient-temple/torch_a.png" width="14" height="22" alt=""></button>
+      <button type="button" class="sw sw-space" data-biome="space" aria-pressed="false" title="Space" aria-label="Space"><img class="sw-img" src="assets/biomes/space/prop_left_a.png" width="18" height="22" alt=""></button>
+      <button type="button" class="sw sw-sakura" data-biome="sakura-shrine" aria-pressed="false" title="Sakura Shrine" aria-label="Sakura Shrine"><img class="sw-img" src="assets/biomes/sakura-shrine/lantern.png" width="14" height="22" alt=""></button>
+      <button type="button" class="sw sw-arcade" data-biome="cyber-arcade" aria-pressed="false" title="Cyber Arcade" aria-label="Cyber Arcade"><img class="sw-img" src="assets/biomes/cyber-arcade/prop_left_a.png" width="18" height="22" alt=""></button>
+      <button type="button" class="sw sw-forest" data-biome="enchanted-forest" aria-pressed="false" title="Enchanted Forest" aria-label="Enchanted Forest"><img class="sw-img" src="assets/biomes/enchanted-forest/mushroom_cluster.png" width="22" height="18" alt=""></button>
+      <button type="button" class="sw sw-xmas" data-biome="christmas" aria-pressed="false" title="Christmas" aria-label="Christmas"><img class="sw-img" src="assets/biomes/christmas/prop_left_a.png" width="18" height="22" alt=""></button>
+      <button type="button" class="sw sw-july" data-biome="fourth-of-july" aria-pressed="false" title="4th of July" aria-label="4th of July"><img class="sw-img" src="assets/biomes/fourth-of-july/sparkler_a.png" width="16" height="22" alt=""></button>
+    </div>
+  </section>
+
+  <section class="tile c3 release-tile" aria-label="Homebrew distribution">
+    <div class="kicker">Homebrew</div>
   <div class="install">
     <div class="ibar">
       <span class="msm">Homebrew · Release pending</span>
@@ -37,207 +98,358 @@
     </div>
     <p class="release-note">Downloads will appear on GitHub once the signed apps are ready.</p>
   </div>
-</section>
+  </section>
 
-<section class="showcase" aria-label="Instrument preview">
-  <div class="mode-row">
-    <div><strong>Appearance</strong> <span id="preview-boring">Boring is the default. Try Fun to preview Buddy and three biomes.</span></div>
-    <div class="msw" role="group" aria-label="Appearance mode">
-      <button id="mode-boring" aria-describedby="preview-boring" class="mopt" type="button" aria-pressed="true">Boring</button>
-      <button id="mode-fun" class="mopt" type="button" aria-pressed="false">Fun</button>
-    </div>
-  </div>
-  <article id="preview-fun" class="pc pc-f" data-biome="cozy" hidden>
-    <header class="pch">
-      <div class="rg8"><i class="dot d-sand" aria-hidden="true"></i><h2>Fun Mode</h2><span class="tag ta">OPT-IN</span></div>
-      <span class="pmeta">Local Metal Buddy + Biomes</span>
-    </header>
-    <div class="fstage">
-      <div class="bbox">
-        <div id="buddy-stage" class="bstage" role="img" aria-label="OwO Buddy pixel bot roaming in Cozy Studio biome">
-          <div class="scene sc-cozy" aria-hidden="true">
-            <div class="lamp-glow"></div>
-            <svg class="prop-lamp" viewBox="0 0 24 32" width="30" height="40"><path fill="#8b7355" d="M6 29h12v3H6z"/><path fill="#a88c68" d="M10 9h8v3h-5v17h-3z"/><path fill="#7c634c" d="M13 11h9v5h-9z"/><path fill="#e2c89d" d="M15 16h6v2h-6z"/></svg>
-            <svg class="prop-mug" viewBox="0 0 28 24" width="34" height="30"><path fill="#b8a596" d="M3 14h8v10H3z"/><path fill="#9a8779" d="M11 16h3v5h-3z"/><path fill="#5e463b" d="M4 15h6v2H4z"/><path fill="#9c7361" d="M17 17h8v7h-8z"/><path fill="#7da08d" d="M19 12h4v5h-4z"/><path fill="#678a78" d="M17 14h2v3h-2zm6 0h2v3h-2z"/></svg>
-            <i class="steam s1"></i><i class="steam s2"></i><i class="steam s3"></i>
-            <i class="mote m1"></i><i class="mote m2"></i><i class="mote m3"></i><i class="mote m4"></i>
-          </div>
-          <div class="scene sc-ocean" aria-hidden="true">
-            <div class="caustic"></div>
-            <svg class="kelp k1" viewBox="0 0 12 36" width="16" height="48"><g id="px-kelp"><path fill="#45756a" d="M5 30h3v6H5zm-1-6h3v6H4z"/><path fill="#629688" d="M2 25h2v3H2zm3-7h3v6H5zm-1-6h3v6H4z"/><path fill="#83b4a6" d="M8 19h2v3H8zm-6-6h2v3H2zm3-7h3v6H5zm1-4h2v4H6z"/></g></svg>
-            <svg class="kelp k2" viewBox="0 0 12 36" width="13" height="36"><use href="#px-kelp"/></svg>
-            <svg class="kelp k3" viewBox="0 0 12 36" width="13" height="38"><use href="#px-kelp"/></svg>
-            <svg class="kelp k4" viewBox="0 0 12 36" width="16" height="46"><use href="#px-kelp"/></svg>
-            <svg class="coral" viewBox="0 0 20 14" width="24" height="17"><path fill="#a87670" d="M4 8h3v6H4zm10 1h3v5h-3z"/><path fill="#c7928a" d="M2 5h3v4H2zm6 1h3v8H8zm3-2h3v5h-3z"/></svg>
-            <svg class="sea-fish" viewBox="0 0 16 10" width="24" height="15"><path fill="#c78b73" d="M0 3h2v4H0zm2 1h2v2H2zm5-3h3v1H7z"/><path fill="#d69c84" d="M4 2h8v6H4zm8 1h2v4h-2z"/><path fill="#e6c8b6" d="M6 5h5v2H6z"/><path fill="#18272d" d="M11 3h2v2h-2z"/></svg>
-            <svg class="sea-jelly" viewBox="0 0 14 16" width="19" height="22"><path fill="#b7d2da" d="M4 1h6v2H4z"/><path fill="#9fc0cb" d="M2 3h10v4H2z"/><path fill="#d4e6ec" d="M4 3h3v2H4z"/><path fill="#86abb8" d="M3 7h8v2H3zm0 2h2v5H3zm3 0h2v6H6zm3 0h2v4H9z"/></svg>
-            <i class="bub b1"></i><i class="bub b2"></i><i class="bub b3"></i><i class="bub b4"></i><i class="bub b5"></i>
-          </div>
-          <div class="scene sc-spooky" aria-hidden="true">
-            <svg class="moon" viewBox="0 0 14 14" width="20" height="20"><path fill="#cfc9de" d="M4 1h6v2H4zM2 3h4v8H2zm4 0h2v2H6zm0 6h2v2H6zm-2 2h6v2H4z"/></svg>
-            <svg class="web web-l" viewBox="0 0 28 28" width="38" height="38"><path id="px-web" d="M0 0h28v1H0zm0 0v28h1V0zm0 0l22 22h-1L0 1zM0 10h12v1H0zm10 0v12h1V10zM0 18h18v1H0zm18 0v10h1V18z" fill="#c4bdd6" opacity=".34"/></svg>
-            <svg class="web web-r" viewBox="0 0 28 28" width="38" height="38"><use href="#px-web"/></svg>
-            <div class="spider-rig">
-              <div class="spider-line"></div>
-              <svg class="spider" viewBox="0 0 16 12" width="22" height="16"><path fill="#3a3148" d="M5 3h6v5H5zm1-1h4v1H6z"/><path fill="#dba079" d="M6 5h1v1H6zm3 0h1v1H9z"/><path fill="#a8a0be" d="M2 2h3v1H2zM1 4h4v1H1zm1 2h3v1H2zm1 2h2v1H3zm8-6h3v1h-3zm0 2h4v1h-4zm0 2h3v1h-3zm0 2h2v1h-2z"/></svg>
-            </div>
-            <div class="pumpkin-glow"></div>
-            <svg class="pumpkin" viewBox="0 0 18 16" width="28" height="25"><path fill="#637a62" d="M8 1h2v3H8z"/><path fill="#c77e5b" d="M4 4h10v2H4zM2 6h14v7H2z"/><path fill="#a46144" d="M4 13h10v2H4z"/><path fill="#ecd29a" d="M5 7h2v2H5zm6 0h2v2h-2zM5 10h1v1H5zm7 0h1v1h-1zm-6 1h6v1H6z"/></svg>
-            <i class="wisp w1"></i><i class="wisp w2"></i><i class="wisp w3"></i><i class="wisp w4"></i>
-          </div>
-          <div class="bquip" aria-live="polite"><span class="qdot" aria-hidden="true"></span><span id="buddy-quip">warm desk lamp...</span></div>
-          <div class="bfloor" aria-hidden="true"></div>
-          <div class="bcarrier" aria-hidden="true">
-            <div class="bshadow"></div>
-            <div class="bflip"><div class="bsprite"></div></div>
-          </div>
+  <section class="line c12" aria-labelledby="line-title">
+    <div class="shead"><h2 id="line-title">The instrument line</h2><span>5 local-first packages &middot; github.com/OwO-Workshop</span></div>
+    <div class="bento pgrid">
+      <a class="tile c7 card" href="https://github.com/OwO-Workshop/owo-core">
+        <div class="ch">
+          <div class="ct"><span class="pbox"><img class="picon px" src="assets/icons/owo-mux.svg" width="32" height="32" alt=""></span><div class="ctext"><h3>OwO Core &amp; Mux</h3><span class="slug">owo-core</span></div></div>
+          <span class="ghlink" aria-hidden="true">GitHub</span>
         </div>
-        <div class="blabel">OwO Buddy &middot; Metal 120Hz</div>
+        <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Core and Mux diagram: 3-pane Metal terminal workspace with session list, PTY output, telemetry bar, and owod.sock local daemon bus">
+          <rect x="14" y="12" width="280" height="108" class="d-box"/><path d="M14 29h280M88 29v66" class="d-div"/>
+          <rect x="22" y="18" width="4" height="4" class="d-dot"/><rect x="30" y="18" width="4" height="4" class="d-dot"/><rect x="38" y="18" width="4" height="4" class="d-dot"/>
+          <text x="50" y="23.5" class="d-dim d-xs">OwO Mux &middot; 120Hz Metal</text>
+          <rect x="20" y="35" width="62" height="16" class="d-act"/><rect x="25" y="41" width="4" height="4" class="d-accf"/>
+          <text x="34" y="46" class="d-atx d-xs">agent-1</text><text x="34" y="64" class="d-mu d-xs">agent-2</text><text x="34" y="81" class="d-dim d-xs">shell</text>
+          <text x="98" y="46" class="d-tx d-sm">$ owo-core status</text><text x="98" y="62" class="d-mu d-xs">pty=3  metal=120Hz</text><text x="98" y="78" class="d-mu d-xs">zone=B1  net=0B</text>
+          <rect x="194" y="71" width="5" height="9" class="d-accf"/>
+          <rect x="20" y="97" width="268" height="17" class="d-box2"/><text x="28" y="108.5" class="d-tx d-xs">CTX 42% &middot; 5H 15% &middot; PACE 0.8x</text>
+          <rect x="230" y="103" width="50" height="5" class="d-trk"/><rect x="230" y="103" width="22" height="5" class="d-accf"/>
+          <path d="M294 66h28" class="d-bus"/><rect x="292" y="64" width="4" height="4" class="d-accf"/><path d="M317 62.5l5 3.5-5 3.5" class="d-arr"/>
+          <rect x="324" y="34" width="82" height="64" class="d-boxh"/><text x="365" y="51" text-anchor="middle" class="d-dim d-xxs">LOCAL DAEMON</text>
+          <rect x="331" y="57" width="68" height="19" class="d-pill"/><text x="365" y="69.5" text-anchor="middle" class="d-atx d-xs">owod.sock</text><text x="365" y="89" text-anchor="middle" class="d-mu d-xxs">Unix IPC</text>
+        </svg></div>
+        <p>120Hz Apple Silicon Metal multi-agent terminal cockpit, live CTX/5H/7D/PACE telemetry across top coding agents, 14 unified biomes, plus optional local Metal OwO Buddy.</p>
+      </a>
+
+      <a class="tile c5 card" href="https://github.com/OwO-Workshop/owo-speak">
+        <div class="ch">
+          <div class="ct"><span class="pbox"><img class="picon px" src="assets/icons/owo-speak.svg" width="32" height="32" alt=""></span><div class="ctext"><h3>OwO Speak</h3><span class="slug">owo-speak</span></div></div>
+          <span class="ghlink" aria-hidden="true">GitHub</span>
+        </div>
+        <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Speak diagram: audio waveform bar flowing into on-device CoreML and ANE chip with zero cloud to Transcript and Virtual Cam outputs">
+          <rect x="14" y="20" width="124" height="92" class="d-box"/><text x="76" y="36" text-anchor="middle" class="d-dim d-xxs">3-STATE BAR</text>
+          <rect x="38" y="44" width="76" height="10" class="d-box2"/><rect x="66" y="47" width="4" height="4" class="d-dot"/><rect x="74" y="47" width="4" height="4" class="d-dot"/><rect x="82" y="47" width="4" height="4" class="d-dot"/>
+          <path d="M76 57v8m-2.5-2.5L76 65l2.5-2.5" class="d-arr"/>
+          <rect x="26" y="69" width="100" height="30" class="d-act"/>
+          <rect x="39" y="81" width="4" height="6" class="d-accf"/><rect x="47" y="78" width="4" height="12" class="d-accf"/><rect x="55" y="75" width="4" height="18" class="d-accf"/><rect x="63" y="79" width="4" height="10" class="d-secf"/><rect x="71" y="74" width="4" height="20" class="d-accf"/><rect x="79" y="77" width="4" height="14" class="d-accf"/><rect x="87" y="76" width="4" height="16" class="d-secf"/><rect x="95" y="79" width="4" height="10" class="d-accf"/><rect x="103" y="81" width="4" height="6" class="d-accf"/>
+          <path d="M138 66h18" class="d-bus"/><path d="M151 62.5l5 3.5-5 3.5" class="d-arr"/>
+          <path d="M180 20v6m20-6v6m22-6v6m20-6v6M180 106v6m20-6v6m22-6v6m20-6v6" class="d-pin"/>
+          <rect x="158" y="26" width="106" height="80" class="d-boxh"/><text x="211" y="45" text-anchor="middle" class="d-dim d-xxs">ON-DEVICE</text><text x="211" y="64" text-anchor="middle" class="d-atx d-md">CoreML / ANE</text>
+          <rect x="171" y="76" width="80" height="18" class="d-pill"/><rect x="180" y="83" width="4" height="4" class="d-secf"/><text x="215" y="88" text-anchor="middle" class="d-mu d-xxs">Zero Cloud</text>
+          <path d="M264 66h10V41h12M274 66v25h12" class="d-bus"/><path d="M281 37.5l5 3.5-5 3.5M281 87.5l5 3.5-5 3.5" class="d-arr"/>
+          <rect x="288" y="20" width="118" height="40" class="d-box"/><text x="300" y="38" class="d-tx d-sm">Transcript</text><text x="300" y="51" class="d-mu d-xxs">Dictation + Snippets</text>
+          <rect x="288" y="72" width="118" height="40" class="d-box"/><text x="300" y="90" class="d-tx d-sm">Virtual Cam</text><text x="300" y="103" class="d-mu d-xxs">CMIOExtension</text>
+        </svg></div>
+        <p>Zero-network CoreML/ANE voice dictation, meetings, snippets, 3-state floating bar, Studio window, and sandboxed CMIOExtension virtual camera overlay.</p>
+      </a>
+
+      <a class="tile c4 card" href="https://github.com/OwO-Workshop/owo-macros">
+        <div class="ch">
+          <div class="ct"><span class="pbox"><img class="picon px" src="assets/icons/owo-macros.svg" width="32" height="32" alt=""></span><div class="ctext"><h3>OwO Macros</h3><span class="slug">owo-macros</span></div></div>
+          <span class="ghlink" aria-hidden="true">GitHub</span>
+        </div>
+        <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Macros diagram: 5-key macro keypad routing through owod.sock to Active Session or App">
+          <rect x="14" y="16" width="194" height="100" class="d-box"/><text x="24" y="31" class="d-dim d-xxs">5-KEY MACRO PAD</text>
+          <rect x="24" y="39" width="54" height="31" class="d-act"/><text x="51" y="58" text-anchor="middle" class="d-atx d-sm">Speak</text>
+          <rect x="84" y="39" width="54" height="31" class="d-box2"/><text x="111" y="58" text-anchor="middle" class="d-tx d-sm">Tab</text>
+          <rect x="144" y="39" width="54" height="31" class="d-box2"/><text x="171" y="58" text-anchor="middle" class="d-tx d-sm">Enter</text>
+          <rect x="24" y="76" width="84" height="31" class="d-box2"/><text x="66" y="95" text-anchor="middle" class="d-tx d-sm">Ticket</text>
+          <rect x="114" y="76" width="84" height="31" class="d-box2"/><text x="156" y="95" text-anchor="middle" class="d-tx d-sm">Custom</text>
+          <path d="M208 66h18" class="d-bus"/><path d="M221 62.5l5 3.5-5 3.5" class="d-arr"/>
+          <rect x="228" y="40" width="76" height="52" class="d-boxh"/><text x="266" y="58" text-anchor="middle" class="d-dim d-xxs">LOCAL BUS</text><text x="266" y="75" text-anchor="middle" class="d-atx d-xs">owod.sock</text>
+          <path d="M304 66h18" class="d-bus"/><path d="M317 62.5l5 3.5-5 3.5" class="d-arr"/>
+          <rect x="324" y="26" width="82" height="80" class="d-box"/><rect x="363" y="38" width="4" height="4" class="d-secf"/>
+          <text x="365" y="58" text-anchor="middle" class="d-tx d-sm">Active</text><text x="365" y="72" text-anchor="middle" class="d-tx d-sm">Session</text><text x="365" y="90" text-anchor="middle" class="d-mu d-xs">/ App</text>
+        </svg></div>
+        <p>Native macOS Wooting UwU HID keypad &amp; global hotkey router with optional exclusive seize and minimal Studio UI.</p>
+      </a>
+
+      <a class="tile c4 card" href="https://github.com/OwO-Workshop/owo-frame">
+        <div class="ch">
+          <div class="ct"><span class="pbox"><img class="picon px" src="assets/icons/owo-frame.svg" width="32" height="32" alt=""></span><div class="ctext"><h3>OwO Frame</h3><span class="slug">owo-frame</span></div></div>
+          <span class="ghlink" aria-hidden="true">GitHub</span>
+        </div>
+        <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Frame diagram: global snap shortcuts routing through owod.sock to AXUIElement window splits">
+          <rect x="14" y="18" width="132" height="96" class="d-box"/><text x="24" y="33" class="d-dim d-xxs">SNAP HOTKEYS</text>
+          <rect x="24" y="42" width="52" height="28" class="d-act"/><text x="50" y="59" text-anchor="middle" class="d-atx d-xs">Left</text>
+          <rect x="82" y="42" width="54" height="28" class="d-box2"/><text x="109" y="59" text-anchor="middle" class="d-tx d-xs">Right</text>
+          <rect x="24" y="76" width="112" height="28" class="d-box2"/><text x="80" y="93" text-anchor="middle" class="d-tx d-xs">Maximize</text>
+          <path d="M146 66h18" class="d-bus"/><path d="M159 62.5l5 3.5-5 3.5" class="d-arr"/>
+          <rect x="166" y="40" width="76" height="52" class="d-boxh"/><text x="204" y="58" text-anchor="middle" class="d-dim d-xxs">CONTROL</text><text x="204" y="75" text-anchor="middle" class="d-atx d-xs">owod.sock</text>
+          <path d="M242 66h18" class="d-bus"/><path d="M255 62.5l5 3.5-5 3.5" class="d-arr"/>
+          <rect x="262" y="18" width="144" height="96" class="d-box"/><text x="272" y="33" class="d-dim d-xxs">AXUIELEMENT</text>
+          <rect x="270" y="41" width="60" height="64" class="d-act"/><text x="300" y="76" text-anchor="middle" class="d-atx d-xs">1/2 L</text>
+          <rect x="336" y="41" width="62" height="64" class="d-box2"/><text x="367" y="76" text-anchor="middle" class="d-mu d-xs">1/2 R</text>
+        </svg></div>
+        <p>Native macOS Swift 6 window-snapping menu-bar utility with zero dependencies, pure geometry core, fail-closed Accessibility TCC, and Control parity.</p>
+      </a>
+
+      <a class="tile c4 card" href="https://github.com/OwO-Workshop/owo-harness">
+        <div class="ch">
+          <div class="ct"><span class="pbox"><img class="picon px" src="assets/icons/owo-harness.svg" width="32" height="32" alt=""></span><div class="ctext"><h3>OwO Harness</h3><span class="slug">owo-harness</span></div></div>
+          <span class="ghlink" aria-hidden="true">GitHub</span>
+        </div>
+        <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Harness diagram: 4-stage agent workflow from Plan to Ticket to Parallel Waves to Verified PR with TDD plus Review and 0 open debt">
+          <rect x="14" y="18" width="86" height="64" class="d-box"/><rect x="22" y="27" width="12" height="12" class="d-chkbg"/><path d="M25.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="91" y="36" text-anchor="end" class="d-dim d-xxs">01</text><text x="23" y="57" class="d-tx d-md">Plan</text><text x="23" y="71" class="d-mu d-xxs">grill + spec</text>
+          <path d="M100 50h14" class="d-bus"/><path d="M110 47l4.5 3-4.5 3" class="d-arr"/>
+          <rect x="116" y="18" width="86" height="64" class="d-box"/><rect x="124" y="27" width="12" height="12" class="d-chkbg"/><path d="M127.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="193" y="36" text-anchor="end" class="d-dim d-xxs">02</text><text x="125" y="57" class="d-tx d-md">Ticket</text><text x="125" y="71" class="d-mu d-xxs">scoped tasks</text>
+          <path d="M202 50h14" class="d-bus"/><path d="M212 47l4.5 3-4.5 3" class="d-arr"/>
+          <rect x="218" y="18" width="86" height="64" class="d-box"/><rect x="226" y="27" width="12" height="12" class="d-chkbg"/><path d="M229.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="295" y="36" text-anchor="end" class="d-dim d-xxs">03</text><text x="227" y="56" class="d-tx d-sm">Parallel</text><text x="227" y="70" class="d-atx d-sm">Waves</text>
+          <path d="M304 50h14" class="d-bus"/><path d="M314 47l4.5 3-4.5 3" class="d-arr"/>
+          <rect x="320" y="18" width="86" height="64" class="d-boxh"/><rect x="328" y="27" width="12" height="12" class="d-chkbg"/><path d="M331.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="397" y="36" text-anchor="end" class="d-dim d-xxs">04</text><text x="329" y="56" class="d-tx d-sm">Verified</text><text x="329" y="70" class="d-atx d-sm">PR</text>
+          <rect x="14" y="94" width="392" height="24" class="d-box2"/><rect x="25" y="104" width="4" height="4" class="d-secf"/><text x="36" y="109" class="d-tx d-xs">TDD + Review</text><text x="210" y="109" text-anchor="middle" class="d-dim d-xxs">AGENTS.md &middot; Portable Skills</text>
+          <rect x="314" y="98" width="84" height="16" class="d-pill"/><text x="356" y="109" text-anchor="middle" class="d-atx d-xxs">0 open debt</text>
+        </svg></div>
+        <p>Agent-agnostic development harness (AGENTS.md, portable skills, FigJam artifacts, ticket runbook, OwO Monitor).</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="tile c12 tenets" aria-labelledby="tenets-title">
+    <span class="orn-side-l" aria-hidden="true"></span>
+    <div class="shead"><h2 id="tenets-title">How we build OwO</h2><span>Six engineering commitments</span></div>
+    <ol class="tgrid" role="list">
+      <li class="tcard">
+        <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="currentColor" d="M7 1h2v1h4v6h-1v3h-1v2H9v1H7v-1H5v-2H4V8H3V2h4zm0 2H5v5h1v2h1v2h2v-2h1V8h1V3H9v1H7z"/></svg></div>
+        <h3>Local and secure by design</h3>
+        <p>OwO keeps your workspace on your Mac and collects no usage telemetry. Speak transcribes audio on device.</p>
+      </li>
+      <li class="tcard">
+        <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="currentColor" d="M5 1h2v2H5zm4 0h2v2H9zM3 4h10v8H3zm2 2v4h6V6zM1 5h2v2H1zm12 0h2v2h-2zM1 9h2v2H1zm12 0h2v2h-2zM5 13h2v2H5zm4 0h2v2H9z"/></svg></div>
+        <h3>Accelerated for Apple silicon</h3>
+        <p>Mux uses Metal to draw your terminal. Speak can use the Neural Engine to transcribe audio.</p>
+      </li>
+      <li class="tcard">
+        <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="currentColor" d="M2 3h12v10H2zm2 2v6h8V5zm1 1h2v1H5zm2 1h1v1H7zm-2 1h2v1H5zm4 1h3v1H9z"/></svg></div>
+        <h3>Supply-chain security</h3>
+        <p>We build the core by hand and pin third-party dependency versions to reduce the risk of unexpected changes in each build.</p>
+      </li>
+      <li class="tcard">
+        <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="currentColor" d="M7 1h2v3H7zm0 11h2v3H7zM1 7h3v2H1zm11 0h3v2h-3zM6 6h4v4H6z"/></svg></div>
+        <h3>One control interface</h3>
+        <p>We’re building OwO Control so you can use the same actions in the app, from the command line or through a coding agent.</p>
+      </li>
+      <li class="tcard">
+        <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="currentColor" d="M7 1h2v2H7zM3 4h10v9H3zm2 3v2h2V7zm4 0v2h2V7zm-3 3v1h4v-1z"/></svg></div>
+        <h3>Use any coding agent</h3>
+        <p>Run Codex, Claude Code or Antigravity in Mux. Start a plain shell whenever you like.</p>
+      </li>
+      <li class="tcard">
+        <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><path fill="currentColor" d="M5 4h2v2H5V4zM3 6h2v4H3V6zm2 4h2v2H5v-2zm4-6h2v2H9V4zm2 2h2v4h-2V6zm-2 4h2v2H9v-2z"/></svg></div>
+        <h3>Free and open source</h3>
+        <p>Read, change and share the code under Apache-2.0 or MIT. OwO requires no subscription.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="tile c12 board-tile" aria-labelledby="board-title">
+    <span class="orn-side-l" aria-hidden="true"></span>
+    <div class="board-head">
+      <div>
+        <h2 id="board-title">System &amp; product map</h2>
+        <span class="board-sub">Drag to pan &middot; Ctrl/&#8984;+scroll or buttons to zoom &middot; click any node to inspect</span>
       </div>
-      <div class="fw">
-        <div class="cam">
-          <div class="camh"><span class="camt"><i class="dot d-sage" aria-hidden="true"></i>CMIOExtension &middot; Virtual Cam</span><span class="ob">OwO</span></div>
-          <div class="cpill"><span class="clv">LIVE OVERLAY</span> &middot; <span id="cam-theme">Cozy Studio Theme</span></div>
+      <div class="board-tools">
+        <div class="bviews" role="group" aria-label="Focus area">
+          <button type="button" class="bv" data-view="all" aria-pressed="true">Whole system</button>
+          <button type="button" class="bv" data-view="control" aria-pressed="false">Control plane</button>
+          <button type="button" class="bv" data-view="silicon" aria-pressed="false">Apple Silicon</button>
+          <button type="button" class="bv" data-view="input" aria-pressed="false">Input &amp; Frame</button>
+          <button type="button" class="bv" data-view="harness" aria-pressed="false">Agent harness</button>
         </div>
-        <div class="wpill">
-          <span class="wl"><i class="dot d-blush" aria-hidden="true"></i>OwO Speak</span>
-          <svg viewBox="0 0 60 22" width="56" height="20" aria-hidden="true"><rect x="2" y="7" width="4" height="8" rx="2" fill="#a8c0b4"/><rect x="9" y="4" width="4" height="14" rx="2" fill="#b7c8bf"/><rect x="16" y="6" width="4" height="10" rx="2" fill="#c7c4b8"/><rect x="23" y="2" width="4" height="18" rx="2" fill="#d8c3a8"/><rect x="30" y="4" width="4" height="14" rx="2" fill="#dbb4a2"/><rect x="37" y="5" width="4" height="12" rx="2" fill="#d9a79c"/><rect x="44" y="3" width="4" height="16" rx="2" fill="#c8b0be"/><rect x="51" y="6" width="4" height="10" rx="2" fill="#b9b6ce"/></svg>
+        <div class="bzoom" role="group" aria-label="Zoom controls">
+          <button type="button" class="bz" id="z-out" aria-label="Zoom out">&minus;</button>
+          <span id="z-pct" class="zpct">100%</span>
+          <button type="button" class="bz" id="z-in" aria-label="Zoom in">+</button>
+          <button type="button" class="bz" id="z-fit">Fit</button>
         </div>
       </div>
     </div>
-    <div class="bchips" role="group" aria-label="Choose Fun Biome">
-      <button type="button" class="bm b-sand" data-biome="cozy" aria-pressed="true"><i class="dot d-sand" aria-hidden="true"></i>Cozy Studio</button>
-      <button type="button" class="bm b-sage" data-biome="ocean" aria-pressed="false"><i class="dot d-sage" aria-hidden="true"></i>Deep Ocean</button>
-      <button type="button" class="bm b-lav" data-biome="spooky" aria-pressed="false"><i class="dot d-lav" aria-hidden="true"></i>Spooky</button>
-      <span class="bm b-mu">+7 more</span>
+    <div id="board-canvas" class="board-canvas" tabindex="0" role="region" aria-label="Interactive OwO system architecture board">
+      <svg id="board-svg" class="board-svg" viewBox="0 0 1200 660" aria-labelledby="board-title">
+        <defs>
+          <marker id="fj-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1 L9 5 L0 9 Z" class="fj-arrf"/>
+          </marker>
+        </defs>
+
+        <!-- Architectural Zones -->
+        <rect x="28" y="28" width="760" height="142" class="fj-zone"/>
+        <text x="44" y="50" class="fj-zlabel">01 / ENTRY POINTS (UI, CLI, AGENTS, HARDWARE INPUT)</text>
+
+        <rect x="28" y="196" width="760" height="118" class="fj-zone fj-zone-hi"/>
+        <text x="44" y="218" class="fj-zlabel fj-accent">02 / SINGLE CONTROL PLANE (~/.owo/owod.sock)</text>
+
+        <rect x="28" y="340" width="760" height="292" class="fj-zone"/>
+        <text x="44" y="362" class="fj-zlabel">03 / OWNING SERVICES &amp; APPLE SILICON ENGINES</text>
+
+        <rect x="816" y="28" width="356" height="604" class="fj-zone"/>
+        <text x="832" y="50" class="fj-zlabel">04 / AGENT HARNESS &amp; GUARANTEES</text>
+
+        <!-- FigJam Curved Connector Arrows -->
+        <path d="M126 146 C126 184 220 184 220 232" class="fj-wire" marker-end="url(#fj-arr)"/>
+        <path d="M312 146 C312 184 360 184 360 232" class="fj-wire" marker-end="url(#fj-arr)"/>
+        <path d="M498 146 C498 184 470 184 470 232" class="fj-wire" marker-end="url(#fj-arr)"/>
+        <path d="M684 146 C684 184 610 184 610 232" class="fj-wire" marker-end="url(#fj-arr)"/>
+
+        <path d="M180 296 C180 330 144 334 144 384" class="fj-wire" marker-end="url(#fj-arr)"/>
+        <path d="M330 296 C330 330 326 334 326 384" class="fj-wire" marker-end="url(#fj-arr)"/>
+        <path d="M490 296 C490 330 508 334 508 384" class="fj-wire" marker-end="url(#fj-arr)"/>
+        <path d="M650 296 C650 330 688 334 688 384" class="fj-wire" marker-end="url(#fj-arr)"/>
+
+        <path d="M144 486 L144 532" class="fj-wire fj-wire-sub" marker-end="url(#fj-arr)"/>
+        <path d="M326 486 L326 532" class="fj-wire fj-wire-sub" marker-end="url(#fj-arr)"/>
+        <path d="M508 486 L508 532" class="fj-wire fj-wire-sub" marker-end="url(#fj-arr)"/>
+        <path d="M688 486 L688 532" class="fj-wire fj-wire-sub" marker-end="url(#fj-arr)"/>
+        <path d="M768 264 C798 264 798 164 838 164" class="fj-wire fj-wire-sub" marker-end="url(#fj-arr)"/>
+
+        <!-- Zone 01: Entry Points -->
+        <g class="fj-node" data-node="mux" tabindex="0">
+          <rect x="46" y="70" width="160" height="76" class="fj-card"/>
+          <text x="60" y="96" class="fj-title">OwO Mux UI</text>
+          <text x="60" y="115" class="fj-meta">Multi-agent cockpit</text>
+          <text x="60" y="132" class="fj-tag">120Hz Metal</text>
+        </g>
+        <g class="fj-node" data-node="bus" tabindex="0">
+          <rect x="232" y="70" width="160" height="76" class="fj-card"/>
+          <text x="246" y="96" class="fj-title">owo CLI</text>
+          <text x="246" y="115" class="fj-meta">Scriptable commands</text>
+          <text x="246" y="132" class="fj-tag">Same typed actions</text>
+        </g>
+        <g class="fj-node" data-node="harness" tabindex="0">
+          <rect x="418" y="70" width="160" height="76" class="fj-card"/>
+          <text x="432" y="96" class="fj-title">Coding Agents</text>
+          <text x="432" y="115" class="fj-meta">Claude / Codex / Agy</text>
+          <text x="432" y="132" class="fj-tag">owo mcp router</text>
+        </g>
+        <g class="fj-node" data-node="macros" tabindex="0">
+          <rect x="604" y="70" width="160" height="76" class="fj-card"/>
+          <text x="618" y="96" class="fj-title">Keypad &amp; Keys</text>
+          <text x="618" y="115" class="fj-meta">Wooting UwU + Carbon</text>
+          <text x="618" y="132" class="fj-tag">Global hotkeys</text>
+        </g>
+
+        <!-- Zone 02: Control Bus -->
+        <g class="fj-node fj-selected" data-node="bus" tabindex="0">
+          <rect x="46" y="232" width="718" height="64" class="fj-card fj-card-hi"/>
+          <text x="64" y="259" class="fj-title fj-accent">OwO Control Brain &middot; owod.sock</text>
+          <text x="64" y="280" class="fj-meta">0600 AF_UNIX local daemon &middot; typed discovery &middot; 1 effect per intent &middot; zero TCP ports</text>
+          <rect x="634" y="248" width="114" height="30" class="fj-badge"/>
+          <text x="691" y="267" text-anchor="middle" class="fj-tag">ZONE B1: 0B</text>
+        </g>
+
+        <!-- Zone 03: Owning Products -->
+        <g class="fj-node" data-node="mux" tabindex="0">
+          <rect x="46" y="384" width="172" height="102" class="fj-card"/>
+          <text x="60" y="410" class="fj-title">OwO Core &amp; Mux</text>
+          <text x="60" y="429" class="fj-meta">owo-core</text>
+          <text x="60" y="451" class="fj-meta">PTYs, telemetry,</text>
+          <text x="60" y="469" class="fj-tag">14 biomes + Buddy</text>
+        </g>
+        <g class="fj-node" data-node="speak" tabindex="0">
+          <rect x="234" y="384" width="172" height="102" class="fj-card"/>
+          <text x="248" y="410" class="fj-title">OwO Speak</text>
+          <text x="248" y="429" class="fj-meta">owo-speak</text>
+          <text x="248" y="451" class="fj-meta">Voice, snippets,</text>
+          <text x="248" y="469" class="fj-tag">Virtual Cam overlay</text>
+        </g>
+        <g class="fj-node" data-node="macros" tabindex="0">
+          <rect x="422" y="384" width="172" height="102" class="fj-card"/>
+          <text x="436" y="410" class="fj-title">OwO Macros</text>
+          <text x="436" y="429" class="fj-meta">owo-macros</text>
+          <text x="436" y="451" class="fj-meta">HID keypad seize,</text>
+          <text x="436" y="469" class="fj-tag">Session router</text>
+        </g>
+        <g class="fj-node" data-node="frame" tabindex="0">
+          <rect x="610" y="384" width="154" height="102" class="fj-card"/>
+          <text x="624" y="410" class="fj-title">OwO Frame</text>
+          <text x="624" y="429" class="fj-meta">owo-frame</text>
+          <text x="624" y="451" class="fj-meta">Window snapping,</text>
+          <text x="624" y="469" class="fj-tag">Pure geometry</text>
+        </g>
+
+        <!-- Apple Silicon Native Engines -->
+        <g class="fj-node" data-node="silicon" tabindex="0">
+          <rect x="46" y="532" width="172" height="80" class="fj-card fj-eng"/>
+          <text x="60" y="560" class="fj-title">Metal 120Hz GPU</text>
+          <text x="60" y="581" class="fj-meta">Glyphs + pixel habitats</text>
+          <text x="60" y="598" class="fj-tag">Apple Silicon</text>
+        </g>
+        <g class="fj-node" data-node="silicon" tabindex="0">
+          <rect x="234" y="532" width="172" height="80" class="fj-card fj-eng"/>
+          <text x="248" y="560" class="fj-title">CoreML / ANE</text>
+          <text x="248" y="581" class="fj-meta">On-device ASR + CMIO</text>
+          <text x="248" y="598" class="fj-tag">Zero cloud audio</text>
+        </g>
+        <g class="fj-node" data-node="macros" tabindex="0">
+          <rect x="422" y="532" width="172" height="80" class="fj-card fj-eng"/>
+          <text x="436" y="560" class="fj-title">IOKit HID</text>
+          <text x="436" y="581" class="fj-meta">Direct USB keypad</text>
+          <text x="436" y="598" class="fj-tag">Low latency</text>
+        </g>
+        <g class="fj-node" data-node="frame" tabindex="0">
+          <rect x="610" y="532" width="154" height="80" class="fj-card fj-eng"/>
+          <text x="624" y="560" class="fj-title">AXUIElement</text>
+          <text x="624" y="581" class="fj-meta">Fail-closed TCC</text>
+          <text x="624" y="598" class="fj-tag">0.5s AX timeout</text>
+        </g>
+
+        <!-- Zone 04: Harness & FigJam Sticky Notes -->
+        <g class="fj-node" data-node="harness" tabindex="0">
+          <rect x="838" y="72" width="312" height="176" class="fj-card"/>
+          <text x="854" y="100" class="fj-title">OwO Harness (owo-harness)</text>
+          <text x="854" y="121" class="fj-meta">Plan &rarr; Ticket &rarr; Parallel Waves &rarr; Verified PR</text>
+          <rect x="854" y="140" width="132" height="36" class="fj-badge"/><text x="920" y="162" text-anchor="middle" class="fj-tag">AGENTS.md</text>
+          <rect x="998" y="140" width="136" height="36" class="fj-badge"/><text x="1066" y="162" text-anchor="middle" class="fj-tag">Portable Skills</text>
+          <rect x="854" y="188" width="132" height="36" class="fj-badge"/><text x="920" y="210" text-anchor="middle" class="fj-tag">Ticket Runbook</text>
+          <rect x="998" y="188" width="136" height="36" class="fj-badge"/><text x="1066" y="210" text-anchor="middle" class="fj-tag">OwO Monitor</text>
+        </g>
+
+        <!-- FigJam Sticky Notes -->
+        <g class="fj-sticky">
+          <rect x="838" y="276" width="312" height="98" class="fj-note fj-note-a"/>
+          <text x="854" y="302" class="fj-ntitle">Sticky: Single-effect parity</text>
+          <text x="854" y="324" class="fj-nbody">Every click, hotkey, CLI command, and</text>
+          <text x="854" y="343" class="fj-nbody">MCP call hits the same owning service</text>
+          <text x="854" y="362" class="fj-nbody">through owod.sock.</text>
+        </g>
+        <g class="fj-sticky">
+          <rect x="838" y="394" width="312" height="98" class="fj-note fj-note-b"/>
+          <text x="854" y="420" class="fj-ntitle">Sticky: Zero-network Zone B1</text>
+          <text x="854" y="442" class="fj-nbody">No telemetry, no cloud transcription,</text>
+          <text x="854" y="461" class="fj-nbody">no subscription. Hand-built core with</text>
+          <text x="854" y="480" class="fj-nbody">pinned dependency versions.</text>
+        </g>
+        <g class="fj-sticky">
+          <rect x="838" y="512" width="312" height="98" class="fj-note fj-note-c"/>
+          <text x="854" y="538" class="fj-ntitle">Sticky: 14 unified biomes</text>
+          <text x="854" y="560" class="fj-nbody">OwO Brass, Paper Light, and 10 pixel</text>
+          <text x="854" y="579" class="fj-nbody">habitats share one biome pack format</text>
+          <text x="854" y="598" class="fj-nbody">across desktop apps and this site.</text>
+        </g>
+      </svg>
     </div>
-  </article>
-</section>
-
-<section class="tenets" aria-labelledby="tenets-title">
-  <div class="shead"><h2 id="tenets-title">CORE TENETS</h2><span>How we build OwO</span></div>
-  <ol class="tgrid" role="list">
-    <li class="tcard t-sage">
-      <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
-      <h3>Local and secure by design</h3>
-      <p>OwO keeps your workspace on your Mac and collects no usage telemetry. Speak transcribes audio on device.</p>
-    </li>
-    <li class="tcard t-lav">
-      <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></div>
-      <h3>Accelerated for Apple silicon</h3>
-      <p>Mux uses Metal to draw your terminal. Speak can use the Neural Engine to transcribe audio.</p>
-    </li>
-    <li class="tcard t-sand">
-      <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg></div>
-      <h3>Supply-chain security</h3>
-      <p>We build the core by hand and pin third-party dependency versions to reduce the risk of unexpected changes in each build.</p>
-    </li>
-    <li class="tcard t-sand">
-      <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 4.5V9m0 6v4.5M4.5 12H9m6 0h4.5"/><circle cx="12" cy="3" r="1.5"/><circle cx="21" cy="12" r="1.5"/><circle cx="12" cy="21" r="1.5"/><circle cx="3" cy="12" r="1.5"/></svg></div>
-      <h3>One control interface</h3>
-      <p>We’re building OwO Control so you can use the same actions in the app, from the command line or through a coding agent.</p>
-    </li>
-    <li class="tcard t-sage">
-      <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="4"/><path d="M12 3v3M8 11v2m8-2v2m-6 3h4"/></svg></div>
-      <h3>Use any coding agent</h3>
-      <p>Run Codex, Claude Code or Antigravity in Mux. Start a plain shell whenever you like.</p>
-    </li>
-    <li class="tcard t-blush">
-      <div class="tbadge" aria-hidden="true"><svg class="ticon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-4 4 4 4m8-8l4 4-4 4m-2.5-10.5l-3 13"/></svg></div>
-      <h3>Free and open source</h3>
-      <p>Read, change and share the code under Apache-2.0 or MIT. OwO requires no subscription.</p>
-    </li>
-  </ol>
-</section>
-
-<section class="line" aria-labelledby="line-title">
-  <div class="shead"><h2 id="line-title">THE INSTRUMENT LINE</h2><span>4 open-source packages &middot; github.com/OwO-Workshop</span></div>
-  <div class="grid">
-    <a class="card c-sand" href="https://github.com/OwO-Workshop/owo-core">
-      <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Core and Mux diagram: 3-pane Metal terminal workspace with session list, PTY output, telemetry bar, and owod.sock local daemon bus">
-        <rect x="14" y="12" width="280" height="108" rx="7" class="d-box"/><path d="M14 29h280M88 29v66" class="d-div"/>
-        <circle cx="24" cy="20.5" r="2.2" class="d-dot"/><circle cx="32" cy="20.5" r="2.2" class="d-dot"/><circle cx="40" cy="20.5" r="2.2" class="d-dot"/>
-        <text x="50" y="23.5" class="d-dim d-xs">OwO Mux &middot; 120Hz Metal</text>
-        <rect x="20" y="35" width="62" height="16" rx="4" class="d-act"/><circle cx="28" cy="43" r="2.2" class="d-accf"/>
-        <text x="34" y="46" class="d-atx d-xs">agent-1</text><text x="34" y="64" class="d-mu d-xs">agent-2</text><text x="34" y="81" class="d-dim d-xs">shell</text>
-        <text x="98" y="46" class="d-tx d-sm">$ owo-core status</text><text x="98" y="62" class="d-mu d-xs">pty=3  metal=120Hz</text><text x="98" y="78" class="d-mu d-xs">zone=B1  net=0B</text>
-        <rect x="194" y="71" width="5" height="9" rx="1" class="d-accf"/>
-        <rect x="20" y="97" width="268" height="17" rx="4" class="d-box2"/><text x="28" y="108.5" class="d-tx d-xs">CTX 42% &middot; 5H 15% &middot; PACE 0.8x</text>
-        <rect x="230" y="103.5" width="50" height="4" rx="2" class="d-trk"/><rect x="230" y="103.5" width="22" height="4" rx="2" class="d-accf"/>
-        <path d="M294 66h28" class="d-bus"/><circle cx="294" cy="66" r="2.5" class="d-accf"/><path d="M317 62.5l5 3.5-5 3.5" class="d-arr"/>
-        <rect x="324" y="34" width="82" height="64" rx="8" class="d-boxh"/><text x="365" y="51" text-anchor="middle" class="d-dim d-xxs">LOCAL DAEMON</text>
-        <rect x="331" y="57" width="68" height="19" rx="9.5" class="d-pill"/><text x="365" y="69.5" text-anchor="middle" class="d-atx d-xs">owod.sock</text><text x="365" y="89" text-anchor="middle" class="d-mu d-xxs">Unix IPC</text>
-      </svg></div>
-      <div class="ch"><div class="ct"><i class="dot d-sand" aria-hidden="true"></i><h3>OwO Core &amp; Mux</h3><span class="slug">owo-core</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
-      <p>120Hz Apple Silicon Metal multi-agent terminal cockpit, live CTX/5H/7D/PACE telemetry across top coding agents, Boring Enterprise &amp; 10 Fun Biomes, plus optional local Metal OwO Buddy.</p>
-      <div class="chips"><span>120Hz Metal</span><span>Live Telemetry</span><span>10 Fun Biomes</span></div>
-    </a>
-    <a class="card c-sage" href="https://github.com/OwO-Workshop/owo-speak">
-      <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Speak diagram: idle and active audio waveform pill flowing into on-device CoreML and ANE chip with zero cloud to Transcript and Virtual Cam outputs">
-        <rect x="14" y="20" width="124" height="92" rx="8" class="d-box"/><text x="76" y="36" text-anchor="middle" class="d-dim d-xxs">3-STATE PILL</text>
-        <rect x="38" y="44" width="76" height="10" rx="5" class="d-box2"/><circle cx="68" cy="49" r="1.4" class="d-dot"/><circle cx="76" cy="49" r="1.4" class="d-dot"/><circle cx="84" cy="49" r="1.4" class="d-dot"/>
-        <path d="M76 57v8m-2.5-2.5L76 65l2.5-2.5" class="d-arr"/>
-        <rect x="26" y="69" width="100" height="30" rx="15" class="d-act"/>
-        <rect x="39" y="81" width="4" height="6" rx="2" class="d-accf"/><rect x="47" y="78" width="4" height="12" rx="2" class="d-accf"/><rect x="55" y="75" width="4" height="18" rx="2" class="d-accf"/><rect x="63" y="79" width="4" height="10" rx="2" class="d-secf"/><rect x="71" y="74" width="4" height="20" rx="2" class="d-accf"/><rect x="79" y="77" width="4" height="14" rx="2" class="d-accf"/><rect x="87" y="76" width="4" height="16" rx="2" class="d-secf"/><rect x="95" y="79" width="4" height="10" rx="2" class="d-accf"/><rect x="103" y="81" width="4" height="6" rx="2" class="d-accf"/>
-        <path d="M138 66h18" class="d-bus"/><path d="M151 62.5l5 3.5-5 3.5" class="d-arr"/>
-        <path d="M180 20v6m20-6v6m22-6v6m20-6v6M180 106v6m20-6v6m22-6v6m20-6v6" class="d-pin"/>
-        <rect x="158" y="26" width="106" height="80" rx="8" class="d-boxh"/><text x="211" y="45" text-anchor="middle" class="d-dim d-xxs">ON-DEVICE</text><text x="211" y="64" text-anchor="middle" class="d-atx d-md">CoreML / ANE</text>
-        <rect x="171" y="76" width="80" height="18" rx="9" class="d-pill"/><circle cx="183" cy="85" r="2.2" class="d-secf"/><text x="215" y="88" text-anchor="middle" class="d-mu d-xxs">Zero Cloud</text>
-        <path d="M264 66h10V41h12M274 66v25h12" class="d-bus"/><path d="M281 37.5l5 3.5-5 3.5M281 87.5l5 3.5-5 3.5" class="d-arr"/>
-        <rect x="288" y="20" width="118" height="40" rx="7" class="d-box"/><text x="300" y="38" class="d-tx d-sm">Transcript</text><text x="300" y="51" class="d-mu d-xxs">Dictation + Snippets</text>
-        <rect x="288" y="72" width="118" height="40" rx="7" class="d-box"/><text x="300" y="90" class="d-tx d-sm">Virtual Cam</text><text x="300" y="103" class="d-mu d-xxs">CMIOExtension</text>
-      </svg></div>
-      <div class="ch"><div class="ct"><i class="dot d-sage" aria-hidden="true"></i><h3>OwO Speak</h3><span class="slug">owo-speak</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
-      <p>Zero-network CoreML/ANE voice dictation, meetings, snippets, 3-state floating pill, menu-bar Studio window, and sandboxed CMIOExtension virtual camera overlay.</p>
-      <div class="chips"><span>CoreML / ANE</span><span>3-State Pill</span><span>CMIOExtension</span></div>
-    </a>
-    <a class="card c-blush" href="https://github.com/OwO-Workshop/owo-macros">
-      <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Macros diagram: 5-key macro keypad with Speak, Tab, Enter, Ticket, and Custom keycaps routing through owod.sock to Active Session or App">
-        <rect x="14" y="16" width="194" height="100" rx="9" class="d-box"/><text x="24" y="31" class="d-dim d-xxs">5-KEY MACRO PAD</text>
-        <rect x="24" y="39" width="54" height="31" rx="5" class="d-act"/><text x="51" y="58" text-anchor="middle" class="d-atx d-sm">Speak</text>
-        <rect x="84" y="39" width="54" height="31" rx="5" class="d-box2"/><text x="111" y="58" text-anchor="middle" class="d-tx d-sm">Tab</text>
-        <rect x="144" y="39" width="54" height="31" rx="5" class="d-box2"/><text x="171" y="58" text-anchor="middle" class="d-tx d-sm">Enter</text>
-        <rect x="24" y="76" width="84" height="31" rx="5" class="d-box2"/><text x="66" y="95" text-anchor="middle" class="d-tx d-sm">Ticket</text>
-        <rect x="114" y="76" width="84" height="31" rx="5" class="d-box2"/><text x="156" y="95" text-anchor="middle" class="d-tx d-sm">Custom</text>
-        <path d="M208 66h18" class="d-bus"/><path d="M221 62.5l5 3.5-5 3.5" class="d-arr"/>
-        <rect x="228" y="40" width="76" height="52" rx="8" class="d-boxh"/><text x="266" y="58" text-anchor="middle" class="d-dim d-xxs">LOCAL BUS</text><text x="266" y="75" text-anchor="middle" class="d-atx d-xs">owod.sock</text>
-        <path d="M304 66h18" class="d-bus"/><path d="M317 62.5l5 3.5-5 3.5" class="d-arr"/>
-        <rect x="324" y="26" width="82" height="80" rx="8" class="d-box"/><circle cx="365" cy="40" r="2.5" class="d-secf"/>
-        <text x="365" y="58" text-anchor="middle" class="d-tx d-sm">Active</text><text x="365" y="72" text-anchor="middle" class="d-tx d-sm">Session</text><text x="365" y="90" text-anchor="middle" class="d-mu d-xs">/ App</text>
-      </svg></div>
-      <div class="ch"><div class="ct"><i class="dot d-blush" aria-hidden="true"></i><h3>OwO Macros</h3><span class="slug">owo-macros</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
-      <p>Native macOS Wooting UwU HID keypad &amp; global hotkey router with optional exclusive seize and minimal Studio UI.</p>
-      <div class="chips"><span>Wooting UwU HID</span><span>Global Hotkeys</span><span>Studio UI</span></div>
-    </a>
-    <a class="card c-lav" href="https://github.com/OwO-Workshop/owo-harness">
-      <div class="pframe"><svg class="pdiag" viewBox="0 0 420 132" role="img" aria-label="OwO Harness diagram: 4-stage agent workflow from Plan to Ticket to Parallel Waves to Verified PR with TDD plus Review and 0 open debt">
-        <rect x="14" y="18" width="86" height="64" rx="7" class="d-box"/><circle cx="28" cy="33" r="6" class="d-chkbg"/><path d="M25.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="91" y="36" text-anchor="end" class="d-dim d-xxs">01</text><text x="23" y="57" class="d-tx d-md">Plan</text><text x="23" y="71" class="d-mu d-xxs">grill + spec</text>
-        <path d="M100 50h14" class="d-bus"/><path d="M110 47l4.5 3-4.5 3" class="d-arr"/>
-        <rect x="116" y="18" width="86" height="64" rx="7" class="d-box"/><circle cx="130" cy="33" r="6" class="d-chkbg"/><path d="M127.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="193" y="36" text-anchor="end" class="d-dim d-xxs">02</text><text x="125" y="57" class="d-tx d-md">Ticket</text><text x="125" y="71" class="d-mu d-xxs">scoped tasks</text>
-        <path d="M202 50h14" class="d-bus"/><path d="M212 47l4.5 3-4.5 3" class="d-arr"/>
-        <rect x="218" y="18" width="86" height="64" rx="7" class="d-box"/><circle cx="232" cy="33" r="6" class="d-chkbg"/><path d="M229.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="295" y="36" text-anchor="end" class="d-dim d-xxs">03</text><text x="227" y="56" class="d-tx d-sm">Parallel</text><text x="227" y="70" class="d-atx d-sm">Waves</text>
-        <path d="M304 50h14" class="d-bus"/><path d="M314 47l4.5 3-4.5 3" class="d-arr"/>
-        <rect x="320" y="18" width="86" height="64" rx="7" class="d-boxh"/><circle cx="334" cy="33" r="6" class="d-chkbg"/><path d="M331.2 33.2l2 2 3.8-4.2" class="d-chk"/><text x="397" y="36" text-anchor="end" class="d-dim d-xxs">04</text><text x="329" y="56" class="d-tx d-sm">Verified</text><text x="329" y="70" class="d-atx d-sm">PR</text>
-        <rect x="14" y="94" width="392" height="24" rx="6" class="d-box2"/><circle cx="27" cy="106" r="2.5" class="d-secf"/><text x="36" y="109" class="d-tx d-xs">TDD + Review</text><text x="210" y="109" text-anchor="middle" class="d-dim d-xxs">AGENTS.md &middot; Portable Skills</text>
-        <rect x="314" y="98" width="84" height="16" rx="8" class="d-pill"/><text x="356" y="109" text-anchor="middle" class="d-atx d-xxs">0 open debt</text>
-      </svg></div>
-      <div class="ch"><div class="ct"><i class="dot d-lav" aria-hidden="true"></i><h3>OwO Harness</h3><span class="slug">owo-harness</span></div><span class="arr" aria-hidden="true">&nearr;</span></div>
-      <p>Agent-agnostic development harness (AGENTS.md, portable skills, FigJam artifacts, ticket runbook, OwO Monitor).</p>
-      <div class="chips"><span>AGENTS.md</span><span>Portable Skills</span><span>OwO Monitor</span></div>
-    </a>
-  </div>
-</section>
+    <div class="board-foot">
+      <span id="board-note" class="board-note"><strong>OwO Control Brain (owod.sock)</strong> &mdash; Single local Unix socket routing typed requests from UI, CLI, hotkeys, and coding agents to each owning service.</span>
+      <a class="board-link" href="/whitepapers">Read A Programmer’s Almanac</a>
+    </div>
+  </section>
+</div>
 
 <ul class="trust" aria-label="Core guarantees">
-  <li><i class="dot d-sage" aria-hidden="true"></i>Zero Network (Zone B1)</li>
-  <li><i class="dot d-sand" aria-hidden="true"></i>Apple Silicon Native (Metal + CoreML/ANE)</li>
-  <li><i class="dot d-lav" aria-hidden="true"></i>Apache-2.0 / MIT Open Source (~/.owo/)</li>
+  <li><i class="pxdot" aria-hidden="true"></i>Zero Network (Zone B1)</li>
+  <li><i class="pxdot" aria-hidden="true"></i>Apple Silicon Native (Metal + CoreML/ANE)</li>
+  <li><i class="pxdot" aria-hidden="true"></i>Apache-2.0 / MIT Open Source (~/.owo/)</li>
 </ul>
 
 <footer class="footer">
   <div class="flinks">
-    <span>OwO Hardware &mdash; coming later</span><span class="sep" aria-hidden="true">&middot;</span>
-    <a href="https://github.com/OwO-Workshop/owo-site/blob/main/LICENSE">MIT License</a><span class="sep" aria-hidden="true">&middot;</span>
+    <span>OwO Hardware &mdash; coming later</span><span class="sep" aria-hidden="true">/</span>
+    <a href="https://github.com/OwO-Workshop/owo-site/blob/main/LICENSE">MIT License</a><span class="sep" aria-hidden="true">/</span>
     <a href="https://github.com/OwO-Workshop/owo-site/blob/main/TRADEMARK.md">TRADEMARK.md</a>
   </div>
   <p class="legal">Independent open-source developer tools by constdecimalserrno; not affiliated with, endorsed by, or sponsored by OWO / OWO Game (Boreal Technology S.L.).</p>

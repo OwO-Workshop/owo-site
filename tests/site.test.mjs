@@ -47,30 +47,36 @@ test("retired papers have no files, rewrites, redirects or public links", () => 
     assert.doesNotMatch(JSON.stringify(rule), retired);
     assert.ok(!["*", "**", "/*", "/**"].includes(rule.source), "Global routing would serve retired paths.");
   }
-  for (const file of ["index.html", "site.js", "whitepapers/reader.html", "whitepapers/reader.js", "whitepapers/WHITEPAPER.md", "whitepapers/reading-guide.md"]) {
+  for (const file of ["index.html", "site.js", "board.js", "whitepapers/reader.html", "whitepapers/reader.js", "whitepapers/WHITEPAPER.md", "whitepapers/reading-guide.md"]) {
     assert.doesNotMatch(read(file), retired, file);
   }
 });
 
-test("zero external CDN or remote asset URLs in HTML, CSS, and JS", () => {
+test("zero external CDN or remote asset URLs in HTML, CSS, JS, and product SVGs", () => {
   const html = read("index.html");
   const css = read("styles.css");
   const js = read("site.js");
+  const board = read("board.js");
 
   assert.doesNotMatch(css, /https?:\/\/|url\(\s*['"]?\/\/|@import/i);
   assert.doesNotMatch(js, /https?:\/\//i);
+  assert.doesNotMatch(board, /https?:\/\//i);
   assert.doesNotMatch(html, /<(?:script|link|img|video|audio|source|iframe)\b[^>]*(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
   assert.doesNotMatch(html, /<style\b|style\s*=/i);
+  assert.doesNotMatch(js, /\binnerHTML\b|\bouterHTML\b|\binsertAdjacentHTML\b|style\s*=|\.style\b/i);
+  assert.doesNotMatch(board, /\binnerHTML\b|\bouterHTML\b|\binsertAdjacentHTML\b|style\s*=|\.style\b/i);
 });
 
-test("all canonical public OwO-Workshop links are present", () => {
+test("all canonical public OwO-Workshop links including OwO Frame and Whitepapers are present", () => {
   const html = read("index.html");
   const requiredLinks = [
+    "/whitepapers",
     "https://github.com/OwO-Workshop",
     "https://github.com/OwO-Workshop/homebrew-owo",
     "https://github.com/OwO-Workshop/owo-core",
     "https://github.com/OwO-Workshop/owo-speak",
     "https://github.com/OwO-Workshop/owo-macros",
+    "https://github.com/OwO-Workshop/owo-frame",
     "https://github.com/OwO-Workshop/owo-harness",
   ];
   for (const url of requiredLinks) {
@@ -86,9 +92,14 @@ test("pending releases offer a release link and no copy or installation action",
   assert.match(html, /href="https:\/\/github\.com\/OwO-Workshop\/homebrew-owo\/releases"/);
   assert.doesNotMatch(html, /copy-btn|install-cmd|brew (tap|install) /);
 
-  // Without an installer, the site script must also initialize without any clipboard API.
+  // Without an installer or OwOBiomes, site.js still initializes fail-safely without clipboard API.
   vm.runInNewContext(read("site.js"), {
-    document: { documentElement: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] },
+    document: {
+      documentElement: { dataset: {} },
+      getElementById: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+    },
     matchMedia: () => ({ matches: false }),
   });
 });
@@ -96,8 +107,8 @@ test("pending releases offer a release link and no copy or installation action",
 test("verified installer preserves separate commands even when pasted on one line", () => {
   const html = read("tests/verified-install.html");
   const preview = read("index.html").replace(/  <div class="install">[^]*?(?=<\/section>)/, html);
-  assert.ok(preview.includes(html));
-  assert.ok(Buffer.byteLength(preview) + size("styles.css") + size("site.js") < 55 * 1024);
+  assert.ok(preview.includes(html), "index.html must support exact tests/verified-install.html drop-in swap");
+  assert.ok(Buffer.byteLength(preview) + size("styles.css") + size("site.js") + size("board.js") < 80 * 1024);
   assert.match(html, /Optional[^<]*<code>brew install owo-buddy<\/code>/i);
   assert.match(html, /id="copy-btn"/);
   const encoded = html.match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
@@ -109,192 +120,342 @@ test("verified installer preserves separate commands even when pasted on one lin
   ]);
 });
 
-test("zero legacy -v2 or GPUI strings across site and legal files", () => {
-  const files = ["index.html", "styles.css", "site.js", "README.md", "TRADEMARK.md", "firebase.json"];
+test("zero legacy -v2, GPUI, or retired Fun/Boring copy across site and docs", () => {
+  const files = ["index.html", "styles.css", "site.js", "board.js", "README.md", "TRADEMARK.md", "firebase.json"];
   for (const file of files) {
     const text = read(file);
     assert.doesNotMatch(text, /-v2\b/i, `Found -v2 reference in ${file}`);
     assert.doesNotMatch(text, /\bGPUI\b/i, `Found GPUI reference in ${file}`);
   }
+  const retiredCopy = /Fun Mode|Boring Enterprise|Enterprise Boring|display\.mode/;
+  for (const file of ["README.md", "index.html"]) {
+    assert.doesNotMatch(read(file), retiredCopy, `Found retired Fun/Boring copy in ${file}`);
+  }
 });
 
-test("total site weight is under 55 KB and site.js stays under 95 LOC", () => {
-  const totalBytes = size("index.html") + size("styles.css") + size("site.js");
-  assert.ok(totalBytes < 55 * 1024, `Expected total site < 55 KB, got ${totalBytes} bytes`);
+test("total site weight stays lean and site.js stays under 95 LOC", () => {
+  const landingBytes = size("index.html") + size("styles.css") + size("site.js") + size("board.js");
+  assert.ok(landingBytes < 80 * 1024, `Expected landing payload < 80 KB, got ${landingBytes} bytes`);
+  const fullBytes = landingBytes + size("biomes.css") + size("biomes.js");
+  assert.ok(fullBytes < 105 * 1024, `Expected full landing+biomes payload < 105 KB, got ${fullBytes} bytes`);
 
   const jsLines = read("site.js").trimEnd().split("\n").length;
   assert.ok(jsLines < 95, `Expected site.js < 95 LOC, got ${jsLines} lines`);
 });
 
-test("Boring starts with a short mode hint and no simulated dashboard", () => {
+test("landing page reuses shared biomes.css and biomes.js with top-right OwO Mux picker", () => {
   const html = read("index.html");
-  const boringTag = html.match(/<span\b[^>]*id="preview-boring"[^>]*>/)?.[0];
-  const funTag = html.match(/<article\b[^>]*id="preview-fun"[^>]*>/)?.[0];
-  assert.ok(boringTag, "Missing compact preview hint");
-  assert.match(html, /aria-describedby="preview-boring"/);
-  assert.doesNotMatch(html, /Enterprise Boring|owo-core status --local|class="tbar"/);
-  assert.ok(funTag, "Missing #preview-fun panel");
-  assert.doesNotMatch(boringTag, /\bhidden\b/, "#preview-boring must be visible by default");
-  assert.match(funTag, /\bhidden\b/, "#preview-fun must be hidden by default");
+  assert.match(html, /<html\b[^>]*data-biome="owo-brass"[^>]*data-habitat="false"/);
+  assert.doesNotMatch(html, /id="mode-boring"|id="mode-fun"/);
 
-  const boringBtnTag = html.match(/<button\b[^>]*id="mode-boring"[^>]*>/)?.[0];
-  const funBtnTag = html.match(/<button\b[^>]*id="mode-fun"[^>]*>/)?.[0];
-  assert.ok(boringBtnTag, "Missing #mode-boring button");
-  assert.ok(funBtnTag, "Missing #mode-fun button");
-  assert.match(boringBtnTag, /aria-pressed="true"/);
-  assert.match(funBtnTag, /aria-pressed="false"/);
+  const biomesCssIdx = html.indexOf('<link rel="stylesheet" href="/biomes.css">');
+  const stylesCssIdx = html.indexOf('<link rel="stylesheet" href="styles.css">');
+  assert.ok(biomesCssIdx !== -1 && stylesCssIdx > biomesCssIdx, "index.html must load /biomes.css before styles.css");
+
+  const biomesJsIdx = html.indexOf('<script src="/biomes.js" defer></script>');
+  const siteJsIdx = html.indexOf('<script src="site.js" defer></script>');
+  const boardJsIdx = html.indexOf('<script src="board.js" defer></script>');
+  assert.ok(biomesJsIdx !== -1 && siteJsIdx > biomesJsIdx && boardJsIdx > biomesJsIdx, "index.html must load /biomes.js before site.js and board.js");
+
+  const topbar = html.match(/<header\b[^>]*class="topbar"[^>]*>[\s\S]*?<\/header>/)?.[0] ?? "";
+  assert.ok(topbar.includes("data-mux-biome-picker"), "Topbar must mount top-right [data-mux-biome-picker]");
+  assert.ok(topbar.includes('class="topbar-swag"'), "Topbar must include .topbar-swag for biome bunting/garland");
+
+  const brassBtn = html.match(/<button\b[^>]*data-biome="owo-brass"[^>]*>/)?.[0];
+  assert.ok(brassBtn, "Missing owo-brass inline biome swatch button");
+  assert.match(brassBtn, /aria-pressed="true"/);
+
+  // styles.css must not duplicate biome definitions or top-right picker rules owned by biomes.css
+  const css = read("styles.css");
+  assert.doesNotMatch(css, /@font-face\b/, "styles.css must reuse @font-face from biomes.css");
+  assert.doesNotMatch(css, /html\[data-biome="halloween"\]/, "styles.css must reuse biome tokens from biomes.css");
+  assert.doesNotMatch(css, /\.mux-biome-ctrl\b/, "styles.css must reuse picker styles from biomes.css");
 });
 
-test("site.js toggles Boring/Fun mode, switches biomes, updates buddy quips, clears timers, and copies Homebrew command", async () => {
-  const listeners = new Map();
-  const makeEl = (id, textContent = "", hidden = false, dataset = {}) => ({
-    id,
-    textContent,
-    hidden,
-    dataset: { ...dataset },
-    attrs: {},
-    setAttribute(k, v) { this.attrs[k] = String(v); },
-    addEventListener(evt, fn) { listeners.set(`${id}:${evt}`, fn); },
-  });
+function createLandingBiomeRig({ storedBiome = null, reducedMotion = false } = {}) {
+  class FakeNode {
+    constructor(tag, id = "", dataset = {}) {
+      this.tagName = tag.toUpperCase();
+      this.id = id;
+      this.children = [];
+      this.parentNode = null;
+      this.attributes = new Map();
+      this.dataset = { ...dataset };
+      this.listeners = new Map();
+      this.hidden = false;
+      this._textContent = "";
+      this._classes = new Set();
+      this.classList = {
+        add: (...names) => names.forEach((n) => this._classes.add(n)),
+        remove: (...names) => names.forEach((n) => this._classes.delete(n)),
+        toggle: (n, force) => {
+          const on = force === undefined ? !this._classes.has(n) : Boolean(force);
+          if (on) this._classes.add(n);
+          else this._classes.delete(n);
+          return on;
+        },
+        contains: (n) => this._classes.has(n),
+      };
+      for (const [k, v] of Object.entries(dataset)) {
+        this.attributes.set(`data-${k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}`, String(v));
+      }
+    }
+    get className() { return [...this._classes].join(" "); }
+    set className(val) { this._classes = new Set(String(val).split(/\s+/).filter(Boolean)); }
+    get textContent() { return this.children.length ? this._textContent + this.children.map((c) => c.textContent).join("") : this._textContent; }
+    set textContent(val) { this._textContent = String(val); this.children = []; }
+    setAttribute(k, v) {
+      const val = String(v);
+      this.attributes.set(k, val);
+      if (k === "class") this.className = val;
+      if (k === "hidden") this.hidden = true;
+      if (k.startsWith("data-")) {
+        const key = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        this.dataset[key] = val;
+      }
+    }
+    getAttribute(k) { return k === "class" ? this.className : (this.attributes.has(k) ? this.attributes.get(k) : null); }
+    hasAttribute(k) { return this.attributes.has(k); }
+    appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+    replaceChildren(...nodes) { this.children = []; this._textContent = ""; nodes.forEach((n) => this.appendChild(n)); }
+    contains(node) { let cur = node; while (cur) { if (cur === this) return true; cur = cur.parentNode; } return false; }
+    addEventListener(evt, fn) { if (!this.listeners.has(evt)) this.listeners.set(evt, []); this.listeners.get(evt).push(fn); }
+    async dispatch(evt, eventObj = {}) {
+      const e = { target: this, preventDefault() {}, ...eventObj };
+      for (const fn of this.listeners.get(evt) ?? []) await fn(e);
+      return e;
+    }
+    focus() {}
+    findAll(pred, out = []) { if (pred(this)) out.push(this); for (const c of this.children) c.findAll(pred, out); return out; }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
+    querySelectorAll(sel) {
+      if (sel.startsWith(".")) return this.findAll((n) => n.classList.contains(sel.slice(1)));
+      const m = sel.match(/^\[([a-z-]+)(?:="([^"]*)")?\]$/);
+      if (m) return this.findAll((n) => (m[2] === undefined ? n.hasAttribute(m[1]) : n.getAttribute(m[1]) === m[2]));
+      return [];
+    }
+  }
 
-  const boringBtn = makeEl("mode-boring", "Boring");
-  const funBtn = makeEl("mode-fun", "Fun");
-  const previewBoring = makeEl("preview-boring", "", false);
-  const previewFun = makeEl("preview-fun", "", true, { biome: "cozy" });
-  const buddyStage = makeEl("buddy-stage", "");
-  const buddyQuip = makeEl("buddy-quip", "");
-  const camTheme = makeEl("cam-theme", "Cozy Studio Theme");
-  const copyBtn = makeEl("copy-btn", "Copy");
+  const root = new FakeNode("html", "", { biome: "owo-brass", habitat: "false" });
+  const pickerHost = new FakeNode("div");
+  pickerHost.setAttribute("data-mux-biome-picker", "");
+
+  const biomeName = new FakeNode("strong", "biome-name");
+  biomeName.textContent = "OwO Brass";
+  const biomeTag = new FakeNode("span", "biome-tag");
+  biomeTag.textContent = "Quiet default";
+  const buddyStage = new FakeNode("div", "buddy-stage");
+  const buddyQuip = new FakeNode("span", "buddy-quip");
+  const copyBtn = new FakeNode("button", "copy-btn");
+  copyBtn.textContent = "Copy";
+
   const expectedCommands = [
     "brew tap OwO-Workshop/owo",
     "brew install owo-core && owo doctor --fix && owo daemon install",
     "brew install --cask owo-mux owo-speak owo-macros",
   ].join(" &&\n");
-  const commands = read("tests/verified-install.html").match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
-  assert.equal(commands, expectedCommands.replaceAll("&", "&amp;"));
-  const installCmd = makeEl("install-cmd", commands.replaceAll("&amp;", "&"));
+  const encodedCmds = read("tests/verified-install.html").match(/<code id="install-cmd">([^<]*)<\/code>/)?.[1];
+  assert.equal(encodedCmds, expectedCommands.replaceAll("&", "&amp;"));
+  const installCmd = new FakeNode("code", "install-cmd");
+  installCmd.textContent = encodedCmds.replaceAll("&amp;", "&");
 
-  const biomeBtns = [
-    makeEl("biome-cozy", "Cozy Studio", false, { biome: "cozy" }),
-    makeEl("biome-ocean", "Deep Ocean", false, { biome: "ocean" }),
-    makeEl("biome-spooky", "Spooky", false, { biome: "spooky" }),
-  ];
+  const biomeBtns = ["owo-brass", "paper-light", "cozy-studio", "deep-ocean", "halloween", "ancient-temple"].map(
+    (id) => new FakeNode("button", `b-${id}`, { biome: id })
+  );
 
   const byId = new Map([
-    ["mode-boring", boringBtn],
-    ["mode-fun", funBtn],
-    ["preview-boring", previewBoring],
-    ["preview-fun", previewFun],
+    ["biome-name", biomeName],
+    ["biome-tag", biomeTag],
     ["buddy-stage", buddyStage],
     ["buddy-quip", buddyQuip],
-    ["cam-theme", camTheme],
     ["copy-btn", copyBtn],
     ["install-cmd", installCmd],
   ]);
 
+  const docListeners = new Map();
+  const storageMap = new Map();
+  if (storedBiome !== null) storageMap.set("owo.biome", storedBiome);
   let copied = "";
   let nextId = 1;
   const activeIntervals = new Map();
   const activeTimeouts = new Map();
-  const rootEl = { dataset: {} };
+
+  class FakeCustomEvent {
+    constructor(type, init = {}) {
+      this.type = type;
+      this.detail = init.detail;
+      this.bubbles = Boolean(init.bubbles);
+    }
+  }
+
   const context = {
     document: {
-      documentElement: rootEl,
+      documentElement: root,
+      createElement: (tag) => new FakeNode(tag),
       getElementById: (id) => byId.get(id) ?? null,
-      querySelectorAll: (sel) => (sel === "[data-biome]" ? biomeBtns : []),
-    },
-    navigator: {
-      clipboard: {
-        writeText: async (txt) => { copied = txt; },
+      querySelectorAll: (sel) => {
+        if (sel === "[data-mux-biome-picker]") return [pickerHost];
+        if (sel === 'button[data-biome], [role="button"][data-biome]') return biomeBtns;
+        if (sel === "[data-biome]") return [root, ...biomeBtns];
+        if (sel === "button[data-biome]") return biomeBtns;
+        return [];
+      },
+      addEventListener: (evt, fn) => {
+        if (!docListeners.has(evt)) docListeners.set(evt, []);
+        docListeners.get(evt).push(fn);
+      },
+      dispatchEvent: (event) => {
+        for (const fn of docListeners.get(event.type) ?? []) fn(event);
+        return true;
       },
     },
-    matchMedia: () => ({ matches: false }),
-    setInterval: (fn, ms) => {
-      const id = nextId++;
-      activeIntervals.set(id, { fn, ms });
-      return id;
+    localStorage: {
+      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+      setItem: (k, v) => { storageMap.set(k, String(v)); },
     },
+    navigator: { clipboard: { writeText: async (txt) => { copied = txt; } } },
+    CustomEvent: FakeCustomEvent,
+    matchMedia: () => ({ matches: Boolean(reducedMotion) }),
+    setInterval: (fn, ms) => { const id = nextId++; activeIntervals.set(id, { fn, ms }); return id; },
     clearInterval: (id) => { activeIntervals.delete(id); },
-    setTimeout: (fn, ms) => {
-      const id = nextId++;
-      activeTimeouts.set(id, { fn, ms });
-      return id;
-    },
+    setTimeout: (fn, ms) => { const id = nextId++; activeTimeouts.set(id, { fn, ms }); return id; },
     clearTimeout: (id) => { activeTimeouts.delete(id); },
   };
+  context.window = context;
+  context.globalThis = context;
 
+  vm.runInNewContext(read("biomes.js"), context);
   vm.runInNewContext(read("site.js"), context);
 
-  // Zero timers should run on initial load (Boring mode default)
-  assert.equal(activeIntervals.size, 0, "No intervals may run in default Boring mode");
-  assert.equal(activeTimeouts.size, 0, "No timeouts may run in default Boring mode");
+  return {
+    root,
+    pickerHost,
+    biomeName,
+    biomeTag,
+    buddyStage,
+    buddyQuip,
+    copyBtn,
+    biomeBtns,
+    storageMap,
+    activeIntervals,
+    activeTimeouts,
+    expectedCommands,
+    context,
+    getCopied: () => copied,
+  };
+}
 
-  // Toggle Fun mode on
-  listeners.get("mode-fun:click")();
-  assert.equal(rootEl.dataset.mode, "fun");
-  assert.equal(funBtn.attrs["aria-pressed"], "true");
-  assert.equal(boringBtn.attrs["aria-pressed"], "false");
-  assert.equal(previewFun.hidden, false);
-  assert.equal(previewBoring.hidden, true);
-  assert.equal(previewFun.dataset.biome, "cozy");
-  assert.ok(buddyQuip.textContent.length > 0, "Buddy quip must be populated in Fun mode");
-  assert.equal(activeIntervals.size, 2, "Fun mode should start quip and biome auto-swap intervals");
+test("site.js and biomes.js sync bidirectionally between top-right picker, inline swatches, Buddy diorama, and copy button", async () => {
+  const rig = createLandingBiomeRig();
 
-  const cozyQuip = buddyQuip.textContent;
+  // Quiet default OwO Brass runs zero intervals
+  assert.equal(rig.root.dataset.biome, "owo-brass");
+  assert.equal(rig.root.dataset.habitat, "false");
+  assert.equal(rig.activeIntervals.size, 0, "No intervals may run on quiet default biome");
 
-  // Click Deep Ocean biome button
-  listeners.get("biome-ocean:click")();
-  assert.equal(previewFun.dataset.biome, "ocean");
-  assert.equal(biomeBtns[0].attrs["aria-pressed"], "false");
-  assert.equal(biomeBtns[1].attrs["aria-pressed"], "true");
-  assert.equal(biomeBtns[2].attrs["aria-pressed"], "false");
-  assert.match(camTheme.textContent, /Deep Ocean/);
-  assert.notEqual(buddyQuip.textContent, cozyQuip, "Switching biome must update buddy quip");
-  const oceanQuip = buddyQuip.textContent;
+  // Selecting Halloween via top-right Mux picker syncs Buddy diorama + inline swatches + storage
+  const halloweenOpt = rig.pickerHost.querySelector('[data-mux-biome="halloween"]');
+  assert.ok(halloweenOpt);
+  await halloweenOpt.dispatch("click");
+  assert.equal(rig.root.dataset.biome, "halloween");
+  assert.equal(rig.root.dataset.habitat, "true");
+  assert.equal(rig.storageMap.get("owo.biome"), "halloween");
+  assert.equal(rig.biomeName.textContent, "Halloween");
+  assert.equal(rig.biomeTag.textContent, "Pumpkins + Bats");
+  assert.match(rig.buddyStage.getAttribute("aria-label"), /Halloween/);
+  assert.equal(rig.biomeBtns.find((b) => b.dataset.biome === "halloween").getAttribute("aria-pressed"), "true");
+  assert.equal(rig.activeIntervals.size, 1, "Habitat biome starts quip rotation interval");
+  const firstHalloweenQuip = rig.buddyQuip.textContent;
+  assert.ok(firstHalloweenQuip.length > 0);
 
-  // Click Spooky biome button
-  listeners.get("biome-spooky:click")();
-  assert.equal(previewFun.dataset.biome, "spooky");
-  assert.equal(biomeBtns[2].attrs["aria-pressed"], "true");
-  assert.equal(biomeBtns[1].attrs["aria-pressed"], "false");
-  assert.match(camTheme.textContent, /Spooky/);
-  assert.notEqual(buddyQuip.textContent, oceanQuip, "Switching to Spooky must update buddy quip");
+  // Interval rotates quip cleanly
+  const [{ fn: tickQuip }] = [...rig.activeIntervals.values()];
+  tickQuip();
+  assert.notEqual(rig.buddyQuip.textContent, firstHalloweenQuip);
 
-  // Click Cozy Studio biome button
-  listeners.get("biome-cozy:click")();
-  assert.equal(previewFun.dataset.biome, "cozy");
-  assert.equal(biomeBtns[0].attrs["aria-pressed"], "true");
-  assert.match(camTheme.textContent, /Cozy Studio/);
+  // Clicking inline Deep Ocean swatch updates top-right picker trigger + diorama + storage
+  const oceanBtn = rig.biomeBtns.find((b) => b.dataset.biome === "deep-ocean");
+  await oceanBtn.dispatch("click");
+  assert.equal(rig.root.dataset.biome, "deep-ocean");
+  assert.equal(rig.storageMap.get("owo.biome"), "deep-ocean");
+  assert.equal(rig.pickerHost.querySelector(".mux-biome-trigger-label").textContent, "Deep Ocean");
+  assert.equal(rig.biomeName.textContent, "Deep Ocean");
+  assert.equal(rig.biomeTag.textContent, "Kelp + Sonar");
+  assert.equal(rig.activeIntervals.size, 1);
 
-  // Toggle Boring mode back on -> clears all Fun timers cleanly
-  listeners.get("mode-boring:click")();
-  assert.equal(rootEl.dataset.mode, undefined);
-  assert.equal(boringBtn.attrs["aria-pressed"], "true");
-  assert.equal(funBtn.attrs["aria-pressed"], "false");
-  assert.equal(previewFun.hidden, true);
-  assert.equal(previewBoring.hidden, false);
-  assert.equal(activeIntervals.size, 0, "Switching to Boring mode must clear all intervals");
-  assert.equal(activeTimeouts.size, 0, "Switching to Boring mode must clear pending resume timeouts");
+  // Clicking quiet Paper Light clears habitat intervals
+  const paperBtn = rig.biomeBtns.find((b) => b.dataset.biome === "paper-light");
+  await paperBtn.dispatch("click");
+  assert.equal(rig.root.dataset.biome, "paper-light");
+  assert.equal(rig.root.dataset.habitat, "false");
+  assert.equal(rig.pickerHost.querySelector(".mux-biome-trigger-label").textContent, "Paper Light");
+  assert.equal(rig.biomeName.textContent, "Paper Light");
+  assert.match(rig.buddyStage.getAttribute("aria-label"), /Paper Light quiet biome/);
+  assert.equal(rig.activeIntervals.size, 0, "Quiet biome must clear habitat intervals");
 
-  await listeners.get("copy-btn:click")();
-  assert.equal(copied, expectedCommands);
-  assert.equal(copyBtn.textContent, "Copied");
+  // Copy button works and handles clipboard denial
+  await rig.copyBtn.dispatch("click");
+  assert.equal(rig.getCopied(), rig.expectedCommands);
+  assert.equal(rig.copyBtn.textContent, "Copied");
 
-  context.navigator.clipboard.writeText = async () => { throw new Error("denied"); };
-  await listeners.get("copy-btn:click")();
-  assert.equal(copyBtn.textContent, "Copy failed");
+  rig.context.navigator.clipboard.writeText = async () => { throw new Error("denied"); };
+  await rig.copyBtn.dispatch("click");
+  assert.equal(rig.copyBtn.textContent, "Copy failed");
+
+  // Persisted habitat biome from /whitepapers restores immediately on load, respecting reduced-motion
+  const restored = createLandingBiomeRig({ storedBiome: "ancient-temple", reducedMotion: false });
+  assert.equal(restored.biomeName.textContent, "Ancient Temple");
+  assert.equal(restored.biomeTag.textContent, "Torch + Moss");
+  assert.equal(restored.activeIntervals.size, 1);
+
+  const reduced = createLandingBiomeRig({ storedBiome: "ancient-temple", reducedMotion: true });
+  assert.equal(reduced.biomeName.textContent, "Ancient Temple");
+  assert.equal(reduced.activeIntervals.size, 0, "prefers-reduced-motion must suppress quip interval");
 });
 
-test("landing hero, mode chooser, instrument line, and trust strip are present", () => {
+test("all 6 product logos are crisp 8-bit pixel cat SVGs with distinct colors and square frames", () => {
+  const logos = [
+    ["assets/icons/owo-line.svg", "#c8a86b"],
+    ["assets/icons/owo-mux.svg", "#8b6fff"],
+    ["assets/icons/owo-speak.svg", "#38d0d8"],
+    ["assets/icons/owo-macros.svg", "#2ed49e"],
+    ["assets/icons/owo-frame.svg", "#8db4ff"],
+    ["assets/icons/owo-harness.svg", "#52d86a"],
+  ];
+
+  for (const [rel, color] of logos) {
+    const svg = read(rel);
+    assert.match(svg, /<svg\b[^>]*shape-rendering="crispEdges"/, `${rel} must set shape-rendering="crispEdges"`);
+    assert.ok(svg.toLowerCase().includes(color), `${rel} must use signature color ${color}`);
+    assert.doesNotMatch(svg, /<filter\b|<linearGradient\b|xlink:href|(?:href|src)\s*=\s*["'](?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\//i, `${rel} must be pure crisp pixel SVG without gradients/filters or remote URLs`);
+    assert.doesNotMatch(svg, /\brx\s*=\s*["']?[1-9]/i, `${rel} must stay square with no rounded corners`);
+  }
+
+  const html = read("index.html");
+  assert.match(html, /class="bmark"[\s\S]*?src="assets\/icons\/owo-line\.svg"/, "Topbar brand must use crisp 8-bit owo-line.svg");
+  for (const icon of ["owo-mux.svg", "owo-speak.svg", "owo-macros.svg", "owo-frame.svg", "owo-harness.svg"]) {
+    assert.match(
+      html,
+      new RegExp(`<span class="pbox"><img class="picon px" src="assets/icons/${icon.replace(".", "\\.")}"`),
+      `index.html must render ${icon} with .picon.px inside square .pbox`
+    );
+  }
+
+  const css = read("styles.css");
+  assert.match(css, /\.pbox\s*\{[^}]*border-radius:\s*0/s, ".pbox must use square 0px frames");
+  assert.match(css, /\.px\s*\{[^}]*image-rendering:\s*pixelated/s, ".px must enforce pixelated rendering");
+});
+
+test("landing hero, all 5 instruments, guarantees, and local canonical assets are present", () => {
   const html = read("index.html");
   for (const snippet of [
     "Playfully Powerful.",
-    "Boring is the default.",
-    "Fun Mode",
-    "THE INSTRUMENT LINE",
+    "The instrument line",
+    "How we build OwO",
     "OwO Core &amp; Mux",
     "OwO Speak",
     "OwO Macros",
+    "OwO Frame",
     "OwO Harness",
     "Zero Network (Zone B1)",
     "Apple Silicon Native (Metal + CoreML/ANE)",
@@ -303,6 +464,20 @@ test("landing hero, mode chooser, instrument line, and trust strip are present",
     "TRADEMARK.md",
   ]) {
     assert.ok(html.includes(snippet), `Missing landing page snippet: ${snippet}`);
+  }
+
+  for (const rel of [
+    "assets/owo-buddy.png",
+    "assets/icons/owo-line.svg",
+    "assets/icons/owo-mux.svg",
+    "assets/icons/owo-speak.svg",
+    "assets/icons/owo-macros.svg",
+    "assets/icons/owo-frame.svg",
+    "assets/icons/owo-harness.svg",
+    "assets/fonts/sub-SpaceGrotesk-700.woff2",
+    "assets/fonts/sub-JetBrainsMono-400.woff2",
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing canonical local asset: ${rel}`);
   }
 });
 
@@ -313,51 +488,34 @@ test("legal files include MIT license and Boreal Technology S.L. non-affiliation
   assert.match(tm, /Boreal Technology S\.L\./);
 });
 
-test("showcase takes full .page width without narrower max-width cap", () => {
+test("OwO Mux square/pixelated design uses 0px tile radius, pixelated sprites, 14 inline swatches, and safe reduced-motion guard", () => {
   const css = read("styles.css");
-  const showcaseMatch = css.match(/\.showcase\s*\{([^}]*)\}/);
-  assert.ok(showcaseMatch, "Missing .showcase rule in styles.css");
-  assert.doesNotMatch(
-    showcaseMatch[1],
-    /max-width\s*:/i,
-    ".showcase must not cap width below .page (1020px)"
-  );
-});
+  assert.match(css, /url\(\s*["']?(?:\/)?assets\/owo-buddy\.png["']?\s*\)/);
+  assert.match(css, /image-rendering\s*:\s*pixelated/);
+  assert.match(css, /@keyframes\s+buddyFrames\b/);
+  assert.match(css, /steps\(\s*8\s*\)/);
+  assert.match(css, /@keyframes\s+buddyRoam\b/);
 
-test("Fun mode uses real local OwO Buddy sprite sheet with CSS roam animation and reduced-motion guard", () => {
-  const assetPath = path.join(ROOT, "assets", "owo-buddy.png");
-  assert.ok(fs.existsSync(assetPath), "Missing assets/owo-buddy.png");
-  const header = fs.readFileSync(assetPath).subarray(0, 8);
-  assert.deepEqual(
-    [...header],
-    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-    "assets/owo-buddy.png must be a valid PNG"
-  );
+  const rmBlock = css.match(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(rmBlock, /animation:\s*none\s*!important/);
+  assert.doesNotMatch(rmBlock, /\*[\s\S]*transform:\s*none/i, "Reduced-motion must not wildcard-clobber static scaleX(-1) or translateX(-50%) transforms");
 
   const html = read("index.html");
-  assert.doesNotMatch(html, /class="bsvg"/, "Placeholder inline SVG buddy must be removed");
-  assert.match(html, /class="bsprite"/, "Fun mode must render .bsprite element");
-
-  const css = read("styles.css");
-  assert.match(css, /url\(\s*["']?assets\/owo-buddy\.png["']?\s*\)/, "styles.css must reference local assets/owo-buddy.png");
-  assert.match(css, /image-rendering\s*:\s*pixelated/, "Buddy sprite must use crisp pixelated rendering");
-  assert.match(css, /@keyframes\s+buddyFrames\b/, "Missing buddyFrames sprite @keyframes");
-  assert.match(css, /steps\(\s*8\s*\)/, "Buddy sprite must step through 8 frames");
-  assert.match(css, /@keyframes\s+buddyRoam\b/, "Missing buddyRoam patrol @keyframes");
-  assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing prefers-reduced-motion guard");
+  const allBiomes = [
+    "owo-brass", "slate-dark", "paper-light", "nord-clean",
+    "cozy-studio", "deep-ocean", "halloween", "ancient-temple", "space",
+    "sakura-shrine", "cyber-arcade", "enchanted-forest", "christmas", "fourth-of-july",
+  ];
+  for (const id of allBiomes) {
+    assert.match(html, new RegExp(`<button[^>]*data-biome="${id}"`), `Missing inline biome swatch button for ${id}`);
+  }
 });
 
 test("The six tenets explain customer benefits and end with open source licensing", () => {
   const html = read("index.html");
-  const tenetsIdx = html.indexOf("CORE TENETS");
-  const lineIdx = html.indexOf("THE INSTRUMENT LINE");
-  assert.ok(tenetsIdx !== -1, "Missing CORE TENETS section");
-  assert.ok(lineIdx !== -1, "Missing THE INSTRUMENT LINE section");
-  assert.ok(tenetsIdx < lineIdx, "CORE TENETS must appear before THE INSTRUMENT LINE");
-
-  const tenetsSection = html.match(/<section\b[^>]*class="tenets"[^>]*>[\s\S]*?<\/section>/)?.[0];
-  assert.ok(tenetsSection, "Missing <section class=\"tenets\">");
-  const entries = [...tenetsSection.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(m => m[1]);
+  const tenetsSection = html.match(/<section\b[^>]*class="[^"]*\btenets\b[^"]*"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(tenetsSection, "Missing tenets section");
+  const entries = [...tenetsSection.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
   const principles = [
     /Local and secure by design.*on your Mac.*telemetry/s,
     /Apple silicon.*Metal.*Neural Engine/s,
@@ -366,65 +524,96 @@ test("The six tenets explain customer benefits and end with open source licensin
     /Use any coding agent.*Codex.*Claude Code.*Antigravity.*shell/s,
     /Free and open source.*Apache-2.0.*MIT.*no subscription/s,
   ];
-  assert.doesNotMatch(tenetsSection, /Command line first/i);
   assert.equal(entries.length, principles.length);
   for (const [i, entry] of entries.entries()) {
     assert.match(entry, principles[i]);
     assert.match(entry, /<h3>.+<\/h3>/);
-    assert.match(entry, /<svg class="ticon"/);
+    assert.match(entry, /<svg class="ticon"[^>]*viewBox="0 0 16 16"[^>]*shape-rendering="crispEdges"/);
   }
 });
 
-test("each of the 4 product cards includes a bespoke inline SVG schematic diagram", () => {
+test("each of the 5 product cards includes a bespoke square inline SVG schematic diagram", () => {
   const html = read("index.html");
-  const lineSection = html.match(/<section\b[^>]*class="line"[^>]*>[\s\S]*?<\/section>/)?.[0];
-  assert.ok(lineSection, "Missing <section class=\"line\">");
+  const lineSection = html.match(/<section\b[^>]*class="[^"]*\bline\b[^"]*"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(lineSection, "Missing instrument line section");
 
-  const cards = lineSection.match(/<a\b[^>]*class="card\b[\s\S]*?<\/a>/g) ?? [];
-  assert.equal(cards.length, 4, `Expected 4 product cards, got ${cards.length}`);
+  const cards = lineSection.match(/<a\b[^>]*class="[^"]*\bcard\b[\s\S]*?<\/a>/g) ?? [];
+  assert.equal(cards.length, 5, `Expected 5 product cards, got ${cards.length}`);
 
   for (const [i, card] of cards.entries()) {
     const diags = card.match(/<svg\b[^>]*class="pdiag"[^>]*viewBox="0 0 420 132"[^>]*>[\s\S]*?<\/svg>/g) ?? [];
     assert.equal(diags.length, 1, `Product card #${i + 1} must contain exactly 1 inline SVG diagram`);
+    assert.doesNotMatch(diags[0], /\brx=/i, `Product schematic #${i + 1} must keep square corners`);
   }
 
-  for (const label of [
-    "owod.sock",
-    "CoreML / ANE",
-    "Speak",
-    "Ticket",
-    "Parallel",
-    "Verified",
-    "0 open debt",
-  ]) {
+  for (const label of ["owod.sock", "CoreML / ANE", "Speak", "Ticket", "AXUIElement", "Parallel", "Verified", "0 open debt"]) {
     assert.ok(lineSection.includes(label), `Missing product diagram label: ${label}`);
   }
 });
 
-test("Fun preview has 3 interactive biome buttons, talking buddy bubble, and living biome scenes with reduced-motion fallback", () => {
+test("biome switcher buttons use real pixel icons including Halloween pumpkin art", () => {
   const html = read("index.html");
-  const funPanel = html.match(/<article\b[^>]*id="preview-fun"[^>]*>[\s\S]*?<\/article>/)?.[0];
-  assert.ok(funPanel, "Missing #preview-fun article");
-  assert.match(funPanel, /\bdata-biome="cozy"/, "#preview-fun must default to data-biome=\"cozy\"");
-  assert.match(funPanel, /\bid="buddy-quip"/, "Missing #buddy-quip speech bubble");
+  assert.match(html, /data-biome="halloween"[^>]*><img[^>]*src="assets\/biomes\/halloween\/jack_o_lantern_a\.png"/);
+  assert.match(html, /data-biome="cozy-studio"[^>]*><img[^>]*src="assets\/biomes\/cozy-studio\/prop_left_a\.png"/);
+  assert.match(html, /data-biome="deep-ocean"[^>]*><img[^>]*src="assets\/biomes\/deep-ocean\/jellyfish_0\.png"/);
+  assert.match(html, /data-biome="ancient-temple"[^>]*><img[^>]*src="assets\/biomes\/ancient-temple\/torch_a\.png"/);
+  assert.match(html, /data-biome="sakura-shrine"[^>]*><img[^>]*src="assets\/biomes\/sakura-shrine\/lantern\.png"/);
+  assert.match(html, /data-biome="enchanted-forest"[^>]*><img[^>]*src="assets\/biomes\/enchanted-forest\/mushroom_cluster\.png"/);
+  assert.match(html, /data-biome="fourth-of-july"[^>]*><img[^>]*src="assets\/biomes\/fourth-of-july\/sparkler_a\.png"/);
+});
 
-  for (const [biome, pressed, label] of [
-    ["cozy", "true", "Cozy Studio"],
-    ["ocean", "false", "Deep Ocean"],
-    ["spooky", "false", "Spooky"],
-  ]) {
-    const btnRe = new RegExp(`<button\\b[^>]*data-biome="${biome}"[^>]*aria-pressed="${pressed}"[^>]*>[\\s\\S]*?${label}[\\s\\S]*?<\\/button>`);
-    assert.match(funPanel, btnRe, `Missing interactive ${label} biome button with aria-pressed="${pressed}"`);
-  }
+test("FigJam system & product map sits under How we build OwO, links to /whitepapers, and supports pan, zoom, viewpoints, and node inspection", () => {
+  const html = read("index.html");
+  const tenetsIdx = html.indexOf("How we build OwO");
+  const boardIdx = html.indexOf("System &amp; product map");
+  assert.ok(tenetsIdx !== -1 && boardIdx !== -1 && boardIdx > tenetsIdx, "System map must appear under How we build OwO");
+  const boardSection = html.match(/<section\b[^>]*class="[^"]*\bboard-tile\b[^"]*"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.match(boardSection, /class="board-link"[^>]*href="\/whitepapers"/, "FigJam board footer CTA must link to /whitepapers");
 
-  for (const cls of ["sc-cozy", "sc-ocean", "sc-spooky", "kelp", "sea-fish", "sea-jelly", "spider-rig", "pumpkin"]) {
-    assert.ok(funPanel.includes(cls), `Missing Fun biome scene element class: ${cls}`);
-  }
+  const listeners = new Map();
+  const makeNode = (id, dataset = {}) => ({
+    id,
+    dataset,
+    attrs: {},
+    textContent: "",
+    children: [],
+    classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, v) { v ? this.set.add(c) : this.set.delete(c); } },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    addEventListener(evt, fn) { listeners.set(`${id}:${evt}`, fn); },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 500 }),
+    append(...items) { this.children.push(...items); this.textContent = this.children.map((x) => typeof x === "string" ? x : x.textContent).join(""); },
+  });
 
-  const css = read("styles.css");
-  for (const kf of ["kelpSway", "fishGlide", "jellyDrift", "spiderCrawl", "steamRise"]) {
-    assert.match(css, new RegExp(`@keyframes\\s+${kf}\\b`), `Missing @keyframes ${kf} in styles.css`);
-  }
-  const rmBlock = css.match(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
-  assert.match(rmBlock, /animation:\s*none\s*!important/, "Reduced-motion block must disable animations");
+  const canvas = makeNode("board-canvas");
+  const svg = makeNode("board-svg");
+  const pct = makeNode("z-pct");
+  const note = makeNode("board-note");
+  const zIn = makeNode("z-in"), zOut = makeNode("z-out"), zFit = makeNode("z-fit");
+  const vAll = makeNode("v-all", { view: "all" }), vControl = makeNode("v-control", { view: "control" });
+  const nFrame = makeNode("n-frame", { node: "frame" });
+  svg.querySelectorAll = () => [nFrame];
+  const byId = new Map([["board-canvas", canvas], ["board-svg", svg], ["z-pct", pct], ["board-note", note], ["z-in", zIn], ["z-out", zOut], ["z-fit", zFit]]);
+
+  vm.runInNewContext(read("board.js"), {
+    document: {
+      getElementById: (id) => byId.get(id) ?? null,
+      querySelectorAll: (sel) => (sel === "[data-view]" ? [vAll, vControl] : []),
+      createElement: (tag) => ({ tag, textContent: "" }),
+    },
+  });
+
+  assert.equal(pct.textContent, "100%");
+  listeners.get("v-control:click")();
+  assert.notEqual(svg.attrs.viewBox, "0.0 0.0 1200.0 660.0");
+  assert.equal(vControl.attrs["aria-pressed"], "true");
+
+  listeners.get("z-in:click")();
+  assert.ok(parseInt(pct.textContent, 10) > 150);
+
+  listeners.get("z-fit:click")();
+  assert.equal(pct.textContent, "100%");
+
+  listeners.get("n-frame:keydown")({ key: "Enter", preventDefault() {} });
+  assert.match(note.textContent, /OwO Frame/);
+  assert.ok(nFrame.classList.set.has("fj-selected"));
 });
