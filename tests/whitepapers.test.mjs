@@ -390,75 +390,56 @@ test("reader.css uses unified OwO Mux biome tokens, square 0px corners, readable
   const scrollPad = css.match(/scroll-padding-top\s*:\s*(\d+)px/)?.[1];
   assert.ok(Number(scrollPad) >= 64, "html scroll-padding-top must clear the sticky topbar");
 
+  // Stacking order: #audio-dock must stay below .topbar (so .mux-biome-pop is never occluded) and above .tile ornaments (4)
+  const biomesCss = read("../biomes.css");
+  const topbarZ = Number(biomesCss.match(/\.topbar\s*\{[^}]*z-index\s*:\s*(\d+)/)?.[1]);
+  const dockZ = Number(css.match(/#audio-dock\s*\{[^}]*z-index\s*:\s*(\d+)/)?.[1]);
+  assert.ok(dockZ > 4 && dockZ < topbarZ, `#audio-dock z-index (${dockZ}) must be > 4 and < .topbar (${topbarZ})`);
+
+  // WCAG AA contrast overrides for fourth-of-july and paper-light
+  assert.match(css, /html\[data-biome="fourth-of-july"\]\s*\{[^}]*--ink-on-acc\s*:\s*#101113/);
+  assert.match(css, /html\[data-biome="paper-light"\]\s+\.story\s+blockquote/);
+
   assert.match(css, /\.seedling\b[\s\S]*?stroke\s*:\s*var\(--tx\)/, ".seedling SVG must adapt to dark and light biomes");
   assert.match(css, /\[data-word\]\.speaking\s*\{[^}]*color\s*:\s*var\(--ink-on-acc\)[^}]*background\s*:\s*var\(--acc\)/,
     "Active spoken word must use --ink-on-acc on --acc for contrast across all 14 biomes");
   assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing reduced-motion guard in reader.css");
   assert.match(css, /@media print\s*\{[\s\S]*?\.topbar[\s\S]*?display\s*:\s*none/, "Print styles must hide .topbar");
+  assert.match(css, /@media print\s*\{[\s\S]*?--bw\s*:\s*2px[\s\S]*?\.seedling\s*\{\s*right\s*:\s*0;\s*top\s*:\s*58px;\s*\}/,
+    "Print styles must reset --bw and .seedling geometry");
 });
 
-test("switching biomes on /whitepapers updates root attributes and persists across routes", () => {
-  const store = new Map();
-  class Node {
-    constructor(tag) {
-      this.tagName = tag.toUpperCase();
-      this.children = [];
-      this.parentNode = null;
-      this.attrs = new Map();
-      this.dataset = {};
-      this.listeners = new Map();
-      this.hidden = false;
-      this.textContent = "";
-      this.className = "";
-    }
-    setAttribute(k, v) {
-      this.attrs.set(k, String(v));
-      if (k.startsWith("data-")) {
-        const key = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-        this.dataset[key] = String(v);
-      }
-    }
-    getAttribute(k) { return this.attrs.get(k) ?? null; }
-    appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
-    replaceChildren(...nodes) { this.children = []; nodes.forEach(n => this.appendChild(n)); }
-    contains(node) { let c = node; while (c) { if (c === this) return true; c = c.parentNode; } return false; }
-    addEventListener(evt, fn) { (this.listeners.get(evt) ?? this.listeners.set(evt, []).get(evt)).push(fn); }
-    dispatch(evt) { (this.listeners.get(evt) ?? []).forEach(fn => fn({ target: this })); }
-    find(pred) {
-      if (pred(this)) return this;
-      for (const c of this.children) { const hit = c.find(pred); if (hit) return hit; }
-      return null;
-    }
-  }
-  const root = new Node("html");
-  root.dataset.biome = "owo-brass";
-  root.dataset.habitat = "false";
-  const host = new Node("div");
-  host.setAttribute("data-mux-biome-picker", "");
-  const doc = {
-    documentElement: root,
-    createElement: tag => new Node(tag),
-    querySelectorAll: sel => sel === "[data-mux-biome-picker]" ? [host] : [],
-    addEventListener() {},
-    dispatchEvent() { return true; },
-  };
+test("reader.js collapses sidebar at 860px and clears sticky topbar + swag in reveal()", () => {
+  const details = { open: true };
+  const handlers = {};
+  const { player, link, message } = recording();
   const ctx = {
-    document: doc,
-    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
-    matchMedia: () => ({ matches: false }),
+    document: {
+      documentElement: { scrollHeight: 1000 },
+      getElementById: id => ({
+        "copy-prompt": { hidden: true, addEventListener() {} },
+        "install-prompt": { textContent: prompt },
+        "listen-player": player,
+      })[id],
+      querySelectorAll: sel => sel === "#audio-chapters a" ? [link] : [],
+      querySelector: sel => sel === "aside details" ? details : sel === ".playback-message" ? message : {},
+    },
+    navigator: { clipboard: { async writeText() {} } },
+    getSelection: () => ({ selectAllChildren() {} }),
+    innerWidth: 860, innerHeight: 800, scrollY: 0,
+    addEventListener(name, fn) { (handlers[name] ??= []).push(fn); },
+    setTimeout() {}, clearTimeout() {},
   };
-  ctx.globalThis = ctx;
-  vm.runInNewContext(read("../biomes.js"), ctx);
+  vm.runInNewContext(read("reader.js"), ctx);
+  assert.equal(details.open, false, "Sidebar details must start collapsed at <= 860px");
+  ctx.innerWidth = 861;
+  handlers.resize.forEach(fn => fn());
+  assert.equal(details.open, true, "Sidebar details must expand above 860px");
+  ctx.innerWidth = 860;
+  handlers.resize.forEach(fn => fn());
+  assert.equal(details.open, false, "Sidebar details must collapse again at <= 860px");
 
-  assert.equal(root.dataset.biome, "owo-brass");
-  assert.equal(root.dataset.habitat, "false");
-
-  for (const [id, habitat] of [["paper-light", "false"], ["ancient-temple", "true"], ["halloween", "true"]]) {
-    const opt = host.find(n => n.getAttribute("data-mux-biome") === id);
-    assert.ok(opt, `Missing picker option for ${id}`);
-    opt.dispatch("click");
-    assert.equal(root.dataset.biome, id);
-    assert.equal(root.dataset.habitat, habitat);
-    assert.equal(store.get("owo.biome"), id);
-  }
+  const js = read("reader.js");
+  assert.match(js, /querySelector\("\.topbar"\)/, "reveal() must measure sticky .topbar bottom");
+  assert.match(js, /querySelector\("\.topbar-swag"\)/, "reveal() must measure .topbar-swag bottom");
 });

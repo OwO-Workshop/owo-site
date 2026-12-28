@@ -189,7 +189,9 @@ function readAlong(times) {
 
   function reveal(word) {
     const rect = word.getBoundingClientRect();
-    const top = (document.querySelector(".topbar")?.getBoundingClientRect?.()?.bottom || 0) + 16;
+    const topbarBottom = document.querySelector(".topbar")?.getBoundingClientRect?.()?.bottom || 0;
+    const swagBottom = document.querySelector(".topbar-swag")?.getBoundingClientRect?.()?.bottom || 0;
+    const top = Math.max(topbarBottom, swagBottom) + 16;
     const bottom = dock.getBoundingClientRect().top;
     if (rect.top < top || rect.bottom > bottom - 24) {
       scrollBy(0, rect.top - Math.max(top, (bottom - rect.height) * 0.4));
