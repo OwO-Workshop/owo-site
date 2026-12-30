@@ -681,3 +681,18 @@ test("FigJam system & product map sits under How we build OwO, links to /whitepa
   assert.equal(nBus.attrs["aria-pressed"], "true");
   assert.equal(nFrame.attrs["aria-pressed"], "false");
 });
+
+test("/dont-do-that static page renders exact message under strict CSP", () => {
+  const html = read("dont-do-that/index.html");
+  const css = read("dont-do-that/style.css");
+  const firebase = JSON.parse(read("firebase.json"));
+
+  assert.ok(html.includes("<h1>WHY DID YOU CLICK ON THIS ALLI BEAR??!?</h1>"));
+  assert.match(html, /<meta\s+name="robots"\s+content="noindex,\s*nofollow">/i);
+  assert.ok(html.includes('<link rel="stylesheet" href="/biomes.css">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="/dont-do-that/style.css">'));
+  assert.doesNotMatch(html, /<style\b|style\s*=|<script\b/i);
+  assert.doesNotMatch(html, /<(?:link|img|video|audio|source|iframe)\b[^>]*(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
+  assert.doesNotMatch(css, /https?:\/\/|url\(\s*['"]?\/\/|@import/i);
+  assert.ok(!firebase.hosting.ignore.some((p) => /^dont-do-that(?:\/|$)/.test(p)));
+});
