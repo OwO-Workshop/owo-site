@@ -686,8 +686,14 @@ test("/dont-do-that static page renders exact message under strict CSP", () => {
   const html = read("dont-do-that/index.html");
   const css = read("dont-do-that/style.css");
   const firebase = JSON.parse(read("firebase.json"));
+  const head = html.match(/<head>[\s\S]*?<\/head>/i)?.[0] ?? "";
+  const previewTags = (head.match(/<(?:title>[\s\S]*?<\/title>|meta\b[^>]*>)/gi) ?? []).join("\n");
 
   assert.ok(html.includes("<h1>WHY DID YOU CLICK ON THIS ALLI BEAR??!?</h1>"));
+  assert.match(previewTags, /<title>OwO Workshop<\/title>/);
+  assert.match(previewTags, /<meta\s+property="og:title"\s+content="OwO Workshop">/);
+  assert.match(previewTags, /<meta\s+property="og:description"\s+content="[^"]+">/);
+  assert.doesNotMatch(previewTags, /don'?t[\s-]?do[\s-]?that|alli\s*bear/i);
   assert.match(html, /<meta\s+name="robots"\s+content="noindex,\s*nofollow">/i);
   assert.ok(html.includes('<link rel="stylesheet" href="/biomes.css">'));
   assert.ok(html.includes('<link rel="stylesheet" href="/dont-do-that/style.css">'));
