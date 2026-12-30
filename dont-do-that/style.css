@@ -1,0 +1,41 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--tx);
+  font-family: var(--sans);
+}
+
+.stage {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.card {
+  width: min(760px, 100%);
+  padding: clamp(28px, 6vw, 56px);
+  background: var(--sf);
+  border: 2px solid var(--acc);
+  box-shadow: 6px 6px 0 var(--px-sh);
+  text-align: center;
+}
+
+.icon {
+  display: block;
+  margin: 0 auto 20px;
+  image-rendering: pixelated;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2rem, 7vw, 4.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--acc);
+  text-wrap: balance;
+}
