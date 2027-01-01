@@ -254,22 +254,41 @@ test("all printed words line up with the measured intervals inside their 724 cap
   assert.equal(i, words.length);
 });
 
-test("the keyboard-accessible dock defaults to main text and keeps the native fallback", () => {
+test("the simplified 4-control dock keeps native fallback and removes Follow, Story time, Prompts, and Pick word", () => {
   const html = read("reader.html");
+  const css = read("reader.css");
+  const js = read("reader.js");
   assert.match(html, /<script src="\/whitepapers\/audio\/words\.js" defer><\/script>/);
+
   const dock = html.split('id="audio-dock"')[1];
-  assert.ok(dock?.includes("hidden"));
-  for (const id of ["include-stories", "include-prompts"]) {
-    const input = dock.match(new RegExp('<input [^>]*id="' + id + '"[^>]*>'))?.[0];
-    assert.ok(input?.includes('type="checkbox"'));
-    assert.doesNotMatch(input, /\bchecked\b/);
+  assert.ok(dock?.includes("hidden"), "#audio-dock must start hidden until readAlong initializes");
+  for (const id of ["play-toggle", "audio-section", "elapsed", "seek", "speed", "audio-status"]) {
+    assert.match(dock, new RegExp(`id="${id}"`), `#audio-dock missing required #${id}`);
   }
-  for (const id of ["play-toggle", "pick-word", "follow", "speed", "audio-section", "seek"]) {
-    assert.match(dock, new RegExp('<(?:button|select|input) [^>]*id="' + id + '"'));
+  assert.match(dock, /<span>1:14:52<\/span>/, "#audio-dock timeline must preserve total duration 1:14:52");
+
+  // Negative assertions: removed dock controls, dead CSS, dead skip/follow/pick JS, and stale micro-copy must be gone
+  for (const removed of ["follow", "include-stories", "include-prompts", "pick-word"]) {
+    assert.doesNotMatch(html, new RegExp(`id="${removed}"`), `reader.html still contains removed #${removed}`);
+    assert.doesNotMatch(css, new RegExp(`#${removed}\\b`), `reader.css still styles removed #${removed}`);
+    assert.doesNotMatch(js, new RegExp(`["']${removed}["']`), `reader.js still references removed #${removed}`);
   }
+  assert.doesNotMatch(dock, /class="choices"|Story time|Prompts|Pick word|Follow/i,
+    "#audio-dock must not contain removed choices or labels");
+  assert.doesNotMatch(css, /\.choices\b|\.picking\b/, "reader.css must drop dead .choices and .picking rules");
+  assert.doesNotMatch(js, /\bincludedTime\b|\bsetFollow\b|\bsetPick\b|\breveal\b|\bVTTCue\b|\bscrollBy\b/,
+    "reader.js must drop dead skip, auto-follow, and pick-word logic");
+
+  // Clean micro-copy in hero .word-hint and #listen .introduction
+  const hero = html.match(/<div class="hero-card tile">([\s\S]*?)<\/header>/)?.[1] ?? "";
+  assert.match(hero, /<span class="word-hint" hidden>Tap any word to listen from there\.<\/span>/);
+  assert.doesNotMatch(hero, /Pick word/i);
+  const listen = html.split('id="listen"')[1].split("</section>")[0];
+  assert.doesNotMatch(listen, /Story time|Prompts/i, "#listen micro-copy must not mention removed Story time or Prompts toggles");
+  assert.match(listen, /<p class="introduction">The recording includes every word of the paper\.<\/p>/);
+
+  // Prose blocks remain untouched in the manuscript
   assert.equal(html.match(/<section class="ask">/g).length, 8);
-  assert.equal(html.match(/data-prompts/g).length, 1);
-  assert.match(html, /<table data-prompts>\s*<thead>\s*<tr>\s*<th>Task<\/th>\s*<th>What to ask an agent<\/th>/);
 });
 
 test("time lookup handles pauses, exact boundaries and the last spoken word", () => {
@@ -280,21 +299,319 @@ test("time lookup handles pauses, exact boundaries and the last spoken word", ()
   }
 });
 
-test("consecutive optional passages skip together or independently and allow direct seeks", () => {
-  const { includedTime } = reader().context;
-  const prompts = { checked: false }, stories = { checked: false };
-  const skips = [{ from: 90, to: 190, control: prompts }, { from: 180, to: 400, control: stories }];
-  assert.equal(includedTime(skips, 89), 89);
-  assert.equal(includedTime(skips, 90), 400);
-  assert.equal(includedTime(skips, 362), 400);
-  assert.equal(includedTime(skips, 401), 401);
-  stories.checked = true;
-  assert.equal(includedTime(skips, 120), 190);
-  assert.equal(includedTime(skips, 211), 211);
-  prompts.checked = true;
-  stories.checked = false;
-  assert.equal(includedTime(skips, 120), 120);
-  assert.equal(includedTime(skips, 182), 400);
+test("readAlong plays straight through story and prompt passages without skipping or scroll hijacking", async () => {
+  class FakeEl {
+    constructor(tag, attrs = {}) {
+      this.tagName = tag.toUpperCase();
+      this.attrs = { ...attrs };
+      this.id = attrs.id || "";
+      this.dataset = {};
+      this.children = [];
+      this.parentNode = null;
+      this.listeners = new Map();
+      this.hidden = Boolean(attrs.hidden);
+      this.value = "";
+      this.options = [];
+      this._text = "";
+      this._classes = new Set((attrs.class || "").split(/\s+/).filter(Boolean));
+      this.classList = {
+        add: (...names) => names.forEach(n => this._classes.add(n)),
+        remove: (...names) => names.forEach(n => this._classes.delete(n)),
+        toggle: (n, force) => {
+          const on = force === undefined ? !this._classes.has(n) : Boolean(force);
+          if (on) this._classes.add(n);
+          else this._classes.delete(n);
+        },
+        contains: n => this._classes.has(n),
+      };
+    }
+    get textContent() {
+      return this.children.length ? this.children.map(c => (c.nodeType === 3 ? c.data : c.textContent)).join("") : this._text;
+    }
+    set textContent(v) { this._text = String(v); this.children = []; }
+    append(...items) {
+      for (const item of items) {
+        if (typeof item === "string") {
+          const t = { nodeType: 3, data: item, parentNode: this };
+          this.children.push(t);
+        } else if (item && item.nodeType === 11) {
+          for (const c of item.children) { c.parentNode = this; this.children.push(c); }
+        } else if (item) {
+          item.parentNode = this;
+          this.children.push(item);
+        }
+      }
+    }
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    add(opt) {
+      this.options.push(opt);
+      if (this.options.length === 1) this.value = opt.value;
+    }
+    addEventListener(name, fn) {
+      if (!this.listeners.has(name)) this.listeners.set(name, []);
+      this.listeners.get(name).push(fn);
+    }
+    async dispatch(name, ev = {}) {
+      const event = { target: this, button: 0, preventDefault() { this.defaultPrevented = true; }, ...ev };
+      for (const fn of this.listeners.get(name) ?? []) await fn(event);
+      return event;
+    }
+    matches(sel) {
+      return sel.split(",").map(s => s.trim()).some(part => {
+        if (part.startsWith("#")) return this.id === part.slice(1);
+        if (part.startsWith(".")) return this._classes.has(part.slice(1));
+        if (part === "[data-word]") return this.dataset.word !== undefined;
+        return this.tagName.toLowerCase() === part.toLowerCase();
+      });
+    }
+    closest(sel) {
+      let cur = this;
+      while (cur) {
+        if (cur.matches && cur.matches(sel)) return cur;
+        cur = cur.parentNode;
+      }
+      return null;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = node => {
+        for (const c of node.children ?? []) {
+          if (c.matches && c.matches(sel)) out.push(c);
+          walk(c);
+        }
+      };
+      walk(this);
+      return out;
+    }
+  }
+  const makeText = (parent, data) => {
+    const t = {
+      nodeType: 3,
+      data,
+      parentNode: parent,
+      replaceWith(frag) {
+        const idx = parent.children.indexOf(t);
+        const inserted = frag.children;
+        for (const c of inserted) c.parentNode = parent;
+        parent.children.splice(idx, 1, ...inserted);
+      },
+    };
+    parent.children.push(t);
+    return t;
+  };
+
+  // Build minimal DOM: h1 + prose p (with external link) + .ask block + .story block + h2 chapter link
+  const main = new FakeEl("main");
+  const h1 = new FakeEl("h1", { id: "intro" });
+  makeText(h1, "Growing Software");
+  const prose = new FakeEl("p");
+  makeText(prose, "Read ");
+  const extLink = new FakeEl("a", { href: "https://owoworkshop.dev" });
+  makeText(extLink, "docs");
+  prose.append(extLink);
+  const askSection = new FakeEl("section", { class: "ask" });
+  const askP = new FakeEl("p");
+  makeText(askP, "Ask agent");
+  askSection.append(askP);
+  const storySection = new FakeEl("section", { class: "story" });
+  const storyP = new FakeEl("p");
+  makeText(storyP, "Story time");
+  storySection.append(storyP);
+  const h2 = new FakeEl("h2", { id: "ch1" });
+  const h2Link = new FakeEl("a", { href: "#ch1" });
+  makeText(h2Link, "Chapter one");
+  h2.append(h2Link);
+  main.append(h1, prose, askSection, storySection, h2);
+
+  // 10 words: Growing(0) Software(1) Read(2) docs(3) Ask(4) agent(5) Story(6) time(7) Chapter(8) one(9)
+  const times = [
+    [100, 500], [500, 900], [1000, 1400], [1400, 1900],
+    [2000, 2400], [2400, 2900], [3000, 3400], [3400, 3900],
+    [4000, 4400], [4400, 4900],
+  ];
+
+  const dock = new FakeEl("section", { id: "audio-dock", hidden: true });
+  const playToggle = new FakeEl("button", { id: "play-toggle" });
+  const audioSection = new FakeEl("select", { id: "audio-section" });
+  const seek = new FakeEl("input", { id: "seek" });
+  const speed = new FakeEl("select", { id: "speed" });
+  const elapsed = new FakeEl("span", { id: "elapsed" });
+  const status = new FakeEl("div", { id: "audio-status" });
+  const skipLink = new FakeEl("a", { id: "skip-to-player", hidden: true });
+  const wordHint = new FakeEl("span", { class: "word-hint", hidden: true });
+  const copyBtn = new FakeEl("button", { id: "copy-prompt", hidden: true });
+  const installPrompt = new FakeEl("p", { id: "install-prompt" });
+  installPrompt.textContent = prompt;
+  const playbackMsg = new FakeEl("p", { class: "playback-message" });
+
+  const mediaListeners = new Map();
+  let seekAssignments = [];
+  const player = {
+    paused: true,
+    ended: false,
+    seeking: false,
+    _time: 0,
+    playbackRate: 1,
+    defaultPlaybackRate: 1,
+    get currentTime() { return this._time; },
+    set currentTime(v) { this._time = v; seekAssignments.push(v); },
+    addEventListener(name, fn) {
+      if (!mediaListeners.has(name)) mediaListeners.set(name, []);
+      mediaListeners.get(name).push(fn);
+    },
+    emit(name) { for (const fn of mediaListeners.get(name) ?? []) fn({ type: name }); },
+    async play() { this.paused = false; this.ended = false; this.emit("play"); },
+    pause() { this.paused = true; this.emit("pause"); },
+  };
+
+  const byId = {
+    "audio-dock": dock, "play-toggle": playToggle, "audio-section": audioSection,
+    "seek": seek, "speed": speed, "elapsed": elapsed, "audio-status": status,
+    "skip-to-player": skipLink, "copy-prompt": copyBtn, "install-prompt": installPrompt,
+    "listen-player": player,
+  };
+  let scrollCalls = 0;
+  const docEl = new FakeEl("html");
+  docEl.scrollHeight = 2000;
+
+  const ctx = {
+    almanacTimes: times,
+    Option: function Option(text, value) { return { text, value }; },
+    NodeFilter: { SHOW_TEXT: 4 },
+    document: {
+      hidden: false,
+      documentElement: docEl,
+      getElementById: id => byId[id] ?? null,
+      createElement: tag => new FakeEl(tag),
+      createDocumentFragment: () => ({
+        nodeType: 11,
+        children: [],
+        append(item) {
+          this.children.push(typeof item === "string" ? { nodeType: 3, data: item, parentNode: null } : item);
+        },
+      }),
+      createTreeWalker: root => {
+        const textNodes = [];
+        const walk = node => {
+          for (const c of node.children ?? []) {
+            if (c.nodeType === 3) textNodes.push(c);
+            else walk(c);
+          }
+        };
+        walk(root);
+        let idx = -1;
+        return {
+          get currentNode() { return textNodes[idx]; },
+          nextNode() { idx++; return idx < textNodes.length; },
+        };
+      },
+      querySelector: sel => {
+        if (sel === "main") return main;
+        if (sel === "progress") return { value: 0 };
+        if (sel === "aside details") return { open: true };
+        if (sel === ".playback-message") return playbackMsg;
+        return null;
+      },
+      querySelectorAll: sel => {
+        if (sel === ".word-hint") return [wordHint];
+        return [];
+      },
+      addEventListener() {},
+    },
+    navigator: { clipboard: { async writeText() {} } },
+    getSelection: () => ({ isCollapsed: true, selectAllChildren() {} }),
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    scrollBy: () => { scrollCalls++; },
+    innerWidth: 1280, innerHeight: 800, scrollY: 0,
+    addEventListener() {},
+    setTimeout: () => 1, clearTimeout: () => {},
+  };
+
+  vm.runInNewContext(read("reader.js"), ctx);
+
+  // Dock initialized & unhidden
+  assert.equal(dock.hidden, false);
+  assert.equal(skipLink.hidden, false);
+  assert.equal(wordHint.hidden, false);
+  assert.equal(docEl.classList.contains("read-along"), true);
+  assert.deepEqual(audioSection.options.map(o => o.value), ["intro", "ch1"]);
+
+  // Play starts at 0 and straight-through advances across .ask (2.1s) and .story (3.1s) without skipping
+  await playToggle.dispatch("click");
+  assert.equal(player.paused, false);
+  assert.equal(playToggle.getAttribute("aria-label"), "Pause");
+
+  seekAssignments = [];
+  player._time = 2.1; // inside .ask ("Ask")
+  player.emit("timeupdate");
+  assert.deepEqual(seekAssignments, [], "Must NOT skip .ask passage during playback");
+  assert.equal(main.querySelector(".speaking")?.textContent, "Ask");
+  assert.equal(askP.classList.contains("current-passage"), true);
+
+  player._time = 3.1; // inside .story ("Story")
+  player.emit("timeupdate");
+  assert.deepEqual(seekAssignments, [], "Must NOT skip .story passage during playback");
+  assert.equal(main.querySelector(".speaking")?.textContent, "Story");
+  assert.equal(storyP.classList.contains("current-passage"), true);
+  assert.equal(elapsed.textContent, "0:03");
+
+  player._time = 4.1; // inside h2 ("Chapter")
+  player.emit("timeupdate");
+  assert.equal(main.querySelector(".speaking")?.textContent, "Chapter");
+  assert.equal(audioSection.value, "ch1");
+  assert.equal(scrollCalls, 0, "Playback must never hijack scrolling via scrollBy");
+
+  // Speed selector updates both playbackRate and defaultPlaybackRate
+  speed.value = "1.5";
+  await speed.dispatch("change");
+  assert.equal(player.playbackRate, 1.5);
+  assert.equal(player.defaultPlaybackRate, 1.5);
+
+  // Section selector jumps to selected section
+  audioSection.value = "intro";
+  await audioSection.dispatch("change");
+  assert.equal(player.currentTime, 0.1);
+
+  // Clicking a normal external link does NOT hijack navigation
+  const linkWord = extLink.querySelector("[data-word]");
+  const linkClick = await main.dispatch("click", { target: linkWord });
+  assert.equal(linkClick.defaultPrevented, undefined, "Regular <a href> link must stay clickable");
+
+  // Clicking a chapter h2 link or story word jumps straight to its timestamp
+  const h2Word = h2Link.querySelector("[data-word]");
+  const h2Click = await main.dispatch("click", { target: h2Word });
+  assert.equal(h2Click.defaultPrevented, true);
+  assert.equal(player.currentTime, 4.0);
+
+  const storyWord = storyP.querySelectorAll("[data-word]")[1]; // "time" @ 3400ms
+  const storyClick = await main.dispatch("click", { target: storyWord });
+  assert.equal(storyClick.defaultPrevented, true);
+  assert.equal(player.currentTime, 3.4);
+
+  // Dragging #seek previews without seeking until release, then seeks and resumes playback
+  seekAssignments = [];
+  await seek.dispatch("pointerdown", { button: 0 });
+  assert.equal(player.paused, true);
+  seek.value = "2";
+  await seek.dispatch("input");
+  assert.deepEqual(seekAssignments, [], "Dragging #seek should preview without committing media seeks");
+  assert.equal(elapsed.textContent, "0:02");
+  await seek.dispatch("change");
+  assert.deepEqual(seekAssignments, [2], "Releasing #seek should commit one media seek");
+  assert.equal(player.paused, false, "Releasing #seek should resume playback when previously playing");
+
+  // Pausing and replaying after ended restarts cleanly from 0
+  await playToggle.dispatch("click");
+  assert.equal(player.paused, true);
+  assert.equal(playToggle.getAttribute("aria-label"), "Play");
+  player.ended = true;
+  player.emit("ended");
+  await playToggle.dispatch("click");
+  assert.equal(player.currentTime, 0);
+  assert.equal(player.paused, false);
 });
 
 test("rapid scrubbing settles on the last request after the previous seek completes", () => {
@@ -369,6 +686,19 @@ test("the reader loads the shared OwO Mux biome system, sticky topbar, and pixel
   }
   assert.ok(html.includes('<span class="orn-side-l" aria-hidden="true"></span>'),
     "Reader panels must include .orn-side-l for biome side vines/roots/kelp");
+  // Hero replaces legacy botanical .seedling with crisp 8-bit OwO pixel cat Almanac emblem
+  assert.doesNotMatch(html, /class="seedling"|cx="153"|#bac69c|#80976c|#d4d9b5/i,
+    "Legacy botanical .seedling SVG must be removed from reader.html");
+  const emblem = html.match(/<svg\b[^>]*class="almanac-emblem"[^>]*>[\s\S]*?<\/svg>/)?.[0];
+  assert.ok(emblem, "Hero card must render inline <svg class=\"almanac-emblem\">");
+  assert.match(emblem, /shape-rendering="crispEdges"/, ".almanac-emblem must use shape-rendering=\"crispEdges\"");
+  assert.match(emblem, /viewBox="0 0 32 32"/, ".almanac-emblem must use crisp integer 32x32 pixel grid");
+  assert.match(emblem, /aria-hidden="true"/, ".almanac-emblem must be decorative aria-hidden");
+  assert.doesNotMatch(emblem, /\bstyle\s*=|\brx\s*=|\bry\s*=|<circle\b/i,
+    ".almanac-emblem must have zero inline styles, zero rounded corners, and pure crisp pixel shapes");
+  for (const cls of ["em-bg", "em-cat", "em-eye", "em-nose", "em-sprout", "em-pages", "em-lines", "em-cover"]) {
+    assert.ok(emblem.includes(`class="${cls}"`), `.almanac-emblem missing CSS token class .${cls}`);
+  }
 });
 
 test("reader.css uses unified OwO Mux biome tokens, square 0px corners, readable measure, and dark/light contrast", () => {
@@ -400,16 +730,23 @@ test("reader.css uses unified OwO Mux biome tokens, square 0px corners, readable
   assert.match(css, /html\[data-biome="fourth-of-july"\]\s*\{[^}]*--ink-on-acc\s*:\s*#101113/);
   assert.match(css, /html\[data-biome="paper-light"\]\s+\.story\s+blockquote/);
 
-  assert.match(css, /\.seedling\b[\s\S]*?stroke\s*:\s*var\(--tx\)/, ".seedling SVG must adapt to dark and light biomes");
+  // New OwO pixel cat Almanac emblem uses biome tokens, adapts to paper-light + print, and removes .seedling
+  assert.doesNotMatch(css, /\.seedling\b/, "reader.css must remove legacy .seedling rules");
+  assert.match(css, /\.almanac-emblem\b[\s\S]*?border\s*:\s*var\(--bw\)\s+solid\s+var\(--bd-hi\)/,
+    ".almanac-emblem must render inside a crisp square OwO Mux crest frame");
+  assert.match(css, /\.almanac-emblem\s+\.em-cat\s*\{\s*fill\s*:\s*var\(--acc\)\s*;\s*\}/,
+    ".almanac-emblem .em-cat must bind to var(--acc)");
+  assert.match(css, /\.almanac-emblem\s+\.em-sprout\s*\{\s*fill\s*:\s*var\(--star\)\s*;\s*\}/,
+    ".almanac-emblem .em-sprout must bind to var(--star)");
   assert.match(css, /\[data-word\]\.speaking\s*\{[^}]*color\s*:\s*var\(--ink-on-acc\)[^}]*background\s*:\s*var\(--acc\)/,
     "Active spoken word must use --ink-on-acc on --acc for contrast across all 14 biomes");
   assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing reduced-motion guard in reader.css");
   assert.match(css, /@media print\s*\{[\s\S]*?\.topbar[\s\S]*?display\s*:\s*none/, "Print styles must hide .topbar");
-  assert.match(css, /@media print\s*\{[\s\S]*?--bw\s*:\s*2px[\s\S]*?\.seedling\s*\{\s*right\s*:\s*0;\s*top\s*:\s*58px;\s*\}/,
-    "Print styles must reset --bw and .seedling geometry");
+  assert.match(css, /@media print\s*\{[\s\S]*?--bw\s*:\s*2px[\s\S]*?\.almanac-emblem\s*\{[^}]*right\s*:\s*0;[^}]*top\s*:\s*58px;/,
+    "Print styles must reset --bw and .almanac-emblem geometry");
 });
 
-test("reader.js collapses sidebar at 860px and clears sticky topbar + swag in reveal()", () => {
+test("reader.js collapses sidebar at 860px and leaves Read along anchor unhijacked", () => {
   const details = { open: true };
   const handlers = {};
   const { player, link, message } = recording();
@@ -439,7 +776,6 @@ test("reader.js collapses sidebar at 860px and clears sticky topbar + swag in re
   handlers.resize.forEach(fn => fn());
   assert.equal(details.open, false, "Sidebar details must collapse again at <= 860px");
 
-  const js = read("reader.js");
-  assert.match(js, /querySelector\("\.topbar"\)/, "reveal() must measure sticky .topbar bottom");
-  assert.match(js, /querySelector\("\.topbar-swag"\)/, "reveal() must measure .topbar-swag bottom");
+  assert.doesNotMatch(read("reader.js"), /\.audio-files\s+a\[href\^="#"\]/,
+    "Read along anchor must navigate cleanly without deleted setFollow handler");
 });

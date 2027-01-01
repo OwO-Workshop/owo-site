@@ -64,14 +64,6 @@ function wordAt(times, ms) {
   return low;
 }
 
-function includedTime(skips, ms) {
-  for (const { from, to, control } of skips) {
-    if (from > ms) break;
-    if (ms < to && !control.checked) ms = to;
-  }
-  return ms;
-}
-
 // WebKit can finish the old seek after a newer assignment. Let it settle before applying the latest request.
 function seekQueue(media) {
   let pending, requested, retry, retried;
@@ -154,8 +146,6 @@ function readAlong(times) {
   const byId = id => document.getElementById(id);
   const dock = byId("audio-dock");
   const play = byId("play-toggle");
-  const follow = byId("follow");
-  const pick = byId("pick-word");
   const seek = byId("seek");
   const speed = byId("speed");
   const elapsed = byId("elapsed");
@@ -172,55 +162,8 @@ function readAlong(times) {
     markWords(block, words);
   }
 
-  const skips = [...main.querySelectorAll(".install, .ask, .story, [data-prompts]")].map(block => {
-    const spans = block.querySelectorAll("[data-word]");
-    const first = Number(spans[0].dataset.word);
-    const next = Number(spans[spans.length - 1].dataset.word) + 1;
-    const control = byId(block.matches(".story") ? "include-stories" : "include-prompts");
-    // Use the silence on either side. Consecutive disabled blocks skip in one seek.
-    const from = Math.max(times[first - 1][1], times[first][0] - 240);
-    const to = Math.max(times[next - 1][1], times[next][0] - 100);
-    return { first, next, from, to, control };
-  });
-
-  let current = -1, passage, following = true, picking = false;
-  let frame, expectedScroll = scrollY, second = -1;
+  let current = -1, passage, frame, second = -1;
   let dragging = false, resume = false, settle;
-
-  function reveal(word) {
-    const rect = word.getBoundingClientRect();
-    const topbarBottom = document.querySelector(".topbar")?.getBoundingClientRect?.()?.bottom || 0;
-    const swagBottom = document.querySelector(".topbar-swag")?.getBoundingClientRect?.()?.bottom || 0;
-    const top = Math.max(topbarBottom, swagBottom) + 16;
-    const bottom = dock.getBoundingClientRect().top;
-    if (rect.top < top || rect.bottom > bottom - 24) {
-      scrollBy(0, rect.top - Math.max(top, (bottom - rect.height) * 0.4));
-    }
-    expectedScroll = scrollY;
-    const table = word.closest(".scroll");
-    if (table) {
-      const edge = table.getBoundingClientRect();
-      if (rect.left < edge.left || rect.right > edge.right) {
-        table.scrollLeft += rect.left - edge.left - (edge.width - rect.width) / 2;
-      }
-    }
-  }
-
-  function setFollow(on) {
-    following = on;
-    follow.setAttribute("aria-pressed", String(on));
-    follow.querySelector("span").textContent = on ? "Follow" : "Resume";
-    follow.title = on ? "Pause automatic scrolling" : "Resume following the spoken word";
-    if (on && current >= 0) reveal(words[current]);
-  }
-
-  function setPick(on) {
-    picking = on;
-    main.classList.toggle("picking", on);
-    pick.setAttribute("aria-pressed", String(on));
-    pick.textContent = on ? "Cancel" : "Pick word";
-    report(on ? "Choose a word anywhere in the paper, including inside a link." : "");
-  }
 
   function highlight(index) {
     if (index === current) return;
@@ -234,7 +177,6 @@ function readAlong(times) {
     passage.classList.add("current-passage");
     const active = sections.findLast(item => item.index <= index);
     if (section.value !== active.id) section.value = active.id;
-    if (following && !picking) reveal(word);
   }
 
   function clock(seconds) {
@@ -256,19 +198,16 @@ function readAlong(times) {
       return;
     }
     let index = wordAt(times, ms);
-    // A seek can land in the quiet lead-in before the first included word.
+    // A seek can land in the quiet lead-in before the next spoken word.
     if (times[index + 1]?.[0] - ms <= 100 && ms >= times[index][1]) index++;
     highlight(index);
   }
 
   const playing = () => !player.paused && !player.ended;
 
-  function sync(event) {
+  function sync() {
     if (player.seeking || dragging || settle) return;
-    const position = Math.round(player.currentTime * 1000);
-    const ms = playing() || event?.type === "seeked" ? includedTime(skips, position) : position;
-    if (ms !== position) seekTo(ms / 1000);
-    render(ms);
+    render(Math.round(player.currentTime * 1000));
   }
 
   function paint() {
@@ -285,29 +224,23 @@ function readAlong(times) {
   function move(seconds) {
     clearTimeout(settle);
     settle = undefined;
-    const ms = includedTime(skips, Math.round(seconds * 1000));
-    seekTo(ms / 1000);
-    render(ms);
+    seekTo(seconds);
+    render(Math.round(seconds * 1000));
   }
 
   function jump(seconds) {
-    setPick(false);
     move(seconds);
-    setFollow(true);
     playAt();
   }
 
   main.addEventListener("click", event => {
     if (!plainClick(event) || !getSelection().isCollapsed) return;
     const link = event.target.closest("a");
-    if (link && !picking && !link.closest("h2")) return;
+    if (link && !link.closest("h2")) return;
     const word = event.target.closest("[data-word]") || link?.querySelector("[data-word]");
     if (!word) return;
     event.preventDefault();
-    const index = Number(word.dataset.word);
-    const optional = skips.find(item => index >= item.first && index < item.next);
-    if (optional) optional.control.checked = true;
-    jump(times[index][0] / 1000);
+    jump(times[Number(word.dataset.word)][0] / 1000);
   });
 
   section.addEventListener("change", () => {
@@ -316,7 +249,6 @@ function readAlong(times) {
   });
   play.addEventListener("click", () => {
     if (playing()) return player.pause();
-    setPick(false);
     if (current < 0 || player.ended) jump(0);
     else playAt();
   });
@@ -347,29 +279,7 @@ function readAlong(times) {
   speed.addEventListener("change", () => {
     player.defaultPlaybackRate = player.playbackRate = Number(speed.value);
   });
-  pick.addEventListener("click", () => setPick(!picking));
-  addEventListener("keydown", event => { if (event.key === "Escape" && picking) setPick(false); });
-  follow.addEventListener("click", () => setFollow(!following));
-  addEventListener("scroll", () => {
-    if (current >= 0 && following && Math.abs(scrollY - expectedScroll) > 2) setFollow(false);
-    expectedScroll = scrollY;
-  }, { passive: true });
-  document.querySelector('.audio-files a[href^="#"]').addEventListener("click", event => {
-    if (!plainClick(event) || current < 0) return;
-    event.preventDefault();
-    setFollow(true);
-  });
 
-  for (const control of new Set(skips.map(item => item.control))) {
-    control.addEventListener("change", () => { if (playing()) sync(); });
-  }
-  // A media-clock cue still fires when the browser suspends animation frames in a background tab.
-  if (typeof VTTCue !== "undefined") {
-    const boundaries = player.addTextTrack("metadata");
-    boundaries.mode = "hidden";
-    for (const { from, to } of skips) boundaries.addCue(new VTTCue(from / 1000, to / 1000, "skip"));
-    boundaries.addEventListener("cuechange", sync);
-  }
   for (const event of ["seeked", "timeupdate"]) player.addEventListener(event, sync);
   for (const event of ["play", "pause", "ended"]) player.addEventListener(event, updatePlayback);
   player.addEventListener("error", () => report("Audio is unavailable. Use the download under Listen to the paper."));

@@ -68,15 +68,16 @@
 <header>
 <div class="hero-card tile">
 <span class="orn-side-l" aria-hidden="true"></span>
-<small>Reference architecture &nbsp; / &nbsp; Edition 03</small><svg class="seedling" viewBox="0 0 224 126" aria-hidden="true" fill="none" stroke="#294e3a" stroke-linecap="round" stroke-width="1.45">
-<circle cx="153" cy="47" r="32" fill="#f1d2aa" stroke="none"/>
-<path d="M2 95Q57 74 110 91T222 92M6 100Q60 81 111 98T213 101M17 104Q63 91 104 103T198 109M34 109Q61 99 98 109T158 118M81 86Q142 62 219 85M114 85Q158 72 207 89M145 87Q175 83 194 92"/>
-<path stroke-width="2.5" d="M91 88Q102 64 95 48Q91 32 102 17M97 65Q77 43 53 38M97 56Q109 38 137 31"/>
-<path fill="#bac69c" d="M88 55Q49 66 27 28Q73 19 88 55Z"/>
-<path fill="#80976c" d="M100 51Q102 17 149 21Q134 52 100 51Z"/>
-<path fill="#d4d9b5" d="M95 36Q67 32 70 3Q99 9 95 36Z"/>
-<path d="M33 31Q59 35 87 55M48 35L42 30M58 39L54 32M69 45L64 36M57 39L47 41M69 45L58 48M102 50Q119 31 144 24M126 32L129 26M124 33L133 34M116 38L126 40M115 39L117 31M94 34L74 9M86 24L78 20M84 21L84 15"/>
-<g stroke="#99451f"><path d="M92 89L88 99L78 105M88 99L95 112L108 116M95 112L90 120"/><g fill="#fcfaf2"><circle cx="78" cy="105" r="3"/><circle cx="108" cy="116" r="3"/><circle cx="90" cy="120" r="3"/></g></g>
+<small>Reference architecture &nbsp; / &nbsp; Edition 03</small><svg class="almanac-emblem" viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges">
+<rect class="em-bg" width="32" height="32"/>
+<path class="em-pin" d="M2 2h1v1H2zm27 0h1v1h-1zM2 29h1v1H2zm27 0h1v1h-1z"/>
+<path class="em-sprout" d="M12 1h2v1h-2zm6 0h2v1h-2zM12 2h3v1h-3zm5 0h3v1h-3zM13 3h6v1h-6zM15 4h2v3h-2z"/>
+<path class="em-cat" d="M8 4h3v3H8zm13 0h3v3h-3zM8 7h16v10H8z"/>
+<path class="em-eye" d="M11 9h3v3h-3zm7 0h3v3h-3z"/>
+<rect class="em-nose" x="14" y="13" width="4" height="2"/>
+<path class="em-cover" d="M5 20h1v7H5zm21 0h1v7h-1zM5 27h22v1H5zm9 1h4v1h-4z"/>
+<path class="em-pages" d="M6 19h8v1H6zm12 0h8v1h-8zM6 20h9v7H6zm11 0h9v7h-9z"/>
+<path class="em-lines" d="M8 21h5v1H8zm11 0h5v1h-5zM8 23h5v1H8zm11 0h5v1h-5zM8 25h4v1H8zm11 0h4v1h-4z"/>
 </svg><h1 id="growing-software-in-the-age-of-agents">Growing Software in the Age of Agents</h1>
 <p><em>A Programmer’s Almanac</em></p>
 <p>by Const Decimals Errno and Astra · December 2026</p>
@@ -85,7 +86,7 @@
   <a href="/whitepapers/programmers-almanac-v3.zip" download>Download plugin ZIP <span aria-hidden="true">↓</span></a>
 </div>
 <a class="listen-link" href="#listen"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 13V9a8 8 0 0 1 16 0v4"/><rect x="2" y="10" width="4" height="7" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/></svg>Listen to the paper <time datetime="PT1H14M52S">1:14:52</time></a>
-<span class="word-hint" hidden>Tap any word to listen from there. Use <strong>Pick word</strong> for links.</span>
+<span class="word-hint" hidden>Tap any word to listen from there.</span>
 </div>
 </header>
 <section class="install" aria-labelledby="install-title">
@@ -790,7 +791,7 @@
       <h3 id="listen-title">Listen to the paper</h3>
       <time datetime="PT1H14M52S">1 h 14 min 52 s</time>
     </div>
-    <p class="introduction">The download includes every word of the paper. <span class="word-hint" hidden>In the player, turn on Story time or Prompts to hear those passages too.</span></p>
+    <p class="introduction">The recording includes every word of the paper.</p>
     <audio id="listen-player" controls preload="none" aria-labelledby="listen-title">
       <source src="/whitepapers/audio/almanac.m4a" type="audio/mp4">
       <track kind="captions" src="/whitepapers/audio/almanac.vtt" srclang="en" label="English">
@@ -843,15 +844,6 @@
       <option value="1.75">1.75×</option>
       <option value="2">2×</option>
     </select>
-    <button type="button" id="follow" aria-label="Follow spoken words" aria-pressed="true" title="Pause automatic scrolling">
-      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5M3 10h14"/></svg>
-      <span>Follow</span>
-    </button>
-    <div class="choices" role="group" aria-label="Include in the reading">
-      <label><input id="include-stories" type="checkbox" autocomplete="off">Story time</label>
-      <label><input id="include-prompts" type="checkbox" autocomplete="off">Prompts</label>
-      <button type="button" id="pick-word" aria-pressed="false" title="Start from a word, even inside a link">Pick word</button>
-    </div>
   </div>
   <div id="audio-status" role="status"></div>
 </section>
