@@ -188,6 +188,7 @@ main > header small {
   position: absolute;
   right: 32px;
   top: 78px;
+  z-index: 5;
   width: clamp(96px, 20%, 140px);
   height: auto;
   aspect-ratio: 1;
@@ -208,6 +209,8 @@ main > header small {
 .almanac-emblem .em-cover { fill: var(--acc-hi); }
 .almanac-emblem .em-pages { fill: var(--hi); }
 .almanac-emblem .em-lines { fill: var(--code); }
+html[data-biome="paper-light"] .almanac-emblem .em-bg,
+html[data-biome="paper-light"] .almanac-emblem .em-eye { fill: color-mix(in srgb, var(--bd) 36%, var(--code)); }
 html[data-biome="paper-light"] .almanac-emblem .em-pages { fill: var(--sf); }
 html[data-biome="paper-light"] .almanac-emblem .em-lines { fill: var(--tx); }
 
@@ -555,12 +558,12 @@ footer {
   .read-along main { padding-bottom: calc(var(--reserve) + 56px); }
   .read-along #listen-player { display: none; }
   .read-along #install-prompt { user-select: text; }
-  main > header .word-hint {
+  .word-hint {
+    display: block;
     font: 400 12.5px/1.5 var(--mono);
     color: var(--mu);
     margin-top: 6px;
   }
-  main > header .word-hint:not([hidden]) { display: block; }
   #skip-to-player {
     position: fixed;
     top: 8px;
@@ -631,31 +634,29 @@ footer {
     column-gap: 16px;
   }
   #audio-dock :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-  #audio-dock button, #audio-dock select {
+  #play-toggle, #audio-dock select {
     font: inherit;
-    color: var(--hi);
     cursor: pointer;
-    border: var(--bw) solid var(--bd);
     border-radius: 0;
-    background: var(--code);
-    min-height: 36px;
     transition: background-color .14s, border-color .14s, color .14s;
   }
-  #audio-dock button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 11px;
-    gap: 7px;
+  #audio-dock select {
+    color: var(--hi);
+    border: var(--bw) solid var(--bd);
+    background: var(--code);
+    min-height: 36px;
+    padding: 0 8px;
   }
-  #audio-dock button:hover, #audio-dock select:hover {
+  #audio-dock select:hover {
     background: var(--sf-h);
     border-color: var(--acc);
   }
-  #audio-dock select { padding: 0 8px; }
   #audio-dock option { background: var(--sf); color: var(--hi); }
   #audio-dock #play-toggle {
     grid-area: play;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: var(--acc);
     border: var(--bw) solid var(--acc-hi);
     color: var(--ink-on-acc);
@@ -758,9 +759,8 @@ footer {
     row-gap: 4px;
   }
   #audio-dock #play-toggle { width: 40px; height: 40px; }
-  #audio-dock #audio-section { font-size: 13px; min-height: 34px; }
   #audio-dock .timeline { font-size: 11.5px; }
-  #audio-dock button, #audio-dock select { min-height: 34px; }
+  #audio-dock select { min-height: 34px; }
 }
 @media screen and (max-width: 550px) {
   .topbar-inner { padding: 8px 12px; gap: 8px; }
@@ -793,7 +793,7 @@ footer {
     grid-template-rows: 38px 28px;
   }
   #audio-dock #play-toggle { width: 38px; height: 38px; }
-  #audio-dock button, #audio-dock select { padding: 0 6px; }
+  #audio-dock select { padding: 0 6px; }
 }
 @media screen and (max-width: 420px) {
   html { scroll-padding-top: 108px; }
@@ -848,6 +848,7 @@ footer {
   main > p, main > h2, main > h3, main > section, main > figure { max-width: none; }
   .tile { border: none; box-shadow: none; padding: 0; background: transparent; }
   .almanac-emblem { right: 0; top: 58px; width: 112px; height: 112px; box-shadow: none; }
+  .almanac-emblem .em-bg, .almanac-emblem .em-eye { fill: color-mix(in srgb, var(--bd) 36%, var(--code)); }
   .almanac-emblem .em-pages { fill: var(--sf); }
   .almanac-emblem .em-lines { fill: var(--tx); }
   main > header small { font-size: 9pt; letter-spacing: 1pt; }

@@ -88,6 +88,7 @@ test("the almanac resolves local links under the site CSP", () => {
   assert.match(html, /<link rel="stylesheet" href="\/whitepapers\/reader\.css">/);
   assert.doesNotMatch(html, /<base\b|<script(?![^>]*\bsrc=)|<style\b|\s(?:style|on\w+)\s*=|\ssrc="(?:https?:)?\/\//i);
   assert.doesNotMatch(read("reader.css"), /@import|url\(\s*['"]?(?:https?:)?\/\//i);
+  assert.doesNotMatch(read("reader.js"), /\binnerHTML\b|\bouterHTML\b|\binsertAdjacentHTML\b|document\.write\b|\beval\b|new\s+Function\b|\bstyle\s*=|\.style\b|https?:\/\//i);
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
   for (const [, link] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -260,22 +261,34 @@ test("the simplified 4-control dock keeps native fallback and removes Follow, St
   const js = read("reader.js");
   assert.match(html, /<script src="\/whitepapers\/audio\/words\.js" defer><\/script>/);
 
-  const dock = html.split('id="audio-dock"')[1];
-  assert.ok(dock?.includes("hidden"), "#audio-dock must start hidden until readAlong initializes");
-  for (const id of ["play-toggle", "audio-section", "elapsed", "seek", "speed", "audio-status"]) {
-    assert.match(dock, new RegExp(`id="${id}"`), `#audio-dock missing required #${id}`);
-  }
-  assert.match(dock, /<span>1:14:52<\/span>/, "#audio-dock timeline must preserve total duration 1:14:52");
+  const dockMatch = html.match(/<section\b([^>]*\bid="audio-dock"[^>]*)>([\s\S]*?)<\/section>/);
+  assert.ok(dockMatch, "Missing <section id=\"audio-dock\">");
+  const [, dockOpenAttrs, dock] = dockMatch;
+  assert.match(dockOpenAttrs, /(?:^|\s)hidden(?:\s|=|$)/, "#audio-dock opening tag must carry the hidden attribute");
 
-  // Negative assertions: removed dock controls, dead CSS, dead skip/follow/pick JS, and stale micro-copy must be gone
+  // Closed-set assertion: #audio-dock exposes ONLY the 4 kept interactive controls
+  const controlIds = [...dock.matchAll(/<(?:button|select|input)\b([^>]*)>/g)]
+    .map(m => m[1].match(/\bid="([^"]+)"/)?.[1]);
+  assert.deepEqual(controlIds, ["play-toggle", "audio-section", "seek", "speed"],
+    "#audio-dock must contain ONLY #play-toggle, #audio-section, #seek, and #speed");
+  assert.match(dock, /<span id="elapsed">0:00<\/span>/);
+  assert.match(dock, /<span>1:14:52<\/span>/, "#audio-dock timeline must preserve total duration 1:14:52");
+  assert.match(dock, /<div id="audio-status" role="status"><\/div>/);
+  const speedBlock = dock.match(/<select\b[^>]*id="speed"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? "";
+  const speedValues = [...speedBlock.matchAll(/<option\b[^>]*value="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(speedValues, ["0.75", "1", "1.25", "1.5", "1.75", "2"]);
+
+  // Negative assertions: removed dock controls, orphaned hooks, dead CSS, dead skip/follow/pick JS, and stale micro-copy must be gone
   for (const removed of ["follow", "include-stories", "include-prompts", "pick-word"]) {
     assert.doesNotMatch(html, new RegExp(`id="${removed}"`), `reader.html still contains removed #${removed}`);
     assert.doesNotMatch(css, new RegExp(`#${removed}\\b`), `reader.css still styles removed #${removed}`);
     assert.doesNotMatch(js, new RegExp(`["']${removed}["']`), `reader.js still references removed #${removed}`);
   }
+  assert.doesNotMatch(html, /\bdata-prompts\b/, "Orphaned data-prompts hook must be removed from reader.html");
   assert.doesNotMatch(dock, /class="choices"|Story time|Prompts|Pick word|Follow/i,
     "#audio-dock must not contain removed choices or labels");
-  assert.doesNotMatch(css, /\.choices\b|\.picking\b/, "reader.css must drop dead .choices and .picking rules");
+  assert.doesNotMatch(css, /\.choices\b|\.picking\b|#audio-dock\s+button\b/,
+    "reader.css must drop dead .choices, .picking, and generic #audio-dock button rules");
   assert.doesNotMatch(js, /\bincludedTime\b|\bsetFollow\b|\bsetPick\b|\breveal\b|\bVTTCue\b|\bscrollBy\b/,
     "reader.js must drop dead skip, auto-follow, and pick-word logic");
 
@@ -299,12 +312,13 @@ test("time lookup handles pauses, exact boundaries and the last spoken word", ()
   }
 });
 
-test("readAlong plays straight through story and prompt passages without skipping or scroll hijacking", async () => {
+test("readAlong plays straight through install, story, prompt, and table passages without skipping, clears error status on retry, and handles seek/chapter/visibility events", async () => {
   class FakeEl {
     constructor(tag, attrs = {}) {
       this.tagName = tag.toUpperCase();
       this.attrs = { ...attrs };
       this.id = attrs.id || "";
+      this.hash = attrs.hash || "";
       this.dataset = {};
       this.children = [];
       this.parentNode = null;
@@ -317,11 +331,6 @@ test("readAlong plays straight through story and prompt passages without skippin
       this.classList = {
         add: (...names) => names.forEach(n => this._classes.add(n)),
         remove: (...names) => names.forEach(n => this._classes.delete(n)),
-        toggle: (n, force) => {
-          const on = force === undefined ? !this._classes.has(n) : Boolean(force);
-          if (on) this._classes.add(n);
-          else this._classes.delete(n);
-        },
         contains: n => this._classes.has(n),
       };
     }
@@ -331,15 +340,8 @@ test("readAlong plays straight through story and prompt passages without skippin
     set textContent(v) { this._text = String(v); this.children = []; }
     append(...items) {
       for (const item of items) {
-        if (typeof item === "string") {
-          const t = { nodeType: 3, data: item, parentNode: this };
-          this.children.push(t);
-        } else if (item && item.nodeType === 11) {
-          for (const c of item.children) { c.parentNode = this; this.children.push(c); }
-        } else if (item) {
-          item.parentNode = this;
-          this.children.push(item);
-        }
+        item.parentNode = this;
+        this.children.push(item);
       }
     }
     setAttribute(k, v) { this.attrs[k] = String(v); }
@@ -393,19 +395,22 @@ test("readAlong plays straight through story and prompt passages without skippin
       parentNode: parent,
       replaceWith(frag) {
         const idx = parent.children.indexOf(t);
-        const inserted = frag.children;
-        for (const c of inserted) c.parentNode = parent;
-        parent.children.splice(idx, 1, ...inserted);
+        for (const c of frag.children) c.parentNode = parent;
+        parent.children.splice(idx, 1, ...frag.children);
       },
     };
     parent.children.push(t);
     return t;
   };
 
-  // Build minimal DOM: h1 + prose p (with external link) + .ask block + .story block + h2 chapter link
+  // Minimal DOM covering h1, install block, prose with external link, .ask, .story, h2 link, and table
   const main = new FakeEl("main");
   const h1 = new FakeEl("h1", { id: "intro" });
   makeText(h1, "Growing Software");
+  const installSec = new FakeEl("section", { class: "install" });
+  const installTitle = new FakeEl("strong", { id: "install-title" });
+  makeText(installTitle, "Install");
+  installSec.append(installTitle);
   const prose = new FakeEl("p");
   makeText(prose, "Read ");
   const extLink = new FakeEl("a", { href: "https://owoworkshop.dev" });
@@ -423,13 +428,17 @@ test("readAlong plays straight through story and prompt passages without skippin
   const h2Link = new FakeEl("a", { href: "#ch1" });
   makeText(h2Link, "Chapter one");
   h2.append(h2Link);
-  main.append(h1, prose, askSection, storySection, h2);
+  const tbl = new FakeEl("table");
+  const td = new FakeEl("td");
+  makeText(td, "Prompt");
+  tbl.append(td);
+  main.append(h1, installSec, prose, askSection, storySection, h2, tbl);
 
-  // 10 words: Growing(0) Software(1) Read(2) docs(3) Ask(4) agent(5) Story(6) time(7) Chapter(8) one(9)
+  // 12 words: Growing(0) Software(1) Install(2) Read(3) docs(4) Ask(5) agent(6) Story(7) time(8) Chapter(9) one(10) Prompt(11)
   const times = [
-    [100, 500], [500, 900], [1000, 1400], [1400, 1900],
-    [2000, 2400], [2400, 2900], [3000, 3400], [3400, 3900],
-    [4000, 4400], [4400, 4900],
+    [100, 450], [450, 900], [1000, 1400], [1500, 1800], [1800, 2100],
+    [2200, 2500], [2500, 2900], [3000, 3400], [3400, 3900],
+    [4000, 4400], [4400, 4900], [5000, 5400],
   ];
 
   const dock = new FakeEl("section", { id: "audio-dock", hidden: true });
@@ -441,28 +450,31 @@ test("readAlong plays straight through story and prompt passages without skippin
   const status = new FakeEl("div", { id: "audio-status" });
   const skipLink = new FakeEl("a", { id: "skip-to-player", hidden: true });
   const wordHint = new FakeEl("span", { class: "word-hint", hidden: true });
+  const chapterLink = new FakeEl("a", { hash: "#t=4.0" });
   const copyBtn = new FakeEl("button", { id: "copy-prompt", hidden: true });
   const installPrompt = new FakeEl("p", { id: "install-prompt" });
   installPrompt.textContent = prompt;
   const playbackMsg = new FakeEl("p", { class: "playback-message" });
 
   const mediaListeners = new Map();
+  const winListeners = new Map();
+  const docListeners = new Map();
+  const timers = new Map();
+  let nextTimer = 1;
+  let rafCount = 0, cancelRafCount = 0;
   let seekAssignments = [];
+  let failNextPlay = false;
   const player = {
-    paused: true,
-    ended: false,
-    seeking: false,
-    _time: 0,
-    playbackRate: 1,
-    defaultPlaybackRate: 1,
+    paused: true, ended: false, seeking: false, _time: 0,
+    playbackRate: 1, defaultPlaybackRate: 1,
     get currentTime() { return this._time; },
     set currentTime(v) { this._time = v; seekAssignments.push(v); },
-    addEventListener(name, fn) {
-      if (!mediaListeners.has(name)) mediaListeners.set(name, []);
-      mediaListeners.get(name).push(fn);
-    },
+    addEventListener(name, fn) { (mediaListeners.has(name) ? mediaListeners.get(name) : mediaListeners.set(name, []).get(name)).push(fn); },
     emit(name) { for (const fn of mediaListeners.get(name) ?? []) fn({ type: name }); },
-    async play() { this.paused = false; this.ended = false; this.emit("play"); },
+    async play() {
+      if (failNextPlay) { failNextPlay = false; throw new Error("blocked"); }
+      this.paused = false; this.ended = false; this.emit("play");
+    },
     pause() { this.paused = true; this.emit("pause"); },
   };
 
@@ -475,59 +487,64 @@ test("readAlong plays straight through story and prompt passages without skippin
   let scrollCalls = 0;
   const docEl = new FakeEl("html");
   docEl.scrollHeight = 2000;
+  const fakeDoc = {
+    hidden: false,
+    documentElement: docEl,
+    getElementById: id => byId[id] ?? null,
+    createElement: tag => new FakeEl(tag),
+    createDocumentFragment: () => ({
+      nodeType: 11,
+      children: [],
+      append(item) {
+        this.children.push(typeof item === "string" ? { nodeType: 3, data: item, parentNode: null } : item);
+      },
+    }),
+    createTreeWalker: root => {
+      const textNodes = [];
+      const walk = node => {
+        for (const c of node.children ?? []) {
+          if (c.nodeType === 3) textNodes.push(c);
+          else walk(c);
+        }
+      };
+      walk(root);
+      let idx = -1;
+      return {
+        get currentNode() { return textNodes[idx]; },
+        nextNode() { idx++; return idx < textNodes.length; },
+      };
+    },
+    querySelector: sel => {
+      if (sel === "main") return main;
+      if (sel === "progress") return { value: 0 };
+      if (sel === "aside details") return { open: true };
+      if (sel === ".playback-message") return playbackMsg;
+      return null;
+    },
+    querySelectorAll: sel => {
+      if (sel === ".word-hint") return [wordHint];
+      if (sel === "#audio-chapters a") return [chapterLink];
+      return [];
+    },
+    addEventListener(name, fn) { (docListeners.has(name) ? docListeners.get(name) : docListeners.set(name, []).get(name)).push(fn); },
+  };
+  const emitWin = (name, ev = {}) => (winListeners.get(name) ?? []).forEach(fn => fn(ev));
+  const emitDoc = name => (docListeners.get(name) ?? []).forEach(fn => fn({ type: name }));
 
   const ctx = {
     almanacTimes: times,
     Option: function Option(text, value) { return { text, value }; },
     NodeFilter: { SHOW_TEXT: 4 },
-    document: {
-      hidden: false,
-      documentElement: docEl,
-      getElementById: id => byId[id] ?? null,
-      createElement: tag => new FakeEl(tag),
-      createDocumentFragment: () => ({
-        nodeType: 11,
-        children: [],
-        append(item) {
-          this.children.push(typeof item === "string" ? { nodeType: 3, data: item, parentNode: null } : item);
-        },
-      }),
-      createTreeWalker: root => {
-        const textNodes = [];
-        const walk = node => {
-          for (const c of node.children ?? []) {
-            if (c.nodeType === 3) textNodes.push(c);
-            else walk(c);
-          }
-        };
-        walk(root);
-        let idx = -1;
-        return {
-          get currentNode() { return textNodes[idx]; },
-          nextNode() { idx++; return idx < textNodes.length; },
-        };
-      },
-      querySelector: sel => {
-        if (sel === "main") return main;
-        if (sel === "progress") return { value: 0 };
-        if (sel === "aside details") return { open: true };
-        if (sel === ".playback-message") return playbackMsg;
-        return null;
-      },
-      querySelectorAll: sel => {
-        if (sel === ".word-hint") return [wordHint];
-        return [];
-      },
-      addEventListener() {},
-    },
+    document: fakeDoc,
     navigator: { clipboard: { async writeText() {} } },
     getSelection: () => ({ isCollapsed: true, selectAllChildren() {} }),
-    requestAnimationFrame: () => 1,
-    cancelAnimationFrame: () => {},
+    requestAnimationFrame: () => ++rafCount,
+    cancelAnimationFrame: () => { cancelRafCount++; },
     scrollBy: () => { scrollCalls++; },
     innerWidth: 1280, innerHeight: 800, scrollY: 0,
-    addEventListener() {},
-    setTimeout: () => 1, clearTimeout: () => {},
+    addEventListener(name, fn) { (winListeners.has(name) ? winListeners.get(name) : winListeners.set(name, []).get(name)).push(fn); },
+    setTimeout(fn) { const id = nextTimer++; timers.set(id, fn); return id; },
+    clearTimeout(id) { timers.delete(id); },
   };
 
   vm.runInNewContext(read("reader.js"), ctx);
@@ -539,30 +556,45 @@ test("readAlong plays straight through story and prompt passages without skippin
   assert.equal(docEl.classList.contains("read-along"), true);
   assert.deepEqual(audioSection.options.map(o => o.value), ["intro", "ch1"]);
 
-  // Play starts at 0 and straight-through advances across .ask (2.1s) and .story (3.1s) without skipping
+  // Play error populates #audio-status, then successful retry clears both #audio-status and .playback-message
+  failNextPlay = true;
   await playToggle.dispatch("click");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(status.textContent, /Can’t play the audio/);
+  assert.match(playbackMsg.textContent, /Choose Play/);
+  await playToggle.dispatch("click");
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(player.paused, false);
-  assert.equal(playToggle.getAttribute("aria-label"), "Pause");
+  assert.equal(status.textContent, "", "#audio-status must clear once playback recovers");
+  assert.equal(playbackMsg.textContent, "");
 
+  // Straight-through advances across .install (1.1s), .ask (2.3s), .story (3.1s), and <table> (5.1s) without skipping
   seekAssignments = [];
-  player._time = 2.1; // inside .ask ("Ask")
-  player.emit("timeupdate");
-  assert.deepEqual(seekAssignments, [], "Must NOT skip .ask passage during playback");
-  assert.equal(main.querySelector(".speaking")?.textContent, "Ask");
-  assert.equal(askP.classList.contains("current-passage"), true);
-
-  player._time = 3.1; // inside .story ("Story")
-  player.emit("timeupdate");
-  assert.deepEqual(seekAssignments, [], "Must NOT skip .story passage during playback");
-  assert.equal(main.querySelector(".speaking")?.textContent, "Story");
-  assert.equal(storyP.classList.contains("current-passage"), true);
-  assert.equal(elapsed.textContent, "0:03");
-
-  player._time = 4.1; // inside h2 ("Chapter")
-  player.emit("timeupdate");
-  assert.equal(main.querySelector(".speaking")?.textContent, "Chapter");
+  for (const [sec, expectedWord, expectedBlock] of [
+    [1.1, "Install", installTitle],
+    [2.3, "Ask", askP],
+    [3.1, "Story", storyP],
+    [5.1, "Prompt", td],
+  ]) {
+    player._time = sec;
+    player.emit("timeupdate");
+    assert.deepEqual(seekAssignments, [], `Must NOT skip passage at ${sec}s`);
+    assert.equal(main.querySelector(".speaking")?.textContent, expectedWord);
+    assert.equal(expectedBlock.classList.contains("current-passage"), true);
+  }
+  assert.equal(elapsed.textContent, "0:05");
   assert.equal(audioSection.value, "ch1");
-  assert.equal(scrollCalls, 0, "Playback must never hijack scrolling via scrollBy");
+
+  // visibilitychange pauses rAF when hidden and resumes when visible
+  const rafBeforeHidden = rafCount;
+  const cancelBeforeHidden = cancelRafCount;
+  fakeDoc.hidden = true;
+  emitDoc("visibilitychange");
+  assert.ok(cancelRafCount > cancelBeforeHidden);
+  assert.equal(rafCount, rafBeforeHidden, "Must not schedule rAF while document is hidden");
+  fakeDoc.hidden = false;
+  emitDoc("visibilitychange");
+  assert.ok(rafCount > rafBeforeHidden, "Must resume rAF when document becomes visible");
 
   // Speed selector updates both playbackRate and defaultPlaybackRate
   speed.value = "1.5";
@@ -574,6 +606,11 @@ test("readAlong plays straight through story and prompt passages without skippin
   audioSection.value = "intro";
   await audioSection.dispatch("change");
   assert.equal(player.currentTime, 0.1);
+
+  // Active #audio-chapters link delegates cleanly to reading.jump(seconds)
+  const chJump = await chapterLink.dispatch("click");
+  assert.equal(chJump.defaultPrevented, true);
+  assert.equal(player.currentTime, 4.0);
 
   // Clicking a normal external link does NOT hijack navigation
   const linkWord = extLink.querySelector("[data-word]");
@@ -591,7 +628,7 @@ test("readAlong plays straight through story and prompt passages without skippin
   assert.equal(storyClick.defaultPrevented, true);
   assert.equal(player.currentTime, 3.4);
 
-  // Dragging #seek previews without seeking until release, then seeks and resumes playback
+  // Dragging #seek previews without seeking; paired pointerup + change commits only ONE seek and resumes playback
   seekAssignments = [];
   await seek.dispatch("pointerdown", { button: 0 });
   assert.equal(player.paused, true);
@@ -599,9 +636,30 @@ test("readAlong plays straight through story and prompt passages without skippin
   await seek.dispatch("input");
   assert.deepEqual(seekAssignments, [], "Dragging #seek should preview without committing media seeks");
   assert.equal(elapsed.textContent, "0:02");
+  emitWin("pointerup");
   await seek.dispatch("change");
-  assert.deepEqual(seekAssignments, [2], "Releasing #seek should commit one media seek");
+  assert.deepEqual(seekAssignments, [2], "Paired pointerup + change must commit exactly one seek");
   assert.equal(player.paused, false, "Releasing #seek should resume playback when previously playing");
+
+  // pointercancel also finishes drag cleanly and resumes playback
+  seekAssignments = [];
+  await seek.dispatch("pointerdown", { button: 0 });
+  seek.value = "3";
+  await seek.dispatch("input");
+  emitWin("pointercancel");
+  assert.deepEqual(seekAssignments, [3]);
+  assert.equal(player.paused, false);
+
+  // Keyboard #seek input schedules settle timer and commits once without dragging
+  seekAssignments = [];
+  seek.value = "5";
+  await seek.dispatch("input");
+  assert.deepEqual(seekAssignments, []);
+  const pendingTimers = [...timers.values()];
+  assert.equal(pendingTimers.length, 1, "Keyboard #seek input should schedule settle timeout");
+  timers.clear();
+  pendingTimers[0]();
+  assert.deepEqual(seekAssignments, [5]);
 
   // Pausing and replaying after ended restarts cleanly from 0
   await playToggle.dispatch("click");
@@ -612,6 +670,9 @@ test("readAlong plays straight through story and prompt passages without skippin
   await playToggle.dispatch("click");
   assert.equal(player.currentTime, 0);
   assert.equal(player.paused, false);
+
+  // Zero scroll hijacking across the entire playback, jump, click, and scrub session
+  assert.equal(scrollCalls, 0, "Playback and dock interactions must never call scrollBy");
 });
 
 test("rapid scrubbing settles on the last request after the previous seek completes", () => {
@@ -686,17 +747,18 @@ test("the reader loads the shared OwO Mux biome system, sticky topbar, and pixel
   }
   assert.ok(html.includes('<span class="orn-side-l" aria-hidden="true"></span>'),
     "Reader panels must include .orn-side-l for biome side vines/roots/kelp");
-  // Hero replaces legacy botanical .seedling with crisp 8-bit OwO pixel cat Almanac emblem
+  // Hero card replaces legacy botanical .seedling with crisp 8-bit OwO pixel cat Almanac emblem
   assert.doesNotMatch(html, /class="seedling"|cx="153"|#bac69c|#80976c|#d4d9b5/i,
     "Legacy botanical .seedling SVG must be removed from reader.html");
-  const emblem = html.match(/<svg\b[^>]*class="almanac-emblem"[^>]*>[\s\S]*?<\/svg>/)?.[0];
+  const heroCard = html.match(/<div class="hero-card tile">([\s\S]*?)<\/header>/)?.[1] ?? "";
+  const emblem = heroCard.match(/<svg\b[^>]*class="almanac-emblem"[^>]*>[\s\S]*?<\/svg>/)?.[0];
   assert.ok(emblem, "Hero card must render inline <svg class=\"almanac-emblem\">");
   assert.match(emblem, /shape-rendering="crispEdges"/, ".almanac-emblem must use shape-rendering=\"crispEdges\"");
   assert.match(emblem, /viewBox="0 0 32 32"/, ".almanac-emblem must use crisp integer 32x32 pixel grid");
   assert.match(emblem, /aria-hidden="true"/, ".almanac-emblem must be decorative aria-hidden");
-  assert.doesNotMatch(emblem, /\bstyle\s*=|\brx\s*=|\bry\s*=|<circle\b/i,
-    ".almanac-emblem must have zero inline styles, zero rounded corners, and pure crisp pixel shapes");
-  for (const cls of ["em-bg", "em-cat", "em-eye", "em-nose", "em-sprout", "em-pages", "em-lines", "em-cover"]) {
+  assert.doesNotMatch(emblem, /\b(?:style|fill|stroke|rx|ry)\s*=|<(?:circle|ellipse)\b/i,
+    ".almanac-emblem must use pure CSS token classes with zero inline style/fill/stroke, zero rounded corners, and pure pixel geometry");
+  for (const cls of ["em-bg", "em-pin", "em-cat", "em-eye", "em-nose", "em-sprout", "em-pages", "em-lines", "em-cover"]) {
     assert.ok(emblem.includes(`class="${cls}"`), `.almanac-emblem missing CSS token class .${cls}`);
   }
 });
@@ -730,20 +792,49 @@ test("reader.css uses unified OwO Mux biome tokens, square 0px corners, readable
   assert.match(css, /html\[data-biome="fourth-of-july"\]\s*\{[^}]*--ink-on-acc\s*:\s*#101113/);
   assert.match(css, /html\[data-biome="paper-light"\]\s+\.story\s+blockquote/);
 
-  // New OwO pixel cat Almanac emblem uses biome tokens, adapts to paper-light + print, and removes .seedling
+  // New OwO pixel cat Almanac emblem uses single-block biome tokens, clears .tile::after (z>4), adapts to paper-light + print, and removes .seedling
   assert.doesNotMatch(css, /\.seedling\b/, "reader.css must remove legacy .seedling rules");
-  assert.match(css, /\.almanac-emblem\b[\s\S]*?border\s*:\s*var\(--bw\)\s+solid\s+var\(--bd-hi\)/,
+  const emblemRule = css.match(/(?:^|\n)\.almanac-emblem\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(emblemRule, /border\s*:\s*var\(--bw\)\s+solid\s+var\(--bd-hi\)/,
     ".almanac-emblem must render inside a crisp square OwO Mux crest frame");
-  assert.match(css, /\.almanac-emblem\s+\.em-cat\s*\{\s*fill\s*:\s*var\(--acc\)\s*;\s*\}/,
-    ".almanac-emblem .em-cat must bind to var(--acc)");
-  assert.match(css, /\.almanac-emblem\s+\.em-sprout\s*\{\s*fill\s*:\s*var\(--star\)\s*;\s*\}/,
-    ".almanac-emblem .em-sprout must bind to var(--star)");
+  const emblemZ = Number(emblemRule.match(/z-index\s*:\s*(\d+)/)?.[1]);
+  assert.ok(emblemZ > 4 && emblemZ < dockZ, `.almanac-emblem z-index (${emblemZ}) must sit above .tile::after (4) and below #audio-dock (${dockZ})`);
+  for (const [sel, val] of [
+    ["em-bg", "var\\(--code\\)"],
+    ["em-pin", "var\\(--bd-hi\\)"],
+    ["em-cat", "var\\(--acc\\)"],
+    ["em-eye", "var\\(--code\\)"],
+    ["em-nose", "color-mix\\([^)]*var\\(--acc\\)[^)]*var\\(--ink-on-acc\\)\\)"],
+    ["em-sprout", "var\\(--star\\)"],
+    ["em-cover", "var\\(--acc-hi\\)"],
+    ["em-pages", "var\\(--hi\\)"],
+    ["em-lines", "var\\(--code\\)"],
+  ]) {
+    assert.match(css, new RegExp(`\\.almanac-emblem\\s+\\.${sel}\\s*\\{\\s*fill\\s*:\\s*${val}\\s*;\\s*\\}`),
+      `.almanac-emblem .${sel} missing biome token rule`);
+  }
+  assert.match(css, /html\[data-biome="paper-light"\]\s+\.almanac-emblem\s+\.em-bg,\s*html\[data-biome="paper-light"\]\s+\.almanac-emblem\s+\.em-eye\s*\{[^}]*color-mix\(/,
+    "paper-light must deepen .almanac-emblem interior behind white pages");
+  assert.match(css, /html\[data-biome="paper-light"\]\s+\.almanac-emblem\s+\.em-pages\s*\{\s*fill\s*:\s*var\(--sf\)\s*;\s*\}/);
+  assert.match(css, /html\[data-biome="paper-light"\]\s+\.almanac-emblem\s+\.em-lines\s*\{\s*fill\s*:\s*var\(--tx\)\s*;\s*\}/);
+
+  // Collapsed 4-control dock grid layout (single row desktop, 2-row mobile)
+  assert.match(css, /#audio-dock\s+\.controls\s*\{[^}]*grid-template-areas\s*:\s*"play section seek speed"/,
+    "Desktop #audio-dock .controls must use single-row 4-control grid");
+  assert.match(css, /@media screen and \(max-width:\s*860px\)\s*\{[\s\S]*?#audio-dock\s+\.controls\s*\{[^}]*grid-template-areas\s*:\s*"play section speed"\s*"seek seek seek"/,
+    "Mobile #audio-dock .controls must use compact 2-row 4-control grid");
+
   assert.match(css, /\[data-word\]\.speaking\s*\{[^}]*color\s*:\s*var\(--ink-on-acc\)[^}]*background\s*:\s*var\(--acc\)/,
     "Active spoken word must use --ink-on-acc on --acc for contrast across all 14 biomes");
   assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "Missing reduced-motion guard in reader.css");
-  assert.match(css, /@media print\s*\{[\s\S]*?\.topbar[\s\S]*?display\s*:\s*none/, "Print styles must hide .topbar");
-  assert.match(css, /@media print\s*\{[\s\S]*?--bw\s*:\s*2px[\s\S]*?\.almanac-emblem\s*\{[^}]*right\s*:\s*0;[^}]*top\s*:\s*58px;/,
-    "Print styles must reset --bw and .almanac-emblem geometry");
+  const printBlock = css.slice(css.indexOf("@media print"));
+  assert.match(printBlock, /\.topbar\b[\s\S]*?display\s*:\s*none/, "Print styles must hide .topbar");
+  assert.match(printBlock, /--bw\s*:\s*2px/);
+  assert.match(printBlock, /\.almanac-emblem\s*\{[^}]*right\s*:\s*0;[^}]*top\s*:\s*58px;/,
+    "Print styles must reset .almanac-emblem geometry");
+  assert.match(printBlock, /\.almanac-emblem\s+\.em-bg,\s*\.almanac-emblem\s+\.em-eye\s*\{[^}]*color-mix\(/);
+  assert.match(printBlock, /\.almanac-emblem\s+\.em-pages\s*\{\s*fill\s*:\s*var\(--sf\)\s*;\s*\}/);
+  assert.match(printBlock, /\.almanac-emblem\s+\.em-lines\s*\{\s*fill\s*:\s*var\(--tx\)\s*;\s*\}/);
 });
 
 test("reader.js collapses sidebar at 860px and leaves Read along anchor unhijacked", () => {

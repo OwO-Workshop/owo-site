@@ -294,7 +294,10 @@ function readAlong(times) {
 }
 
 const reading = typeof almanacTimes !== "undefined" && readAlong(almanacTimes);
-player.addEventListener("play", () => { message.textContent = ""; });
+player.addEventListener("play", () => {
+  message.textContent = "";
+  if (reading) reading.report("");
+});
 for (const jump of document.querySelectorAll("#audio-chapters a")) {
   jump.addEventListener("click", async event => {
     if (!plainClick(event)) return;
