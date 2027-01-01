@@ -184,27 +184,35 @@ main > header small {
   border-bottom: var(--bw) solid var(--bd);
   padding-bottom: 12px;
 }
-.seedling {
+.almanac-emblem {
   position: absolute;
-  right: 28px;
-  top: 66px;
-  width: 25%;
-  max-width: 196px;
+  right: 32px;
+  top: 78px;
+  z-index: 5;
+  width: clamp(96px, 20%, 140px);
   height: auto;
-  stroke: var(--tx);
-  opacity: .92;
+  aspect-ratio: 1;
+  display: block;
+  background: var(--code);
+  border: var(--bw) solid var(--bd-hi);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--px-sh);
+  image-rendering: pixelated;
   pointer-events: none;
 }
-.seedling circle[r="32"] {
-  fill: var(--acc-soft);
-  stroke: var(--acc-bd);
-  stroke-width: 1.5;
-}
-.seedling path[fill="#bac69c"] { fill: color-mix(in srgb, var(--star) 45%, var(--sf)); }
-.seedling path[fill="#80976c"] { fill: color-mix(in srgb, var(--acc) 55%, var(--sf)); }
-.seedling path[fill="#d4d9b5"] { fill: color-mix(in srgb, var(--acc) 30%, var(--sf)); }
-.seedling g[stroke="#99451f"] { stroke: var(--acc); }
-.seedling g[fill="#fcfaf2"] { fill: var(--bg); }
+.almanac-emblem .em-bg { fill: var(--code); }
+.almanac-emblem .em-pin { fill: var(--bd-hi); }
+.almanac-emblem .em-cat { fill: var(--acc); }
+.almanac-emblem .em-eye { fill: var(--code); }
+.almanac-emblem .em-nose { fill: color-mix(in srgb, var(--acc) 62%, var(--ink-on-acc)); }
+.almanac-emblem .em-sprout { fill: var(--star); }
+.almanac-emblem .em-cover { fill: var(--acc-hi); }
+.almanac-emblem .em-pages { fill: var(--hi); }
+.almanac-emblem .em-lines { fill: var(--code); }
+html[data-biome="paper-light"] .almanac-emblem .em-bg,
+html[data-biome="paper-light"] .almanac-emblem .em-eye { fill: color-mix(in srgb, var(--bd) 36%, var(--code)); }
+html[data-biome="paper-light"] .almanac-emblem .em-pages { fill: var(--sf); }
+html[data-biome="paper-light"] .almanac-emblem .em-lines { fill: var(--tx); }
 
 h1, h2, h3 {
   font-family: var(--display);
@@ -214,7 +222,7 @@ h1, h2, h3 {
 }
 h1 {
   font-size: clamp(34px, 4.2vw, 54px);
-  width: 73%;
+  width: 74%;
   font-weight: 700;
   letter-spacing: -.035em;
   margin: 22px 0 0;
@@ -543,19 +551,19 @@ footer {
 /* Read-along highlights & fixed OwO Mux audio dock */
 @media screen {
   .read-along {
-    --dock-height: 94px;
+    --dock-height: 68px;
     --reserve: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: calc(var(--reserve) + 24px);
   }
   .read-along main { padding-bottom: calc(var(--reserve) + 56px); }
   .read-along #listen-player { display: none; }
   .read-along #install-prompt { user-select: text; }
-  main > header .word-hint {
+  .word-hint {
+    display: block;
     font: 400 12.5px/1.5 var(--mono);
     color: var(--mu);
     margin-top: 6px;
   }
-  main > header .word-hint:not([hidden]) { display: block; }
   #skip-to-player {
     position: fixed;
     top: 8px;
@@ -597,11 +605,9 @@ footer {
     background: var(--acc);
     box-shadow: 0 0 0 2px var(--acc);
   }
-  .picking [data-word] { cursor: crosshair; }
   @media (hover: hover) {
     [data-word]:hover { box-shadow: 0 2px var(--acc); }
     a [data-word]:hover { box-shadow: none; }
-    .picking a [data-word]:hover { background: var(--acc); color: var(--ink-on-acc); }
   }
 
   #audio-dock {
@@ -621,65 +627,55 @@ footer {
     margin: auto;
     padding: 0 24px;
     min-height: var(--dock-height);
-    grid-template-columns: 50px minmax(185px, 1fr) auto auto auto;
-    grid-template-rows: 34px 32px;
-    grid-template-areas: "play section speed follow choices" "play seek speed follow choices";
+    grid-template-columns: 44px minmax(180px, 260px) minmax(200px, 1fr) auto;
+    grid-template-areas: "play section seek speed";
     align-content: center;
     align-items: center;
-    column-gap: 18px;
+    column-gap: 16px;
   }
   #audio-dock :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-  #audio-dock button, #audio-dock select {
+  #play-toggle, #audio-dock select {
     font: inherit;
-    color: var(--hi);
     cursor: pointer;
-    border: var(--bw) solid var(--bd);
     border-radius: 0;
-    background: var(--code);
-    min-height: 36px;
     transition: background-color .14s, border-color .14s, color .14s;
   }
-  #audio-dock button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 11px;
-    gap: 7px;
+  #audio-dock select {
+    color: var(--hi);
+    border: var(--bw) solid var(--bd);
+    background: var(--code);
+    min-height: 36px;
+    padding: 0 8px;
   }
-  #audio-dock button:hover, #audio-dock select:hover {
+  #audio-dock select:hover {
     background: var(--sf-h);
     border-color: var(--acc);
   }
-  #audio-dock select { padding: 0 8px; }
   #audio-dock option { background: var(--sf); color: var(--hi); }
   #audio-dock #play-toggle {
     grid-area: play;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: var(--acc);
     border: var(--bw) solid var(--acc-hi);
     color: var(--ink-on-acc);
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     box-shadow: 3px 3px 0 var(--px-sh);
   }
   #audio-dock #play-toggle:hover { background: var(--acc-hi); }
-  #play-toggle svg { width: 22px; height: 22px; }
+  #play-toggle svg { width: 20px; height: 20px; }
   #play-toggle[aria-label="Play"] .pause, #play-toggle[aria-label="Pause"] .play { display: none; }
   #audio-dock #audio-section {
     grid-area: section;
-    field-sizing: content;
-    font: 700 14px/1.2 var(--display);
+    font: 700 13px/1.2 var(--display);
     color: var(--hi);
-    background: transparent;
-    border: 0;
-    justify-self: start;
-    max-width: 100%;
+    width: 100%;
     min-width: 0;
-    min-height: 30px;
     text-overflow: ellipsis;
-    padding: 0 4px 0 0;
   }
-  #audio-dock #audio-section:hover { background: var(--sf-h); }
   #audio-dock .timeline {
     grid-area: seek;
     display: flex;
@@ -688,6 +684,7 @@ footer {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--mu);
+    min-width: 0;
   }
   #seek {
     margin: 0;
@@ -699,38 +696,6 @@ footer {
     cursor: pointer;
   }
   #speed { grid-area: speed; font-variant-numeric: tabular-nums; }
-  #follow { grid-area: follow; min-width: 103px; }
-  #follow svg { width: 16px; height: 16px; }
-  #audio-dock #follow[aria-pressed="true"], #audio-dock #pick-word[aria-pressed="true"] {
-    background: var(--acc);
-    color: var(--ink-on-acc);
-    border-color: var(--acc-hi);
-  }
-  .choices {
-    grid-area: choices;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    border-left: var(--bw) solid var(--bd);
-    padding-left: 18px;
-  }
-  .choices label {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 36px;
-    cursor: pointer;
-    white-space: nowrap;
-    color: var(--sec);
-  }
-  .choices input {
-    margin: 0;
-    width: 16px;
-    height: 16px;
-    accent-color: var(--acc);
-    cursor: pointer;
-  }
-  #pick-word { min-width: 97px; }
   #audio-status:not(:empty) {
     position: absolute;
     bottom: 100%;
@@ -761,9 +726,13 @@ footer {
   body { font-size: 17px; }
   h1 { font-size: clamp(30px, 4.4vw, 44px); }
   table { font-size: 14px; min-width: 505px; }
-  #audio-dock .controls { padding: 0 16px; column-gap: 12px; }
+  #audio-dock .controls {
+    padding: 0 16px;
+    column-gap: 12px;
+    grid-template-columns: 42px minmax(150px, 210px) minmax(180px, 1fr) auto;
+  }
+  #audio-dock #play-toggle { width: 42px; height: 42px; }
   #audio-dock { font-size: 12px; }
-  .choices { gap: 12px; padding-left: 12px; }
 }
 @media screen and (max-width: 860px) {
   .reader-shell { display: block; padding: 20px 16px 0; }
@@ -780,28 +749,28 @@ footer {
   main { max-width: 100%; padding: 0 0 80px; }
   h1 { font-size: clamp(30px, 6.8vw, 46px); }
   h2 { font-size: 1.55em; }
-  .read-along { --dock-height: 124px; }
+  .read-along { --dock-height: 86px; }
   #audio-dock .controls {
-    grid-template-columns: 44px minmax(0, 1fr) auto auto;
-    grid-template-rows: 44px 30px 38px;
-    grid-template-areas: "play section speed follow" "seek seek seek seek" "choices choices choices choices";
+    padding: 6px 16px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-rows: 40px 30px;
+    grid-template-areas: "play section speed" "seek seek seek";
     column-gap: 10px;
+    row-gap: 4px;
   }
-  #audio-dock #play-toggle { width: 42px; height: 42px; }
-  #audio-dock #audio-section { font-size: 13.5px; min-height: 36px; width: 100%; }
+  #audio-dock #play-toggle { width: 40px; height: 40px; }
   #audio-dock .timeline { font-size: 11.5px; }
-  #audio-dock .choices { border: none; padding: 0; justify-content: center; gap: 24px; }
-  #audio-dock button, #audio-dock select { min-height: 34px; }
+  #audio-dock select { min-height: 34px; }
 }
 @media screen and (max-width: 550px) {
   .topbar-inner { padding: 8px 12px; gap: 8px; }
   .crumb-sep, .crumb-here { display: none; }
   .brand { font-size: 14px; gap: 8px; }
   .reader-shell { padding: 16px 12px 0; }
-  .hero-card { padding: 24px 20px; }
+  .hero-card { padding: 20px; }
   .install-card, .recording-card { padding: 22px 18px; }
-  main > header small { font-size: 10px; letter-spacing: .08em; padding: 6px 76px 12px 0; }
-  .seedling { width: 64px; top: 20px; right: 20px; }
+  main > header small { font-size: 10px; letter-spacing: .05em; padding: 12px 62px 16px 0; min-height: 62px; }
+  .almanac-emblem { width: 48px; height: 48px; top: 18px; right: 20px; box-shadow: 3px 3px 0 var(--px-sh); }
   h1 { font-size: clamp(28px, 8.2vw, 40px); width: 100%; margin-top: 16px; }
   h1 + p { margin: 8px 0; font-size: 1.15em; }
   h1 + p + p { font-size: 12px; }
@@ -815,13 +784,16 @@ footer {
   #listen h4 { font-size: 14px; gap: 9px; }
   .audio-files { gap: 4px 10px; justify-content: space-between; font-size: 12px; }
   .audio-title h3 { font-size: 1.3em; }
-  #audio-dock .controls { padding: 0 12px; column-gap: 7px; grid-template-columns: 40px minmax(0, 1fr) 64px 72px; }
+  .read-along { --dock-height: 82px; }
+  #audio-dock .controls {
+    padding: 6px 12px;
+    column-gap: 8px;
+    row-gap: 2px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    grid-template-rows: 38px 28px;
+  }
   #audio-dock #play-toggle { width: 38px; height: 38px; }
-  #audio-dock button, #audio-dock select { padding: 0 5px; }
-  #audio-dock .choices { gap: 8px; justify-content: space-between; }
-  #follow { min-width: 0; }
-  #follow svg { display: none; }
-  #pick-word { min-width: 82px; }
+  #audio-dock select { padding: 0 6px; }
 }
 @media screen and (max-width: 420px) {
   html { scroll-padding-top: 108px; }
@@ -875,7 +847,10 @@ footer {
   main { padding: 0; max-width: none; }
   main > p, main > h2, main > h3, main > section, main > figure { max-width: none; }
   .tile { border: none; box-shadow: none; padding: 0; background: transparent; }
-  .seedling { right: 0; top: 58px; }
+  .almanac-emblem { right: 0; top: 58px; width: 112px; height: 112px; box-shadow: none; }
+  .almanac-emblem .em-bg, .almanac-emblem .em-eye { fill: color-mix(in srgb, var(--bd) 36%, var(--code)); }
+  .almanac-emblem .em-pages { fill: var(--sf); }
+  .almanac-emblem .em-lines { fill: var(--tx); }
   main > header small { font-size: 9pt; letter-spacing: 1pt; }
   h1 { font-size: 38pt; width: 76%; line-height: 1.05; }
   h1 + p { font-size: 19pt; }
